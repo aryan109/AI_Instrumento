@@ -1,97 +1,83 @@
-# 🎹 AI Instrumento - Smart Grand Piano MIDI System
+# AI Instrumento — Cinematic MIDI → Piano Tutorial Engine
 
-An intelligent, high-fidelity MIDI-to-Grand Piano playback and visualization system with **Smart Track Identification**. Whenever a `.mid` or `.midi` file is present in the directory (such as `jan gan man.mid`), the system analyzes every track, identifies the instruments, and focuses specifically on extracting and playing the **Main Piano Lead** on an authentic Acoustic Grand Piano.
+Turns any MIDI file into a stunning, frame-exact piano tutorial video: glowing falling notes,
+an HDR impact horizon, GPU particle bursts, a 3D grand keyboard and a cinematic camera that frames
+the music, rendered live in the browser **or** offline, frame by frame, to MP4.
 
----
-
-## ✨ Features
-
-- **Smart MIDI Track Identification**:
-  - Automatically parses all tracks, channels, program changes, and melodic registers.
-  - Categorizes tracks into roles: `PIANO_LEAD`, `PIANO_ACCOMPANIMENT`, `GUITAR`, `BASS`, `DRUMS`, and `OTHER`.
-  - Intelligently recognizes segmented piano phrases (e.g. tracks 16–28 in `jan gan man.mid`) and unites them into a cohesive **Main Piano Lead**.
-- **Main Piano Lead Focus (Your Main Purpose)**:
-  - **Solo Main Piano Lead Mode**: Plays exclusively the piano lead melody on the Grand Piano with zero interference from backing tracks.
-  - **Individual Track Solo**: Select any individual track from a dropdown or track inspector to play solo on the Grand Piano.
-  - **Lead MIDI Exporter**: Export the extracted Main Piano Lead as an individual standalone `.mid` file (e.g. `jan gan man_piano_lead.mid`) with 1 click.
-- **Acoustic Grand Piano Sound Engines**:
-  - **Windows Native Multimedia API (`winmm.dll`)**: Zero-latency direct hardware playback via Windows General MIDI Instrument 0 (Acoustic Grand Piano) with dynamic velocity, volume, pan, and sustain pedal (CC 64) support.
-  - **Studio Web Audio Synthesizer**: Physical multi-partial acoustic piano modeling in the browser with inharmonic steel string harmonics, hammer strike percussive noise transient, and register-dependent decay.
-- **Synthesia Waterfall Visualizer**: 60 FPS HTML5 canvas displaying radiant gold cascading notes falling onto the corresponding piano keys.
-- **88-Key Concert Grand Piano Keyboard**: Full A0 (MIDI 21) to C8 (MIDI 108) layout with authentic ivory and obsidian key textures, press depth physics, and gold illumination when notes strike.
-- **Interactive Terminal Visualizer**: Terminal CLI interface with real-time ASCII/Unicode piano keyboard, dynamic time progress bar, and active note name display.
-- **Directory Detection & Auto-Watch Daemon**: Automatically scans and lists all `.mid` files in the directory; can continuously watch for new files dropped into the folder and trigger playback.
-
----
-
-## 🚀 Quick Start
-
-### 1. Requirements
-Ensure dependencies are installed:
-```bash
-pip install -r requirements.txt
+```
+MIDI ─▶ analyzer (Python) ─▶ Performance Timeline (score.json)
+                                   │
+              ┌────────────────────┴────────────────────┐
+              ▼                                         ▼
+   Studio (Next.js, real time)                Exporter (Puppeteer, offline)
+   engine.render(audioClock)                  engine.render(frame / fps)
+   Tone.js Salamander piano                   WebCodecs H.264 + Tone.Offline audio
+                                              ─▶ FFmpeg mux ─▶ out/*.mp4
 ```
 
-### 2. Launching the Web Visual Studio (Recommended)
-To launch the concert hall interface with the 88-key grand piano, smart mode switcher, and waterfall visualizer:
+The renderer is a **pure function of song time** (`engine.render(t)`): no per-frame state, no
+`Math.random`, no wall clock. The live player and the exporter therefore produce identical images,
+and seeking is free.
+
+## Quick start
+
+Requirements: Node 20+, Python 3.11 with [`uv`](https://docs.astral.sh/uv/), FFmpeg on `PATH`,
+and Chrome or Edge (used headless for export).
+
 ```bash
-python app.py
-```
-This automatically opens `http://localhost:8080` in your web browser.
-
-- **Solo Main Piano Lead**: Click the **★ Solo Main Piano Lead** tab (active by default) and hit **PLAY MAIN PIANO LEAD**.
-- **Inspect Tracks**: Click **🔍 Tracks** to view the smart classification table of all tracks, instruments, and notes.
-- **Solo Any Track**: Choose **🎛 Solo Individual Track** from the tabs or click "Solo on Piano" in the inspector.
-- **Export Piano Lead**: Click **💾 Export Lead .mid** to save the clean individual piano melody file.
-- **Switch Sound Engine**: Choose between **Studio Web Audio** or **Windows Native MIDI (winmm)** anytime.
-
-### 3. Launching the Terminal CLI Player
-To play directly in your terminal with smart track inspection:
-```bash
-# Interactive selection menu with track inspection:
-python play_piano.py
-
-# Play Solo Main Piano Lead directly:
-python play_piano.py --lead
-
-# Play a specific individual track solo (e.g. Track 16):
-python play_piano.py --track 16
-
-# Export Main Piano Lead as a standalone .mid file:
-python play_piano.py --export-lead
+npm install
 ```
 
-**Terminal Hotkeys**:
-- `Space`: Pause / Resume playback
-- `+` / `-`: Increase or decrease tempo speed
-- `R`: Restart song from the beginning
-- `Q`: Stop and exit
-
-### 4. Running the Auto-Watch & Play Daemon
-To run a background daemon that monitors the directory and automatically plays the Main Piano Lead of any newly added `.mid` files:
 ```bash
-python watch_and_play.py
+npm run dev
 ```
 
----
+Open http://localhost:3000. The studio loads the bundled example, `examples/jan gan man_piano_lead.mid`.
+Press **Space** to play. Drop any `.mid` file onto the page to analyse it.
 
-## 📂 File Structure
+### Export a video from the command line
 
-| File | Purpose |
+```bash
+npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 1080p --fps 60
+```
+
+| Option | Values |
 |---|---|
-| `piano_engine.py` | Smart engine: `SmartTrackClassifier`, `MidiScanner`, `WindowsMidiSynthesizer`, and `GrandPianoPlayer` |
-| `play_piano.py` | Interactive terminal CLI player with smart track inspection, solo lead mode, and ASCII piano |
-| `app.py` | Standard HTTP server and REST API for MIDI file discovery, parsing, lead export, and playback |
-| `watch_and_play.py` | Directory watcher daemon that triggers Grand Piano playback on file detection |
-| `web/index.html` | Luxury Concert Grand studio with Smart Track Switcher, inspector modal, and controls |
-| `web/piano.js` | Web Audio physical grand piano synthesis, 88-key logic, track filtering, and waterfall canvas |
-| `web/style.css` | Steinway & Sons luxury concert piano dark theme styling and responsive modal layout |
-| `jan gan man.mid` | Full arrangement MIDI file (Acoustic Guitars, Drums, and Studio Grand piano lead) |
-| `jan gan man_piano_lead.mid` | Standalone individual MIDI file of the extracted Main Piano Lead melody (131 notes) |
-| `project_development_logs.md` | Comprehensive log of every step, component, and update |
+| `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono` |
+| `--labels` | `none`, `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |
+| `--aspect` | `16:9`, `9:16` (Shorts/Reels), `1:1` |
+| `--res` / `--fps` | `720p`, `1080p`, `4k` / `30`, `60` |
+| `--selection` | `lead` (Main Piano Lead only) or `all` parts |
+| `--seconds N` | render only the first N seconds |
+| `--still 0,4.5,30` | write PNG stills at those video-relative times to `out/stills/` (visual QA) |
 
----
+On a Radeon RX 6700 XT, 1080p60 renders at about 230 fps, roughly 4× real time.
 
-## 🛠 Supported Operating Systems
-- **Windows**: Full support for both Windows Native General MIDI (`winmm.dll`) and Web Audio visualizer.
-- **macOS / Linux**: Full support for the Web Visual Studio and terminal visualizer.
+The studio's **Export video** panel runs the same exporter and streams its progress.
+
+## What's in the box
+
+| Path | What it does |
+|---|---|
+| `services/analyzer/` | Python (FastAPI + mido). Parses MIDI with an O(log n) tempo map, pairs same-pitch notes first-in-first-out, and applies the sustain pedal (CC64). Scores **track groups** to find the Main Piano Lead: top-voice ratio, monophony, register, density, and name. Builds the timeline: beats, phrases, dynamics, a smoothed **camera path** and effect cues. Also exports `lead.mid`. |
+| `packages/timeline-schema/` | The shared `score.json` TypeScript contract. |
+| `packages/engine/` | Three.js renderer. Layers: nebula wall with beat grid and light shafts; instanced SDF glass notes; HDR horizon with shockwaves; stateless GPU particles (sparks, embers, bokeh); hinged PBR keys that glow and light the keybed; dissolve-in title card. Post-processing: bloom, ACES, chromatic aberration, grain and vignette. Also `audio.ts`: an audio-clock scheduler plus offline rendering. |
+| `apps/web/` | Next.js studio: transport, scrubber with phrase markers, themes, labels, aspect ratio, part inspector, export panel. |
+| `services/exporter/` | Puppeteer + WebCodecs + FFmpeg offline renderer (`--still` for golden frames). |
+| `legacy/` | The original prototype (Canvas 2D player, winmm synth, terminal player). It still runs: `python legacy/app.py`. |
+| `docs/IMPLEMENTATION_PLAN.md` | Architecture, design decisions, and what is done or still open. |
+
+## Tests
+
+```bash
+npm test
+```
+
+This runs the analyzer's pytest suite (golden facts for the example: 131 notes, C4–C♯5, 100 BPM;
+lead grouping on the full arrangement; first-in-first-out pairing and sustain pedal; lead-export
+round trip; API path-traversal checks) and type-checks the engine and the web app.
+
+## Credits
+
+The piano audio uses the Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0), served from the
+Tone.js sample CDN.

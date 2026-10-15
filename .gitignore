@@ -19,3 +19,17 @@ ENV/
 Thumbs.db
 .vscode/
 .idea/
+
+# Node / build
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Generated
+out/
+.cache/
+services/analyzer/.data/
+
+# Local Claude Code settings
+.claude/settings.local.json*

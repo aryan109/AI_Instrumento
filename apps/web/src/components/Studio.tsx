@@ -1,0 +1,370 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import type { LabelMode, Quality, ThemeId } from '@instrumento/engine';
+import type { PerformancePlayer } from '@instrumento/engine/audio';
+import { assertTimeline, type Timeline } from '@instrumento/timeline-schema';
+import type { Aspect } from './Stage';
+import ExportPanel, { type ExportSource } from './ExportPanel';
+
+const Stage = dynamic(() => import('./Stage'), { ssr: false });
+
+const THEME_SWATCHES: { id: ThemeId; label: string; colors: string[] }[] = [
+  { id: 'aurora', label: 'Aurora', colors: ['#00f0ff', '#2f8bff', '#8a5cff', '#ff4fd8'] },
+  { id: 'royal-gold', label: 'Royal Gold', colors: ['#ff9a1f', '#ffc94d', '#ffe9a3'] },
+  { id: 'tiranga', label: 'Tiranga', colors: ['#ff8a1c', '#fff7ee', '#139a22'] },
+  { id: 'synthwave', label: 'Synthwave', colors: ['#00f6ff', '#ff2bd6', '#ff7a00'] },
+  { id: 'mono', label: 'Mono', colors: ['#cfe6ff', '#ffffff'] },
+];
+
+const ROLE_LABEL: Record<string, string> = {
+  PIANO_LEAD: 'Main Piano Lead',
+  PIANO: 'Piano',
+  GUITAR: 'Guitar',
+  BASS: 'Bass',
+  DRUMS: 'Drums',
+  OTHER: 'Instrument',
+};
+
+const fmt = (s: number) => {
+  const m = Math.floor(Math.max(0, s) / 60);
+  const r = Math.max(0, s) - m * 60;
+  return `${m}:${r.toFixed(1).padStart(4, '0')}`;
+};
+
+export default function Studio() {
+  const [examples, setExamples] = useState<string[]>([]);
+  const [source, setSource] = useState<ExportSource | null>(null);
+  const [selection, setSelection] = useState<'lead' | 'all'>('lead');
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [theme, setTheme] = useState<ThemeId>('aurora');
+  const [labels, setLabels] = useState<LabelMode>('none');
+  const [aspect, setAspect] = useState<Aspect>('16:9');
+  const [quality, setQuality] = useState<Quality>('high');
+  const [player, setPlayer] = useState<PerformancePlayer | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  const timeRef = useRef<HTMLSpanElement>(null);
+  const scrubRef = useRef<HTMLInputElement>(null);
+  const scrubbing = useRef(false);
+
+  // audio player lives for the whole session
+  useEffect(() => {
+    let p: PerformancePlayer | null = null;
+    void import('@instrumento/engine/audio').then(({ PerformancePlayer }) => {
+      p = new PerformancePlayer();
+      p.onEnded = () => setPlaying(false);
+      if (process.env.NODE_ENV !== 'production') (window as unknown as { __player: PerformancePlayer }).__player = p;
+      setPlayer(p);
+    });
+    return () => p?.dispose();
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/analyzer/examples')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Analyzer is not running on :8000'))))
+      .then((list: { name: string }[]) => {
+        const names = list.map((e) => e.name);
+        setExamples(names);
+        const preferred = names.find((n) => n.includes('piano_lead')) ?? names[0];
+        if (preferred) setSource({ kind: 'example', name: preferred });
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  // (re)load the timeline whenever the source or part selection changes
+  useEffect(() => {
+    if (!source) return;
+    const url =
+      source.kind === 'example'
+        ? `/api/analyzer/examples/${encodeURIComponent(source.name)}/timeline?selection=${selection}`
+        : `/api/analyzer/scores/${source.id}/timeline?selection=${selection}`;
+    setBusy(true);
+    fetch(url)
+      .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error((await r.json()).detail ?? r.statusText))))
+      .then((json) => {
+        const tl = assertTimeline(json);
+        if (source.kind === 'upload') tl.meta.title = source.title;
+        setTimeline(tl);
+        setError(null);
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setBusy(false));
+  }, [source, selection]);
+
+  useEffect(() => {
+    if (!player || !timeline) return;
+    player.load(timeline);
+    setPlaying(false);
+  }, [player, timeline]);
+
+  const upload = useCallback(async (file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    setBusy(true);
+    try {
+      const r = await fetch('/api/analyzer/scores', { method: 'POST', body });
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.detail ?? 'Upload failed');
+      setSource({ kind: 'upload', id: json.id, title: json.timeline.meta.title, fileName: file.name });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const togglePlay = useCallback(async () => {
+    if (!player) return;
+    if (player.isPlaying) {
+      player.pause();
+      setPlaying(false);
+    } else {
+      setLoadingAudio(true);
+      try {
+        await player.play();
+        setPlaying(true);
+      } catch (e) {
+        setError(`Audio failed: ${(e as Error).message}`);
+      } finally {
+        setLoadingAudio(false);
+      }
+    }
+  }, [player]);
+
+  const seekBy = useCallback(
+    (d: number) => {
+      if (!player || !timeline) return;
+      const { trimStart, trimEnd } = timeline.meta;
+      player.seek(Math.min(trimEnd, Math.max(trimStart, player.time + d)));
+    },
+    [player, timeline],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        void togglePlay();
+      } else if (e.code === 'ArrowRight') seekBy(5);
+      else if (e.code === 'ArrowLeft') seekBy(-5);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [togglePlay, seekBy]);
+
+  const onFrame = useCallback(
+    (t: number) => {
+      if (!timeline) return;
+      const { trimStart, trimEnd } = timeline.meta;
+      if (timeRef.current) timeRef.current.textContent = `${fmt(t - trimStart)} / ${fmt(trimEnd - trimStart)}`;
+      if (scrubRef.current && !scrubbing.current) scrubRef.current.value = String(t);
+    },
+    [timeline],
+  );
+
+  const meta = timeline?.meta;
+
+  return (
+    <div
+      className={`studio ${dragging ? 'dragging' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const f = e.dataTransfer.files[0];
+        if (f) void upload(f);
+      }}
+    >
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            AI <b>Instrumento</b>
+          </span>
+          <small>Studio</small>
+        </div>
+        <div className="now">
+          {meta ? (
+            <>
+              <strong>{meta.title}</strong>
+              <span>
+                {meta.noteCount} notes · {Math.round(meta.bpm)} BPM · {meta.timeSig.join('/')}
+                {meta.key ? ` · key ${meta.key}` : ''}
+              </span>
+            </>
+          ) : (
+            <span>{busy ? 'Analysing…' : 'Load a MIDI file to begin'}</span>
+          )}
+        </div>
+      </header>
+
+      <main className="main">
+        <section className="viewport">
+          <Stage
+            timeline={timeline}
+            player={player}
+            theme={theme}
+            labels={labels}
+            aspect={aspect}
+            quality={quality}
+            onFrame={onFrame}
+          />
+          {error && <div className="toast error">{error}</div>}
+          {dragging && <div className="drop-hint">Drop a .mid file to analyse it</div>}
+
+          <div className="transport">
+            <button className="play" onClick={() => void togglePlay()} disabled={!timeline || loadingAudio} aria-label="Play or pause">
+              {loadingAudio ? <span className="spinner" /> : playing ? '❚❚' : '▶'}
+            </button>
+            <button className="ghost" onClick={() => seekBy(-5)} disabled={!timeline} aria-label="Back 5 seconds">
+              ↺ 5
+            </button>
+            <div className="scrub">
+              <input
+                ref={scrubRef}
+                type="range"
+                min={meta?.trimStart ?? 0}
+                max={meta?.trimEnd ?? 1}
+                step={0.01}
+                defaultValue={meta?.trimStart ?? 0}
+                disabled={!timeline}
+                onPointerDown={() => (scrubbing.current = true)}
+                onPointerUp={() => (scrubbing.current = false)}
+                onChange={(e) => player?.seek(Number(e.target.value))}
+                aria-label="Timeline"
+              />
+              {meta &&
+                timeline!.phrases.map((p) => (
+                  <i
+                    key={p.id}
+                    className="phrase-mark"
+                    style={{ left: `${((p.start - meta.trimStart) / (meta.trimEnd - meta.trimStart)) * 100}%` }}
+                  />
+                ))}
+            </div>
+            <span ref={timeRef} className="time">
+              0:00.0 / 0:00.0
+            </span>
+            <select
+              value={rate}
+              onChange={(e) => {
+                const r = Number(e.target.value);
+                setRate(r);
+                player?.setRate(r);
+              }}
+              aria-label="Playback speed"
+            >
+              {[0.25, 0.5, 0.75, 1, 1.25, 1.5].map((r) => (
+                <option key={r} value={r}>
+                  {r}×
+                </option>
+              ))}
+            </select>
+          </div>
+        </section>
+
+        <aside className="panel">
+          <section>
+            <h3>Score</h3>
+            <select
+              value={source?.kind === 'example' ? source.name : ''}
+              onChange={(e) => setSource({ kind: 'example', name: e.target.value })}
+            >
+              {source?.kind === 'upload' && <option value="">{source.fileName}</option>}
+              {examples.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            <label className="upload">
+              <input type="file" accept=".mid,.midi" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
+              <span>Upload MIDI…</span>
+            </label>
+            <div className="seg">
+              {(['lead', 'all'] as const).map((s) => (
+                <button key={s} className={selection === s ? 'on' : ''} onClick={() => setSelection(s)}>
+                  {s === 'lead' ? 'Piano lead' : 'All parts'}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {timeline && (
+            <section>
+              <h3>Parts</h3>
+              <ul className="parts">
+                {timeline.parts.map((p) => (
+                  <li key={p.id} className={p.included ? 'in' : ''}>
+                    <div>
+                      <strong>{p.name}</strong>
+                      <span>
+                        {ROLE_LABEL[p.role] ?? p.role} · {p.noteCount} notes
+                        {p.trackIds.length > 1 ? ` · ${p.trackIds.length} tracks` : ''}
+                      </span>
+                    </div>
+                    <meter min={-1} max={1.5} value={p.score} title={`score ${p.score}`} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <h3>Look</h3>
+            <div className="swatches">
+              {THEME_SWATCHES.map((s) => (
+                <button key={s.id} className={theme === s.id ? 'on' : ''} onClick={() => setTheme(s.id)} title={s.label}>
+                  <span style={{ background: `linear-gradient(135deg, ${s.colors.join(',')})` }} />
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <label className="row">
+              Note labels
+              <select value={labels} onChange={(e) => setLabels(e.target.value as LabelMode)}>
+                <option value="none">None</option>
+                <option value="western">Western (C D E)</option>
+                <option value="sargam">Sargam (Sa Re Ga)</option>
+              </select>
+            </label>
+            <label className="row">
+              Format
+              <select value={aspect} onChange={(e) => setAspect(e.target.value as Aspect)}>
+                <option value="16:9">16:9 landscape</option>
+                <option value="9:16">9:16 shorts</option>
+                <option value="1:1">1:1 square</option>
+              </select>
+            </label>
+            <label className="row">
+              Preview quality
+              <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+          </section>
+
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} aspect={aspect} />
+        </aside>
+      </main>
+    </div>
+  );
+}

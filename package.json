@@ -1,0 +1,21 @@
+{
+  "name": "ai-instrumento",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/exporter"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n analyzer,web -c magenta,cyan \"npm:dev:analyzer\" \"npm:dev:web\"",
+    "dev:analyzer": "uv run --project services/analyzer uvicorn analyzer.main:app --host 127.0.0.1 --port 8000",
+    "dev:web": "npm run dev -w @instrumento/web",
+    "export": "node services/exporter/src/export.mjs",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit",
+    "test": "uv run --project services/analyzer pytest services/analyzer -q && npm run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.6.3"
+  }
+}

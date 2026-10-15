@@ -1,0 +1,359 @@
+import {
+  AmbientLight,
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  PerspectiveCamera,
+  PMREMGenerator,
+  Scene,
+  SRGBColorSpace,
+  NoToneMapping,
+  WebGLRenderer,
+  type Texture,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { Timeline, TimelineNote } from '@instrumento/timeline-schema';
+import { NOTE_SPEED, keyX, noteWidth, pitchToX } from './layout';
+import { THEMES, samplePalette, type Theme, type ThemeId } from './themes';
+import { TimelineIndex } from './timeline-index';
+import { WallLayer, MAX_ACTIVE, MAX_BEATS } from './layers/wall';
+import { NotesLayer, type LabelMode } from './layers/notes';
+import { HorizonLayer, MAX_SHOCKS } from './layers/horizon';
+import { ParticleLayer } from './layers/particles';
+import { KeyboardLayer, type KeyState } from './layers/keyboard';
+import { TitleLayer } from './layers/title';
+import { PostChain } from './post';
+
+export type Quality = 'high' | 'medium' | 'low';
+
+export interface EngineOptions {
+  width: number;
+  height: number;
+  pixelRatio?: number;
+  theme?: ThemeId;
+  labels?: LabelMode;
+  quality?: Quality;
+  /** needed when frames are read back (offline export) */
+  preserveDrawingBuffer?: boolean;
+}
+
+const FOV = 22;
+const ELEVATION = 0.3; // radians the camera looks down onto the keys
+const HORIZON_NDC = -0.36; // where the impact line sits vertically on screen
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The render engine. `render(t)` is a pure function of song time t (seconds): no state is carried
+ * between frames, so the real-time player and the frame-by-frame exporter produce identical images.
+ */
+export class Engine {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(FOV, 16 / 9, 0.1, 400);
+  private readonly post: PostChain;
+  private readonly envMap: Texture;
+  private readonly keyLight = new DirectionalLight(0xdfe6ff, 0.75);
+  private readonly hemi = new HemisphereLight(0x5068ff, 0x000000, 0.18);
+
+  private theme: Theme;
+  private labels: LabelMode;
+  private quality: Quality;
+  private width: number;
+  private height: number;
+
+  private timeline: Timeline | null = null;
+  private index: TimelineIndex | null = null;
+  private noteColor = new Map<number, Color>();
+  private noteById = new Map<number, TimelineNote>();
+
+  private wall: WallLayer;
+  private horizon: HorizonLayer;
+  private keyboard: KeyboardLayer;
+  private notes: NotesLayer | null = null;
+  private particles: ParticleLayer | null = null;
+  private title: TitleLayer | null = null;
+
+  private readonly keyStates = new Map<number, KeyState>();
+  private readonly tmp = new Color();
+
+  constructor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: EngineOptions) {
+    this.theme = THEMES[opts.theme ?? 'aurora'];
+    this.labels = opts.labels ?? 'none';
+    this.quality = opts.quality ?? 'high';
+    this.width = opts.width;
+    this.height = opts.height;
+
+    this.renderer = new WebGLRenderer({
+      canvas: canvas as HTMLCanvasElement,
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false,
+      stencil: false,
+    });
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.toneMapping = NoToneMapping;
+    this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
+    this.renderer.setSize(opts.width, opts.height, false);
+
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    this.scene.environment = this.envMap;
+    this.scene.environmentIntensity = 0.22;
+
+    this.keyLight.position.set(0, 14, 10);
+    this.scene.add(this.keyLight, this.keyLight.target, this.hemi, new AmbientLight(0xffffff, 0.06));
+
+    this.wall = new WallLayer(this.theme);
+    this.horizon = new HorizonLayer(this.theme);
+    this.keyboard = new KeyboardLayer(this.theme);
+    this.scene.add(this.wall.mesh, this.horizon.mesh, this.keyboard.group);
+
+    this.post = new PostChain(this.renderer, this.scene, this.camera, {
+      multisampling: this.quality === 'high' ? 4 : 0,
+      bloomIntensity: this.theme.bloom,
+      grain: this.theme.grain,
+    });
+    this.resize(opts.width, opts.height, opts.pixelRatio ?? 1);
+  }
+
+  load(timeline: Timeline) {
+    this.timeline = timeline;
+    this.index = new TimelineIndex(timeline);
+    this.noteById = new Map(timeline.notes.map((n) => [n.id, n]));
+    this.rebuild();
+  }
+
+  setTheme(id: ThemeId) {
+    this.theme = THEMES[id];
+    this.wall.applyTheme(this.theme);
+    this.horizon.applyTheme(this.theme);
+    this.keyboard.applyTheme(this.theme);
+    this.post.setBloom(this.theme.bloom);
+    this.post.setGrain(this.theme.grain);
+    this.rebuild();
+  }
+
+  setLabels(mode: LabelMode) {
+    this.labels = mode;
+    this.rebuild();
+  }
+
+  resize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
+    this.width = width;
+    this.height = height;
+    this.renderer.setPixelRatio(pixelRatio);
+    this.renderer.setSize(width, height, false);
+    this.post.setSize(width, height);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  get duration(): { start: number; end: number } {
+    const m = this.timeline?.meta;
+    return { start: m?.trimStart ?? 0, end: m?.trimEnd ?? 0 };
+  }
+
+  private rebuild() {
+    const tl = this.timeline;
+    if (!tl) return;
+    for (const layer of [this.notes, this.particles, this.title]) {
+      if (layer) {
+        this.scene.remove(layer.mesh);
+        layer.dispose();
+      }
+    }
+    const { pitchMin, pitchMax } = tl.meta;
+    const lo = pitchMin - 1;
+    const hi = pitchMax + 1;
+    this.noteColor = new Map(
+      tl.notes.map((n) => {
+        const stops = n.hand === 'L' && this.theme.leftStops ? this.theme.leftStops : this.theme.stops;
+        return [n.id, samplePalette(stops, (n.pitch - lo) / Math.max(1, hi - lo))];
+      }),
+    );
+    const colorOf = (n: TimelineNote) => this.noteColor.get(n.id)!;
+    const tonic = tl.meta.keyTonicPc ?? 0;
+
+    this.notes = new NotesLayer(tl.notes, colorOf, this.labels, tonic, tl.seed);
+    const density = this.quality === 'low' ? 0.45 : this.quality === 'medium' ? 0.75 : 1;
+    this.particles = new ParticleLayer(tl, tl.notes, colorOf, this.theme, density);
+    this.scene.add(this.notes.mesh, this.particles.mesh);
+
+    if (tl.meta.firstNote - tl.meta.trimStart >= 2) {
+      const subtitle = [
+        tl.meta.key ? prettyKey(tl.meta.key) : null,
+        `${Math.round(tl.meta.bpm)} BPM`,
+        `${tl.meta.timeSig[0]}/${tl.meta.timeSig[1]}`,
+      ]
+        .filter(Boolean)
+        .join('   ·   ');
+      this.title = new TitleLayer(
+        tl.meta.title,
+        subtitle,
+        samplePalette(this.theme.stops, 0.15),
+        samplePalette(this.theme.stops, 0.85),
+      );
+      this.scene.add(this.title.mesh);
+    } else {
+      this.title = null;
+    }
+  }
+
+  /** Render the frame for song time t (seconds, same clock as the timeline). */
+  render(t: number) {
+    const tl = this.timeline;
+    const idx = this.index;
+    if (!tl || !idx || !this.notes || !this.particles) {
+      this.post.render(t, 1);
+      return;
+    }
+    const dyn = idx.dynamics(t);
+
+    // ---------- camera ----------
+    const { center, span } = idx.camera(t);
+    let pulse = 0;
+    for (const c of idx.recentCues(t, 1.6, ['phraseStart'])) {
+      const a = (t - c.t) / 0.55;
+      pulse += c.intensity * a * Math.exp(1 - a);
+    }
+    let shake = 0;
+    for (const c of idx.recentCues(t, 1.5, ['climax'])) shake += Math.exp(-(t - c.t) * 2.8) * c.intensity;
+
+    const aspect = this.width / this.height;
+    const tanHalf = Math.tan(((FOV / 2) * Math.PI) / 180);
+    const visibleWidth = ((span * 7) / 12) * 1.5;
+    const dist = (visibleWidth / 2 / (tanHalf * aspect)) * (1 - 0.03 * Math.min(1.2, pulse));
+    const halfH = dist * tanHalf;
+    const cx = pitchToX(center) + Math.sin(t * 0.21) * 0.12 + Math.sin(t * 37.1) * shake * 0.05;
+    // portrait frames are much taller than the keys: push the keyboard toward the bottom edge
+    const horizonNdc = aspect >= 1.2 ? HORIZON_NDC : aspect >= 0.9 ? -0.5 : -0.66;
+    const ty = (-horizonNdc * halfH) / Math.cos(ELEVATION) + Math.cos(t * 41.3) * shake * 0.04;
+    this.camera.position.set(cx, ty + Math.sin(ELEVATION) * dist, Math.cos(ELEVATION) * dist);
+    this.camera.lookAt(cx, ty, 0);
+    this.keyLight.position.set(cx - 4, 14, 10);
+    this.keyLight.target.position.set(cx, 0, 2);
+    this.wall.mesh.position.x = cx;
+    this.horizon.mesh.position.x = cx;
+    const fadeTop = 2 * halfH + 2;
+
+    // ---------- sounding notes ----------
+    const around = idx.notesAround(t, 0.6);
+    const active: { x: number; w: number; i: number; color: Color }[] = [];
+    this.keyStates.clear();
+    for (const n of around) {
+      const v = n.velocity / 127;
+      const color = this.noteColor.get(n.id)!;
+      const sounding = t >= n.start && t < n.end;
+      const since = t - n.start;
+      if (since < 0) continue;
+      const intensity = (0.45 + 0.75 * v) * (sounding ? 1 : Math.exp(-(t - n.end) * 7)) + Math.exp(-since * 6) * v * 0.8;
+      active.push({ x: keyX(n.pitch), w: noteWidth(n.pitch), i: intensity, color });
+
+      const press = smoothstep(n.start - 0.005, n.start + 0.03, t) * (1 - smoothstep(n.keyUp, n.keyUp + 0.08, t));
+      const glowAmt =
+        press * (0.25 + 0.45 * v) * (1 + 1.2 * Math.exp(-since * 5)) + Math.exp(-Math.max(0, t - n.keyUp) * 6) * 0.15 * (t > n.keyUp ? 1 : 0);
+      const prev = this.keyStates.get(n.pitch);
+      if (!prev || glowAmt > prev.glow.r + prev.glow.g + prev.glow.b) {
+        this.keyStates.set(n.pitch, { press: Math.max(press, prev?.press ?? 0), glow: color.clone().multiplyScalar(glowAmt) });
+      }
+    }
+    active.sort((a, b) => b.i - a.i);
+    const lit = active.slice(0, 4).map((a) => ({ x: a.x, color: a.color, intensity: 2.2 * a.i }));
+    this.keyboard.update(this.keyStates, lit);
+
+    for (const mat of [this.wall.material, this.horizon.material]) {
+      const ua = mat.uniforms.uActive.value as { set: (...v: number[]) => void }[];
+      const uc = mat.uniforms.uActiveColor.value as Color[];
+      for (let i = 0; i < MAX_ACTIVE; i++) {
+        const a = active[i];
+        ua[i].set(a?.x ?? 0, a?.w ?? 1, a?.i ?? 0, 0);
+        if (a) uc[i].copy(a.color);
+      }
+    }
+
+    // ---------- shockwaves ----------
+    const shocks = idx.recentCues(t, 2.2, ['shockwave', 'flare', 'climax']);
+    const us = this.horizon.material.uniforms.uShock.value as { set: (...v: number[]) => void }[];
+    const usc = this.horizon.material.uniforms.uShockColor.value as Color[];
+    for (let i = 0; i < MAX_SHOCKS; i++) {
+      const c = shocks[i];
+      const note = c?.noteId !== undefined ? this.noteById.get(c.noteId) : undefined;
+      if (!c || !note) {
+        us[i].set(0, 0, 0, 0);
+        continue;
+      }
+      const boost = c.kind === 'climax' ? 1.6 : c.kind === 'flare' ? 0.7 : 1;
+      us[i].set(keyX(note.pitch), t - c.t, c.intensity * boost, 0);
+      usc[i].copy(this.noteColor.get(note.id)!);
+    }
+
+    // ---------- beat grid ----------
+    const beats = idx.beatsAround(t, 0.3, fadeTop / NOTE_SPEED);
+    const by = this.wall.material.uniforms.uBeatY.value as Float32Array;
+    const bw = this.wall.material.uniforms.uBeatW.value as Float32Array;
+    for (let i = 0; i < MAX_BEATS; i++) {
+      const b = beats[i];
+      by[i] = b ? (b.t - t) * NOTE_SPEED : 0;
+      bw[i] = b ? (b.beat === 1 ? 1 : 0.32) : 0;
+    }
+
+    // ---------- time uniforms ----------
+    this.wall.material.uniforms.uTime.value = t;
+    this.wall.material.uniforms.uDyn.value = dyn;
+    this.horizon.material.uniforms.uTime.value = t;
+    this.horizon.material.uniforms.uDyn.value = dyn;
+    this.notes.material.uniforms.uTime.value = t;
+    this.notes.material.uniforms.uFadeTop.value = fadeTop;
+    this.particles.material.uniforms.uTime.value = t;
+
+    // ---------- title card ----------
+    if (this.title) {
+      const { trimStart, firstNote } = tl.meta;
+      const reveal = smoothstep(trimStart + 0.25, trimStart + 1.9, t);
+      const burn = smoothstep(firstNote - 1.1, firstNote - 0.05, t);
+      const u = this.title.material.uniforms;
+      u.uReveal.value = reveal;
+      u.uBurn.value = burn;
+      u.uTime.value = t;
+      this.title.mesh.visible = t < firstNote + 0.1;
+      const w = Math.min(visibleWidth * 0.78, 16);
+      const ty0 = ty + halfH * 0.32 + burn * 0.6;
+      this.title.mesh.scale.set(w, w, 1);
+      this.title.mesh.position.set(cx, ty0, 0.6);
+      const h = (w * 640) / 2048;
+      const nu = this.notes.material.uniforms;
+      (nu.uMaskRect.value as { set: (...v: number[]) => void }).set(cx - w * 0.45, ty0 - h * 0.5, cx + w * 0.45, ty0 + h * 0.5);
+      nu.uMaskAmount.value = this.title.mesh.visible ? reveal * (1 - burn) : 0;
+    } else {
+      this.notes.material.uniforms.uMaskAmount.value = 0;
+    }
+
+    const { trimStart, trimEnd } = tl.meta;
+    const fade = Math.max(1 - smoothstep(trimStart, trimStart + 0.7, t), smoothstep(trimEnd - 1.8, trimEnd, t));
+    this.post.render(t, fade);
+  }
+
+  dispose() {
+    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.keyboard]) layer?.dispose();
+    this.envMap.dispose();
+    this.post.dispose();
+    this.renderer.dispose();
+  }
+}
+
+function prettyKey(key: string): string {
+  const enharmonic: Record<string, string> = { 'C#': 'D♭', 'G#': 'A♭', 'D#': 'E♭', 'A#': 'B♭' };
+  const minor = key.endsWith('m');
+  const tonic = minor ? key.slice(0, -1) : key;
+  return (enharmonic[tonic] ?? tonic.replace('#', '♯').replace('b', '♭')) + (minor ? ' minor' : ' major');
+}
+
+export function createEngine(canvas: HTMLCanvasElement | OffscreenCanvas, opts: EngineOptions): Engine {
+  return new Engine(canvas, opts);
+}

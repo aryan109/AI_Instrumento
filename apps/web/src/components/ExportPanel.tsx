@@ -1,0 +1,113 @@
+'use client';
+
+import { useState } from 'react';
+import type { LabelMode, ThemeId } from '@instrumento/engine';
+import type { Aspect } from './Stage';
+
+export type ExportSource =
+  | { kind: 'example'; name: string }
+  | { kind: 'upload'; id: string; title: string; fileName: string };
+
+interface Props {
+  source: ExportSource | null;
+  selection: 'lead' | 'all';
+  theme: ThemeId;
+  labels: LabelMode;
+  aspect: Aspect;
+}
+
+interface Progress {
+  stage: string;
+  frame?: number;
+  frames?: number;
+  fps?: number;
+  file?: string;
+  message?: string;
+}
+
+/** Starts an offline render job and streams its progress (Server-Sent Events). */
+export default function ExportPanel({ source, selection, theme, labels, aspect }: Props) {
+  const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
+  const [fps, setFps] = useState(60);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [running, setRunning] = useState(false);
+
+  const start = async () => {
+    if (!source) return;
+    setRunning(true);
+    setProgress({ stage: 'starting' });
+    try {
+      const r = await fetch('/api/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ source, selection, theme, labels, aspect, res, fps }),
+      });
+      if (!r.ok || !r.body) throw new Error(await r.text());
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value;
+        const events = buf.split('\n\n');
+        buf = events.pop() ?? '';
+        for (const ev of events) {
+          const line = ev.split('\n').find((l) => l.startsWith('data: '));
+          if (line) setProgress(JSON.parse(line.slice(6)));
+        }
+      }
+    } catch (e) {
+      setProgress({ stage: 'error', message: (e as Error).message });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const pct =
+    progress?.frame !== undefined && progress.frames ? Math.round((progress.frame / progress.frames) * 100) : null;
+
+  return (
+    <section>
+      <h3>Export video</h3>
+      <div className="seg">
+        {(['720p', '1080p', '4k'] as const).map((r) => (
+          <button key={r} className={res === r ? 'on' : ''} onClick={() => setRes(r)}>
+            {r.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <div className="seg">
+        {[30, 60].map((f) => (
+          <button key={f} className={fps === f ? 'on' : ''} onClick={() => setFps(f)}>
+            {f} fps
+          </button>
+        ))}
+      </div>
+      <button className="primary" disabled={!source || running} onClick={() => void start()}>
+        {running ? 'Rendering…' : `Render ${aspect} MP4`}
+      </button>
+      {progress && (
+        <div className={`export-status ${progress.stage}`}>
+          <div className="bar">
+            <i style={{ width: `${progress.stage === 'done' ? 100 : pct ?? 0}%` }} />
+          </div>
+          <span>
+            {progress.stage === 'error'
+              ? progress.message
+              : progress.stage === 'done'
+                ? 'Finished'
+                : pct !== null
+                  ? `${progress.stage} · ${pct}%${progress.fps ? ` · ${progress.fps.toFixed(0)} fps` : ''}`
+                  : progress.message ?? progress.stage}
+          </span>
+          {progress.stage === 'done' && progress.file && (
+            <a href={`/api/export?file=${encodeURIComponent(progress.file)}`} download>
+              Download {progress.file}
+            </a>
+          )}
+        </div>
+      )}
+      <p className="hint">Deterministic offline render: frame-exact, encoded with WebCodecs + FFmpeg.</p>
+    </section>
+  );
+}

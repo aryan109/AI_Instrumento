@@ -25,8 +25,8 @@ if sys.platform == "win32":
         pass
 
 PORT = 8080
-ROOT_DIR = Path(__file__).resolve().parent
-WEB_DIR = ROOT_DIR / "web"
+ROOT_DIR = Path(__file__).resolve().parent.parent / "examples"
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 # Shared native piano player instance
 native_synth = WindowsMidiSynthesizer()
