@@ -13,6 +13,7 @@ interface ExportConfig {
   bitrate: number;
   theme: ThemeId;
   labels: LabelMode;
+  keyLabels: LabelMode;
   title?: string;
   /** render only this many seconds (smoke tests) */
   limitSeconds?: number;
@@ -101,6 +102,7 @@ window.__export = async (cfg) => {
     pixelRatio: 1,
     theme: cfg.theme,
     labels: cfg.labels,
+    keyLabels: cfg.keyLabels,
     quality: 'high',
     preserveDrawingBuffer: true,
   });
@@ -177,6 +179,7 @@ window.__stills = async (cfg, times) => {
     pixelRatio: 1,
     theme: cfg.theme,
     labels: cfg.labels,
+    keyLabels: cfg.keyLabels,
     quality: 'high',
     preserveDrawingBuffer: true,
   });

@@ -13,6 +13,7 @@ interface Props {
   selection: 'lead' | 'all';
   theme: ThemeId;
   labels: LabelMode;
+  keyLabels: LabelMode;
   aspect: Aspect;
 }
 
@@ -26,7 +27,7 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, aspect }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, aspect }: Props) {
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -40,7 +41,7 @@ export default function ExportPanel({ source, selection, theme, labels, aspect }
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, aspect, res, fps }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, aspect, res, fps }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();

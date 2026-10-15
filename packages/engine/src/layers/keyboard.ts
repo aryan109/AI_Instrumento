@@ -8,11 +8,16 @@ import {
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  NormalBlending,
+  PlaneGeometry,
   PointLight,
+  ShaderMaterial,
+  type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BLACK_KEY, PITCH_MAX, PITCH_MIN, WHITE_KEY, WHITE_COUNT, isBlack, keyX } from '../layout';
 import type { Theme } from '../themes';
+import { GLSL_ATLAS, labelIndex, makeLabelAtlas, type LabelMode } from '../labels';
 
 export interface KeyState {
   /** 0..1 physical depression */
@@ -50,6 +55,19 @@ export class KeyboardLayer {
   private readonly m = new Matrix4();
   private readonly r = new Matrix4();
   private readonly o = new Matrix4();
+  private readonly labels: InstancedMesh;
+  private readonly labelIndexAttr: InstancedBufferAttribute;
+  private readonly labelGlow: InstancedBufferAttribute;
+  private readonly atlas: Texture;
+  /** label quad placement relative to the key hinge (flat on the key top, near the front) */
+  private readonly whiteLabelOffset = new Matrix4()
+    .makeTranslation(0, 0.004, WHITE_KEY.length - 0.62)
+    .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
+    .multiply(new Matrix4().makeScale(0.74, 0.74, 1));
+  private readonly blackLabelOffset = new Matrix4()
+    .makeTranslation(0, BLACK_KEY.rise + 0.004, BLACK_KEY.length - 0.45)
+    .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
+    .multiply(new Matrix4().makeScale(0.5, 0.5, 1));
 
   constructor(theme: Theme) {
     const whiteGeo = new RoundedBoxGeometry(WHITE_KEY.width, WHITE_KEY.height, WHITE_KEY.length, 3, 0.07);
@@ -67,6 +85,65 @@ export class KeyboardLayer {
     whiteGeo.setAttribute('aGlow', this.whiteGlow);
     blackGeo.setAttribute('aGlow', this.blackGlow);
 
+    // note names printed on the key tops: one instanced quad per key, riding with the key as it presses
+    const labelGeo = new PlaneGeometry(1, 1);
+    this.labelIndexAttr = new InstancedBufferAttribute(new Float32Array(88).fill(-1), 1);
+    this.labelGlow = new InstancedBufferAttribute(new Float32Array(88 * 3), 3);
+    const blackFlags = new Float32Array(88);
+    for (let p = PITCH_MIN; p <= PITCH_MAX; p++) blackFlags[p - PITCH_MIN] = isBlack(p) ? 1 : 0;
+    labelGeo.setAttribute('aLabel', this.labelIndexAttr);
+    labelGeo.setAttribute('aGlow', this.labelGlow);
+    labelGeo.setAttribute('aBlack', new InstancedBufferAttribute(blackFlags, 1));
+    this.atlas = makeLabelAtlas();
+    this.labels = new InstancedMesh(
+      labelGeo,
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: NormalBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uniforms: { uAtlas: { value: this.atlas } },
+        vertexShader: /* glsl */ `
+          attribute float aLabel;
+          attribute float aBlack;
+          attribute vec3 aGlow;
+          varying vec2 vUv;
+          varying float vLabel;
+          varying float vBlack;
+          varying vec3 vGlow;
+          void main() {
+            vUv = uv;
+            vLabel = aLabel;
+            vBlack = aBlack;
+            vGlow = aGlow;
+            gl_Position = aLabel < 0.0 ? vec4(2.0, 2.0, 2.0, 1.0)
+                                       : projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: /* glsl */ `
+          ${GLSL_ATLAS}
+          uniform sampler2D uAtlas;
+          varying vec2 vUv;
+          varying float vLabel;
+          varying float vBlack;
+          varying vec3 vGlow;
+          void main() {
+            float ink = smoothstep(0.05, 0.45, atlasInk(uAtlas, vLabel, vUv));
+            if (ink < 0.02) discard;
+            // engraved look: dark ink on ivory, silver on ebony; lights up in the note colour when played
+            vec3 col = mix(vec3(0.004, 0.005, 0.012), vec3(0.75, 0.77, 0.85), vBlack);
+            float lit = clamp(max(max(vGlow.r, vGlow.g), vGlow.b) * 1.5, 0.0, 1.0);
+            col = mix(col, vGlow * 7.0 + 0.25, lit);
+            gl_FragColor = vec4(col, ink);
+          }`,
+      }),
+      88,
+    );
+    this.labels.frustumCulled = false;
+    this.labels.renderOrder = 1;
+    this.labels.visible = false;
+
     let wi = 0;
     let bi = 0;
     for (let p = PITCH_MIN; p <= PITCH_MAX; p++) {
@@ -76,7 +153,7 @@ export class KeyboardLayer {
     }
     this.white.frustumCulled = false;
     this.black.frustumCulled = false;
-    this.group.add(this.white, this.black);
+    this.group.add(this.white, this.black, this.labels);
 
     // key bed + felt strip + front rail
     const bedMat = new MeshStandardMaterial({ color: '#050507', roughness: 0.9 });
@@ -118,16 +195,28 @@ export class KeyboardLayer {
     // pivot at the back of the key (z = 0, top surface), then offset to the key's centre
     this.m.makeTranslation(x, 0, 0);
     this.r.makeRotationX(angle);
+    this.m.multiply(this.r); // hinge transform
+    this.o.copy(this.m).multiply(s.black ? this.blackLabelOffset : this.whiteLabelOffset);
+    this.labels.setMatrixAt(pitch - PITCH_MIN, this.o);
     if (s.black) this.o.makeTranslation(0, BLACK_KEY.rise - BLACK_KEY.height / 2, BLACK_KEY.length / 2);
     else this.o.makeTranslation(0, -WHITE_KEY.height / 2, WHITE_KEY.length / 2);
-    this.m.multiply(this.r).multiply(this.o);
+    this.m.multiply(this.o);
     (s.black ? this.black : this.white).setMatrixAt(s.index, this.m);
+  }
+
+  /** note names on the key tops; western mode tags every C with its octave (C4 = middle C) */
+  setLabels(mode: LabelMode, tonicPc: number) {
+    const arr = this.labelIndexAttr.array as Float32Array;
+    for (let p = PITCH_MIN; p <= PITCH_MAX; p++) arr[p - PITCH_MIN] = labelIndex(p, mode, tonicPc, true);
+    this.labelIndexAttr.needsUpdate = true;
+    this.labels.visible = mode !== 'none';
   }
 
   /** apply per-key state; `states` holds only keys that are pressed or glowing */
   update(states: Map<number, KeyState>, lit: { x: number; color: Color; intensity: number }[]) {
     this.whiteGlow.array.fill(0);
     this.blackGlow.array.fill(0);
+    this.labelGlow.array.fill(0);
     for (let p = PITCH_MIN; p <= PITCH_MAX; p++) {
       const st = states.get(p);
       this.setKeyMatrix(p, st?.press ?? 0);
@@ -135,7 +224,10 @@ export class KeyboardLayer {
       const s = this.slot.get(p)!;
       const attr = s.black ? this.blackGlow : this.whiteGlow;
       (attr.array as Float32Array).set([st.glow.r, st.glow.g, st.glow.b], s.index * 3);
+      (this.labelGlow.array as Float32Array).set([st.glow.r, st.glow.g, st.glow.b], (p - PITCH_MIN) * 3);
     }
+    this.labelGlow.needsUpdate = true;
+    this.labels.instanceMatrix.needsUpdate = true;
     this.whiteGlow.needsUpdate = true;
     this.blackGlow.needsUpdate = true;
     this.white.instanceMatrix.needsUpdate = true;
@@ -154,6 +246,7 @@ export class KeyboardLayer {
   }
 
   dispose() {
+    this.atlas.dispose();
     this.group.traverse((o) => {
       const mesh = o as Mesh;
       if (mesh.geometry) mesh.geometry.dispose();

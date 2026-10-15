@@ -25,6 +25,7 @@ const { values: opt } = parseArgs({
     selection: { type: 'string', default: 'lead' },
     theme: { type: 'string', default: 'aurora' },
     labels: { type: 'string', default: 'none' },
+    'key-labels': { type: 'string', default: 'western' },
     aspect: { type: 'string', default: '16:9' },
     res: { type: 'string', default: '1080p' },
     fps: { type: 'string', default: '60' },
@@ -44,7 +45,8 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --timeline <json>      use a prebuilt timeline instead of --file
   --selection lead|all   parts to include (default lead)
   --theme aurora|royal-gold|tiranga|synthwave|mono
-  --labels none|western|sargam
+  --labels none|western|sargam      note names on the falling notes
+  --key-labels none|western|sargam  note names on the piano keys (default western)
   --aspect 16:9|9:16|1:1 --res 720p|1080p|4k --fps 30|60
   --seconds N            only render the first N seconds (preview)
   --still 0,5,30         render PNG stills at these video-relative seconds instead
@@ -189,7 +191,7 @@ try {
   if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
-    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, title: opt.title };
+    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], title: opt.title };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
     const dir = path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });
@@ -213,6 +215,7 @@ try {
       bitrate,
       theme: opt.theme,
       labels: opt.labels,
+      keyLabels: opt['key-labels'],
       title: opt.title,
       limitSeconds: opt.seconds ? Number(opt.seconds) : undefined,
     },

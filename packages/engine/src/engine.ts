@@ -31,7 +31,10 @@ export interface EngineOptions {
   height: number;
   pixelRatio?: number;
   theme?: ThemeId;
+  /** note names on the falling notes */
   labels?: LabelMode;
+  /** note names printed on the piano keys */
+  keyLabels?: LabelMode;
   quality?: Quality;
   /** needed when frames are read back (offline export) */
   preserveDrawingBuffer?: boolean;
@@ -61,6 +64,7 @@ export class Engine {
 
   private theme: Theme;
   private labels: LabelMode;
+  private keyLabels: LabelMode;
   private quality: Quality;
   private width: number;
   private height: number;
@@ -83,6 +87,7 @@ export class Engine {
   constructor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: EngineOptions) {
     this.theme = THEMES[opts.theme ?? 'aurora'];
     this.labels = opts.labels ?? 'none';
+    this.keyLabels = opts.keyLabels ?? 'none';
     this.quality = opts.quality ?? 'high';
     this.width = opts.width;
     this.height = opts.height;
@@ -112,6 +117,7 @@ export class Engine {
     this.wall = new WallLayer(this.theme);
     this.horizon = new HorizonLayer(this.theme);
     this.keyboard = new KeyboardLayer(this.theme);
+    this.keyboard.setLabels(this.keyLabels, 0);
     this.scene.add(this.wall.mesh, this.horizon.mesh, this.keyboard.group);
 
     this.post = new PostChain(this.renderer, this.scene, this.camera, {
@@ -142,6 +148,11 @@ export class Engine {
   setLabels(mode: LabelMode) {
     this.labels = mode;
     this.rebuild();
+  }
+
+  setKeyLabels(mode: LabelMode) {
+    this.keyLabels = mode;
+    this.keyboard.setLabels(mode, this.timeline?.meta.keyTonicPc ?? 0);
   }
 
   resize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
@@ -179,6 +190,7 @@ export class Engine {
     );
     const colorOf = (n: TimelineNote) => this.noteColor.get(n.id)!;
     const tonic = tl.meta.keyTonicPc ?? 0;
+    this.keyboard.setLabels(this.keyLabels, tonic);
 
     this.notes = new NotesLayer(tl.notes, colorOf, this.labels, tonic, tl.seed);
     const density = this.quality === 'low' ? 0.45 : this.quality === 'medium' ? 0.75 : 1;

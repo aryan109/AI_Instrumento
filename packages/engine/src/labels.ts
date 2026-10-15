@@ -1,0 +1,58 @@
+import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, type Texture } from 'three';
+import { SARGAM_NAMES, WESTERN_NAMES } from './layout';
+
+export type LabelMode = 'none' | 'western' | 'sargam';
+
+/**
+ * Glyph atlas shared by note and key labels, 12 columns x ATLAS_ROWS rows, white ink on black:
+ *   row 0: western pitch classes, row 1: sargam syllables, row 2: octave-tagged C0..C8.
+ */
+export const ATLAS_ROWS = 3;
+const CELL = 128;
+
+/** atlas cell for a pitch, or -1 for no label. `octaveOnC` tags every C with its octave (C4 = middle C). */
+export function labelIndex(pitch: number, mode: LabelMode, tonicPc: number, octaveOnC = false): number {
+  if (mode === 'none') return -1;
+  const pc = ((pitch % 12) + 12) % 12;
+  if (mode === 'sargam') return 12 + ((pc - tonicPc + 12) % 12);
+  if (octaveOnC && pc === 0) return 24 + Math.min(8, Math.max(0, Math.floor(pitch / 12) - 1));
+  return pc;
+}
+
+export function makeLabelAtlas(): Texture {
+  const width = CELL * 12;
+  const height = CELL * ATLAS_ROWS;
+  const canvas: HTMLCanvasElement | OffscreenCanvas =
+    typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(width, height);
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const rows = [WESTERN_NAMES, SARGAM_NAMES, Array.from({ length: 9 }, (_, i) => `C${i}`)];
+  rows.forEach((names, row) => {
+    names.forEach((name, i) => {
+      ctx.font = `700 ${name.length > 2 ? 54 : 68}px Outfit, "Segoe UI", sans-serif`;
+      ctx.fillText(name, i * CELL + CELL / 2, row * CELL + CELL / 2 + 4);
+    });
+  });
+  const tex = new CanvasTexture(canvas as HTMLCanvasElement);
+  tex.colorSpace = SRGBColorSpace;
+  tex.minFilter = LinearMipmapLinearFilter; // key labels are seen at a grazing angle
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** GLSL: sample label `index` at cell-local uv (0..1, y up). */
+export const GLSL_ATLAS = /* glsl */ `
+float atlasInk(sampler2D atlas, float index, vec2 lp) {
+  float col = mod(index, 12.0);
+  float row = floor(index / 12.0);
+  vec2 uv = vec2((col + lp.x) / 12.0, 1.0 - (row + 1.0 - lp.y) / ${ATLAS_ROWS.toFixed(1)});
+  return texture2D(atlas, uv).r;
+}
+`;

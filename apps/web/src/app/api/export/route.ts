@@ -22,6 +22,7 @@ interface Body {
   selection: 'lead' | 'all';
   theme: string;
   labels: string;
+  keyLabels: string;
   aspect: string;
   res: string;
   fps: number;
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
     !source ||
     !THEMES.includes(body.theme) ||
     !LABELS.includes(body.labels) ||
+    !LABELS.includes(body.keyLabels) ||
     !ASPECTS.includes(body.aspect) ||
     !RES.includes(body.res) ||
     ![24, 30, 60].includes(body.fps) ||
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
     '--selection', body.selection,
     '--theme', body.theme,
     '--labels', body.labels,
+    '--key-labels', body.keyLabels,
     '--aspect', body.aspect,
     '--res', body.res,
     '--fps', String(body.fps),

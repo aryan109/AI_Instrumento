@@ -44,7 +44,8 @@ npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 1080p --fps
 | Option | Values |
 |---|---|
 | `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono` |
-| `--labels` | `none`, `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |
+| `--labels` | names on the falling notes: `none` (default), `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |
+| `--key-labels` | names printed on the piano keys: `western` (default, every C tagged with its octave, e.g. C4 = middle C), `sargam`, `none` |
 | `--aspect` | `16:9`, `9:16` (Shorts/Reels), `1:1` |
 | `--res` / `--fps` | `720p`, `1080p`, `4k` / `30`, `60` |
 | `--selection` | `lead` (Main Piano Lead only) or `all` parts |
@@ -61,7 +62,7 @@ The studio's **Export video** panel runs the same exporter and streams its progr
 |---|---|
 | `services/analyzer/` | Python (FastAPI + mido). Parses MIDI with an O(log n) tempo map, pairs same-pitch notes first-in-first-out, and applies the sustain pedal (CC64). Scores **track groups** to find the Main Piano Lead: top-voice ratio, monophony, register, density, and name. Builds the timeline: beats, phrases, dynamics, a smoothed **camera path** and effect cues. Also exports `lead.mid`. |
 | `packages/timeline-schema/` | The shared `score.json` TypeScript contract. |
-| `packages/engine/` | Three.js renderer. Layers: nebula wall with beat grid and light shafts; instanced SDF glass notes; HDR horizon with shockwaves; stateless GPU particles (sparks, embers, bokeh); hinged PBR keys that glow and light the keybed; dissolve-in title card. Post-processing: bloom, ACES, chromatic aberration, grain and vignette. Also `audio.ts`: an audio-clock scheduler plus offline rendering. |
+| `packages/engine/` | Three.js renderer. Layers: nebula wall with beat grid and light shafts; instanced SDF glass notes; HDR horizon with shockwaves; stateless GPU particles (sparks, embers, bokeh); hinged PBR keys that glow and light the keybed, with note names printed on the key tops; dissolve-in title card. Post-processing: bloom, ACES, chromatic aberration, grain and vignette. Also `audio.ts`: an audio-clock scheduler plus offline rendering. |
 | `apps/web/` | Next.js studio: transport, scrubber with phrase markers, themes, labels, aspect ratio, part inspector, export panel. |
 | `services/exporter/` | Puppeteer + WebCodecs + FFmpeg offline renderer (`--still` for golden frames). |
 | `legacy/` | The original prototype (Canvas 2D player, winmm synth, terminal player). It still runs: `python legacy/app.py`. |

@@ -40,6 +40,7 @@ export default function Studio() {
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [theme, setTheme] = useState<ThemeId>('aurora');
   const [labels, setLabels] = useState<LabelMode>('none');
+  const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [aspect, setAspect] = useState<Aspect>('16:9');
   const [quality, setQuality] = useState<Quality>('high');
   const [player, setPlayer] = useState<PerformancePlayer | null>(null);
@@ -221,6 +222,7 @@ export default function Studio() {
             player={player}
             theme={theme}
             labels={labels}
+            keyLabels={keyLabels}
             aspect={aspect}
             quality={quality}
             onFrame={onFrame}
@@ -345,6 +347,14 @@ export default function Studio() {
               </select>
             </label>
             <label className="row">
+              Key labels
+              <select value={keyLabels} onChange={(e) => setKeyLabels(e.target.value as LabelMode)}>
+                <option value="none">None</option>
+                <option value="western">Western (C4 D E)</option>
+                <option value="sargam">Sargam (Sa Re Ga)</option>
+              </select>
+            </label>
+            <label className="row">
               Format
               <select value={aspect} onChange={(e) => setAspect(e.target.value as Aspect)}>
                 <option value="16:9">16:9 landscape</option>
@@ -362,7 +372,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} aspect={aspect} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} aspect={aspect} />
         </aside>
       </main>
     </div>

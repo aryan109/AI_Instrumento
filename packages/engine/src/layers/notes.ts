@@ -1,23 +1,21 @@
 import {
   AdditiveBlending,
-  CanvasTexture,
   Color,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
-  LinearFilter,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
-  SRGBColorSpace,
   Texture,
   Vector4,
 } from 'three';
 import type { TimelineNote } from '@instrumento/timeline-schema';
-import { NOTE_SPEED, SARGAM_NAMES, WESTERN_NAMES, keyX, noteWidth } from '../layout';
+import { NOTE_SPEED, keyX, noteWidth } from '../layout';
+import { GLSL_ATLAS, labelIndex, makeLabelAtlas, type LabelMode } from '../labels';
 import { GLSL_COMMON } from '../shaders/common';
 import { hash01 } from '../random';
 
-export type LabelMode = 'none' | 'western' | 'sargam';
+export type { LabelMode };
 
 const HALO = 0.45;
 
@@ -52,8 +50,7 @@ export class NotesLayer {
       time.set([note.start, Math.max(note.end, note.start + 0.08)], i * 2);
       const v = note.velocity / 127;
       rect.set([keyX(note.pitch), noteWidth(note.pitch) * (0.9 + 0.1 * v)], i * 2);
-      const pc = note.pitch % 12;
-      const label = labels === 'none' ? -1 : labels === 'western' ? pc : 12 + ((pc - tonicPc + 12) % 12);
+      const label = labelIndex(note.pitch, labels, tonicPc);
       props.set([v, label, hash01(seed, note.id), 0], i * 4);
       const c = colorOf(note);
       color.set([c.r, c.g, c.b], i * 3);
@@ -112,6 +109,7 @@ export class NotesLayer {
         }`,
       fragmentShader: /* glsl */ `
         ${GLSL_COMMON}
+        ${GLSL_ATLAS}
         uniform float uTime, uFadeTop;
         uniform sampler2D uAtlas;
         uniform vec4 uMaskRect;
@@ -165,10 +163,7 @@ export class NotesLayer {
             float cell = min(vSize.x * 0.95, 0.7);
             vec2 lp = vec2(vLocal.x / cell + 0.5, (vLocal.y + vSize.y * 0.5 - 0.06) / cell);
             if (lp.y >= 0.0 && lp.y <= 1.0 && lp.x >= 0.0 && lp.x <= 1.0 && vSize.y > cell * 0.9) {
-              float col12 = mod(label, 12.0);
-              float row = floor(label / 12.0);
-              vec2 auv = vec2((col12 + lp.x) / 12.0, 1.0 - (row + 1.0 - lp.y) / 2.0);
-              float ink = texture2D(uAtlas, auv).r;
+              float ink = atlasInk(uAtlas, label, lp);
               col = mix(col, vec3(0.02, 0.03, 0.06), ink * 0.85);
             }
           }
@@ -192,30 +187,4 @@ export class NotesLayer {
     this.material.dispose();
     this.atlas.dispose();
   }
-}
-
-/** 12 western names (row 0) + 12 sargam syllables (row 1), white on black */
-function makeLabelAtlas(): Texture {
-  const cell = 128;
-  const canvas: HTMLCanvasElement | OffscreenCanvas =
-    typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(cell * 12, cell * 2);
-  canvas.width = cell * 12;
-  canvas.height = cell * 2;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  [WESTERN_NAMES, SARGAM_NAMES].forEach((names, row) => {
-    names.forEach((name, i) => {
-      ctx.font = `700 ${name.length > 2 ? 54 : 68}px Outfit, "Segoe UI", sans-serif`;
-      ctx.fillText(name, i * cell + cell / 2, row * cell + cell / 2 + 4);
-    });
-  });
-  const tex = new CanvasTexture(canvas as HTMLCanvasElement);
-  tex.colorSpace = SRGBColorSpace;
-  tex.minFilter = LinearFilter;
-  tex.generateMipmaps = false;
-  return tex;
 }

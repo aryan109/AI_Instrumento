@@ -13,13 +13,14 @@ interface Props {
   player: PerformancePlayer | null;
   theme: ThemeId;
   labels: LabelMode;
+  keyLabels: LabelMode;
   aspect: Aspect;
   quality: Quality;
   onFrame: (t: number) => void;
 }
 
 /** Owns the WebGL canvas + engine and runs the rAF loop, reading time from the audio clock. */
-export default function Stage({ timeline, player, theme, labels, aspect, quality, onFrame }: Props) {
+export default function Stage({ timeline, player, theme, labels, keyLabels, aspect, quality, onFrame }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -62,6 +63,7 @@ export default function Stage({ timeline, player, theme, labels, aspect, quality
         pixelRatio: Math.min(window.devicePixelRatio, quality === 'low' ? 1 : 2),
         theme,
         labels,
+        keyLabels,
         quality,
       });
       engineRef.current = engine;
@@ -100,6 +102,7 @@ export default function Stage({ timeline, player, theme, labels, aspect, quality
   }, [timeline]);
   useEffect(() => engineRef.current?.setTheme(theme), [theme]);
   useEffect(() => engineRef.current?.setLabels(labels), [labels]);
+  useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => {
     if (!box.w) return;
     engineRef.current?.resize(box.w, box.h, Math.min(window.devicePixelRatio, quality === 'low' ? 1 : 2));
