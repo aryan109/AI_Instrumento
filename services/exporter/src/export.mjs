@@ -34,6 +34,7 @@ const { values: opt } = parseArgs({
     seconds: { type: 'string' },
     still: { type: 'string' },
     browser: { type: 'string' },
+    bitrate: { type: 'string' },
     'no-audio': { type: 'boolean', default: false },
     'json-progress': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
@@ -48,6 +49,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --labels none|western|sargam      note names on the falling notes
   --key-labels none|western|sargam  note names on the piano keys (default western)
   --aspect 16:9|9:16|1:1 --res 720p|1080p|4k --fps 30|60
+  --bitrate N            video bitrate in Mbps (default scales with resolution, max 50)
   --seconds N            only render the first N seconds (preview)
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --out <file.mp4>       output path (default out/<name>.mp4)`);
@@ -63,7 +65,12 @@ const SIZES = {
 const size = SIZES[opt.aspect]?.[opt.res];
 if (!size || !Number.isFinite(fps)) throw new Error(`unsupported --aspect/--res/--fps: ${opt.aspect} ${opt.res} ${opt.fps}`);
 const [width, height] = size;
-const bitrate = Math.round(((width * height) / (1920 * 1080)) * 18_000_000 * (fps >= 50 ? 1 : 0.65));
+// H.264 High @ Level 5.2 tops out at 62.5 Mbps; hardware encoders silently fall back to a tiny
+// default bitrate when asked for more, so stay under the level cap.
+const MAX_BITRATE = 50_000_000;
+const bitrate = opt.bitrate
+  ? Math.round(Number(opt.bitrate) * 1e6)
+  : Math.min(MAX_BITRATE, Math.round(((width * height) / (1920 * 1080)) * 18_000_000 * (fps >= 50 ? 1 : 0.65)));
 
 // ---------------------------------------------------------------- progress
 let lastLine = 0;
@@ -222,6 +229,16 @@ try {
   );
   progress({ stage: 'video', message: `encoded ${result.frames} frames via ${result.mode} (${result.codec}) on ${result.gpu}` });
   await new Promise((r) => videoOut.end(r));
+  if (result.mode === 'webcodecs') {
+    // guard against encoders that ignore the requested bitrate (seen with AMD at 4K)
+    const actual = (statSync(videoPath).size * 8) / (result.frames / fps);
+    progress({ stage: 'video', message: `bitrate ${(actual / 1e6).toFixed(1)} Mbps (target ${(bitrate / 1e6).toFixed(0)})` });
+    if (actual < bitrate * 0.25) {
+      throw new Error(
+        `encoder ignored the bitrate (${(actual / 1e6).toFixed(1)} of ${(bitrate / 1e6).toFixed(0)} Mbps); retry with a lower --bitrate`,
+      );
+    }
+  }
 
   let hasAudio = !opt['no-audio'];
   if (hasAudio) {
