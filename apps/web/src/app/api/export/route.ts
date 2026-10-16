@@ -15,6 +15,7 @@ const EXPORTER = path.join(ROOT, 'services', 'exporter', 'src', 'export.mjs');
 const THEMES = ['aurora', 'royal-gold', 'tiranga', 'synthwave', 'mono'];
 const LABELS = ['none', 'western', 'sargam'];
 const ASPECTS = ['16:9', '9:16', '1:1'];
+const VIEWS = ['classic', 'runway', 'topdown', 'cinematic'];
 const RES = ['720p', '1080p', '4k'];
 
 interface Body {
@@ -23,6 +24,7 @@ interface Body {
   theme: string;
   labels: string;
   keyLabels: string;
+  view: string;
   aspect: string;
   res: string;
   fps: number;
@@ -47,6 +49,7 @@ export async function POST(req: Request) {
     !THEMES.includes(body.theme) ||
     !LABELS.includes(body.labels) ||
     !LABELS.includes(body.keyLabels) ||
+    !VIEWS.includes(body.view) ||
     !ASPECTS.includes(body.aspect) ||
     !RES.includes(body.res) ||
     ![24, 30, 60].includes(body.fps) ||
@@ -62,6 +65,7 @@ export async function POST(req: Request) {
     '--theme', body.theme,
     '--labels', body.labels,
     '--key-labels', body.keyLabels,
+    '--view', body.view,
     '--aspect', body.aspect,
     '--res', body.res,
     '--fps', String(body.fps),

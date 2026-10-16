@@ -55,6 +55,7 @@ export class KeyboardLayer {
   private readonly m = new Matrix4();
   private readonly r = new Matrix4();
   private readonly o = new Matrix4();
+  private felt!: Mesh;
   private readonly labels: InstancedMesh;
   private readonly labelIndexAttr: InstancedBufferAttribute;
   private readonly labelGlow: InstancedBufferAttribute;
@@ -159,7 +160,7 @@ export class KeyboardLayer {
     const bedMat = new MeshStandardMaterial({ color: '#050507', roughness: 0.9 });
     const bed = new Mesh(new BoxGeometry(WHITE_COUNT + 2, 0.3, WHITE_KEY.length + 1), bedMat);
     bed.position.set(WHITE_COUNT / 2, -WHITE_KEY.height - 0.15, WHITE_KEY.length / 2);
-    const felt = new Mesh(new BoxGeometry(WHITE_COUNT + 2, 0.12, 0.22), new MeshStandardMaterial({ color: '#3a0b12', roughness: 1 }));
+    const felt = (this.felt = new Mesh(new BoxGeometry(WHITE_COUNT + 2, 0.12, 0.22), new MeshStandardMaterial({ color: '#3a0b12', roughness: 1 })));
     felt.position.set(WHITE_COUNT / 2, 0.02, -0.12);
     const rail = new Mesh(
       new RoundedBoxGeometry(WHITE_COUNT + 2, 0.5, 0.5, 3, 0.12),
@@ -169,7 +170,7 @@ export class KeyboardLayer {
     // glossy stage floor in front of the instrument (visible in tall portrait frames)
     const floor = new Mesh(
       new BoxGeometry(400, 0.1, 80),
-      new MeshPhysicalMaterial({ color: '#030306', roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+      new MeshPhysicalMaterial({ color: '#020204', roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 0.25 }),
     );
     floor.position.set(WHITE_COUNT / 2, -1.25, 40 - 0.5);
     this.group.add(bed, felt, rail, floor);
@@ -181,6 +182,11 @@ export class KeyboardLayer {
       this.group.add(light);
     }
     this.applyTheme(theme);
+  }
+
+  /** floor views run the note runway right up to the keys, so the felt strip goes away */
+  setFloor(floor: boolean) {
+    this.felt.visible = !floor;
   }
 
   applyTheme(theme: Theme) {

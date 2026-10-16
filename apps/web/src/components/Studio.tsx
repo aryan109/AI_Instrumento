@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { LabelMode, Quality, ThemeId } from '@instrumento/engine';
+import type { LabelMode, Quality, ThemeId, ViewMode } from '@instrumento/engine';
 import type { PerformancePlayer } from '@instrumento/engine/audio';
 import { assertTimeline, type Timeline } from '@instrumento/timeline-schema';
 import type { Aspect } from './Stage';
@@ -16,6 +16,13 @@ const THEME_SWATCHES: { id: ThemeId; label: string; colors: string[] }[] = [
   { id: 'tiranga', label: 'Tiranga', colors: ['#ff8a1c', '#fff7ee', '#139a22'] },
   { id: 'synthwave', label: 'Synthwave', colors: ['#00f6ff', '#ff2bd6', '#ff7a00'] },
   { id: 'mono', label: 'Mono', colors: ['#cfe6ff', '#ffffff'] },
+];
+
+const VIEW_OPTIONS: { id: ViewMode; label: string; hint: string }[] = [
+  { id: 'classic', label: 'Classic', hint: 'Notes fall down onto the keys' },
+  { id: 'runway', label: 'Runway', hint: "Player's seat, notes glide toward the keys from the far front" },
+  { id: 'topdown', label: 'Top-down', hint: "Bird's-eye view of the keyboard, notes travel down to the keys" },
+  { id: 'cinematic', label: 'Cinematic', hint: 'Automatic camera shots (crane, orbit, side, macro) cut on phrases' },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -42,6 +49,8 @@ export default function Studio() {
   const [labels, setLabels] = useState<LabelMode>('none');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [aspect, setAspect] = useState<Aspect>('16:9');
+  const [view, setView] = useState<ViewMode>('classic');
+  const [showSafeZone, setShowSafeZone] = useState(true);
   const [quality, setQuality] = useState<Quality>('high');
   const [player, setPlayer] = useState<PerformancePlayer | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -223,7 +232,9 @@ export default function Studio() {
             theme={theme}
             labels={labels}
             keyLabels={keyLabels}
+            view={view}
             aspect={aspect}
+            showSafeZone={showSafeZone}
             quality={quality}
             onFrame={onFrame}
           />
@@ -329,6 +340,19 @@ export default function Studio() {
           )}
 
           <section>
+            <h3>View</h3>
+            <div className="views">
+              {VIEW_OPTIONS.map((v) => (
+                <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)} title={v.hint}>
+                  <span className={`view-icon ${v.id}`} aria-hidden />
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <p className="hint">{VIEW_OPTIONS.find((v) => v.id === view)?.hint}</p>
+          </section>
+
+          <section>
             <h3>Look</h3>
             <div className="swatches">
               {THEME_SWATCHES.map((s) => (
@@ -358,10 +382,16 @@ export default function Studio() {
               Format
               <select value={aspect} onChange={(e) => setAspect(e.target.value as Aspect)}>
                 <option value="16:9">16:9 landscape</option>
-                <option value="9:16">9:16 shorts</option>
+                <option value="9:16">9:16 Shorts / Reels</option>
                 <option value="1:1">1:1 square</option>
               </select>
             </label>
+            {aspect === '9:16' && (
+              <label className="check">
+                <input type="checkbox" checked={showSafeZone} onChange={(e) => setShowSafeZone(e.target.checked)} />
+                Show Shorts / Reels safe zone
+              </label>
+            )}
             <label className="row">
               Preview quality
               <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
@@ -372,7 +402,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} aspect={aspect} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} />
         </aside>
       </main>
     </div>

@@ -26,6 +26,7 @@ const { values: opt } = parseArgs({
     theme: { type: 'string', default: 'aurora' },
     labels: { type: 'string', default: 'none' },
     'key-labels': { type: 'string', default: 'western' },
+    view: { type: 'string', default: 'classic' },
     aspect: { type: 'string', default: '16:9' },
     res: { type: 'string', default: '1080p' },
     fps: { type: 'string', default: '60' },
@@ -48,6 +49,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --theme aurora|royal-gold|tiranga|synthwave|mono
   --labels none|western|sargam      note names on the falling notes
   --key-labels none|western|sargam  note names on the piano keys (default western)
+  --view classic|runway|topdown|cinematic
   --aspect 16:9|9:16|1:1 --res 720p|1080p|4k --fps 30|60
   --bitrate N            video bitrate in Mbps (default scales with resolution, max 50)
   --seconds N            only render the first N seconds (preview)
@@ -110,7 +112,7 @@ const timeline = JSON.parse(readFileSync(timelinePath, 'utf8'));
 const title = opt.title ?? timeline.meta.title;
 const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'render';
 const outFile = path.resolve(
-  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
+  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.view === 'classic' ? '' : opt.view + '_'}${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
 );
 mkdirSync(path.dirname(outFile), { recursive: true });
 
@@ -198,12 +200,12 @@ try {
   if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
-    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], title: opt.title };
+    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
     const dir = path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });
     images.forEach((b64, i) => {
-      const f = path.join(dir, `${slug}_${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.still.split(',')[i]}s.png`);
+      const f = path.join(dir, `${slug}_${opt.view}_${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.still.split(',')[i]}s.png`);
       writeFileSync(f, Buffer.from(b64, 'base64'));
       progress({ stage: 'still', message: f });
     });
@@ -223,6 +225,7 @@ try {
       theme: opt.theme,
       labels: opt.labels,
       keyLabels: opt['key-labels'],
+      view: opt.view,
       title: opt.title,
       limitSeconds: opt.seconds ? Number(opt.seconds) : undefined,
     },

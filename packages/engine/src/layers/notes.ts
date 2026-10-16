@@ -70,6 +70,7 @@ export class NotesLayer {
         uTime: { value: 0 },
         uSpeed: { value: NOTE_SPEED },
         uFadeTop: { value: 18 },
+        uFadeLen: { value: 5 },
         uAtlas: { value: this.atlas },
         // world-space rect (x0, y0, x1, y1) where notes are dimmed so the title card stays legible
         uMaskRect: { value: new Vector4() },
@@ -98,6 +99,7 @@ export class NotesLayer {
           float yb = max(y0, 0.0);
           vec2 size = vec2(aRect.y, max(y1 - yb, 0.001));
           vec2 local = position.xy * (size + 2.0 * ${HALO.toFixed(2)});
+          // highway-plane coordinates; the mesh's parent decides whether the plane stands or lies flat
           vec3 world = vec3(aRect.x + local.x, yb + size.y * 0.5 + local.y, 0.02);
           vLocal = local;
           vSize = size;
@@ -105,12 +107,12 @@ export class NotesLayer {
           vProps = aProps;
           vWorldY = world.y;
           vWorldX = world.x;
-          gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         ${GLSL_COMMON}
         ${GLSL_ATLAS}
-        uniform float uTime, uFadeTop;
+        uniform float uTime, uFadeTop, uFadeLen;
         uniform sampler2D uAtlas;
         uniform vec4 uMaskRect;
         uniform float uMaskAmount;
@@ -168,7 +170,7 @@ export class NotesLayer {
             }
           }
 
-          float fade = smoothstep(uFadeTop, uFadeTop - 5.0, vWorldY);
+          float fade = smoothstep(uFadeTop, uFadeTop - uFadeLen, vWorldY);
           if (uMaskAmount > 0.0) {
             vec2 q = vec2(vWorldX, vWorldY);
             vec2 inMask = smoothstep(uMaskRect.xy - 0.8, uMaskRect.xy + 0.4, q) * smoothstep(uMaskRect.zw + 0.8, uMaskRect.zw - 0.4, q);

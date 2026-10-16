@@ -28,6 +28,7 @@ export class TitleLayer {
     this.material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      depthTest: false, // floats in front of everything (floor views put it close to the camera)
       blending: AdditiveBlending,
       uniforms: {
         uMap: { value: this.texture },
@@ -67,7 +68,7 @@ export class TitleLayer {
         }`,
     });
     this.mesh = new Mesh(new PlaneGeometry(1, TEX_H / TEX_W), this.material);
-    this.mesh.renderOrder = 6;
+    this.mesh.renderOrder = 10;
   }
 
   dispose() {

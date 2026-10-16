@@ -43,11 +43,13 @@ npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 1080p --fps
 
 | Option | Values |
 |---|---|
+| `--view` | `classic` (default, notes fall onto the keys), `runway` (player's seat, notes glide toward the keys from the far front), `topdown` (bird's-eye over the keyboard), `cinematic` (automatic crane / orbit / side / macro / overhead shots, cut on phrase boundaries) |
 | `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono` |
 | `--labels` | names on the falling notes: `none` (default), `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |
 | `--key-labels` | names printed on the piano keys: `western` (default, every C tagged with its octave, e.g. C4 = middle C), `sargam`, `none` |
-| `--aspect` | `16:9`, `9:16` (Shorts/Reels), `1:1` |
+| `--aspect` | `16:9`, `9:16` (native vertical for Shorts/Reels: framed for tall screens, keyboard kept above the caption/button zone), `1:1` |
 | `--res` / `--fps` | `720p`, `1080p`, `4k` / `30`, `60` |
+| `--bitrate N` | video bitrate in Mbps (default scales with resolution, capped at 50) |
 | `--selection` | `lead` (Main Piano Lead only) or `all` parts |
 | `--seconds N` | render only the first N seconds |
 | `--still 0,4.5,30` | write PNG stills at those video-relative times to `out/stills/` (visual QA) |

@@ -2,7 +2,7 @@
  * Headless render page (bundled by esbuild, driven by Puppeteer). Renders every frame with the
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
-import { createEngine, type LabelMode, type ThemeId } from '@instrumento/engine';
+import { createEngine, type LabelMode, type ThemeId, type ViewMode } from '@instrumento/engine';
 import { encodeWav, renderOfflineAudio } from '@instrumento/engine/audio';
 import { assertTimeline, type Timeline } from '@instrumento/timeline-schema';
 
@@ -14,6 +14,7 @@ interface ExportConfig {
   theme: ThemeId;
   labels: LabelMode;
   keyLabels: LabelMode;
+  view: ViewMode;
   title?: string;
   /** render only this many seconds (smoke tests) */
   limitSeconds?: number;
@@ -103,6 +104,7 @@ window.__export = async (cfg) => {
     theme: cfg.theme,
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
+    view: cfg.view,
     quality: 'high',
     preserveDrawingBuffer: true,
   });
@@ -180,6 +182,7 @@ window.__stills = async (cfg, times) => {
     theme: cfg.theme,
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
+    view: cfg.view,
     quality: 'high',
     preserveDrawingBuffer: true,
   });

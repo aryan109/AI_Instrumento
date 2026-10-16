@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { LabelMode, ThemeId } from '@instrumento/engine';
+import type { LabelMode, ThemeId, ViewMode } from '@instrumento/engine';
 import type { Aspect } from './Stage';
 
 export type ExportSource =
@@ -14,6 +14,7 @@ interface Props {
   theme: ThemeId;
   labels: LabelMode;
   keyLabels: LabelMode;
+  view: ViewMode;
   aspect: Aspect;
 }
 
@@ -27,7 +28,7 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, keyLabels, aspect }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect }: Props) {
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -41,7 +42,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, keyLabels, aspect, res, fps }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -85,7 +86,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
         ))}
       </div>
       <button className="primary" disabled={!source || running} onClick={() => void start()}>
-        {running ? 'Rendering…' : `Render ${aspect} MP4`}
+        {running ? 'Rendering…' : `Render ${aspect === '9:16' ? 'vertical' : aspect} MP4`}
       </button>
       {progress && (
         <div className={`export-status ${progress.stage}`}>

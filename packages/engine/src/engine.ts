@@ -2,18 +2,20 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
+  Group,
   HemisphereLight,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
   NoToneMapping,
+  Vector3,
   WebGLRenderer,
   type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Timeline, TimelineNote } from '@instrumento/timeline-schema';
-import { NOTE_SPEED, keyX, noteWidth, pitchToX } from './layout';
+import { keyX, noteWidth, pitchToX } from './layout';
 import { THEMES, samplePalette, type Theme, type ThemeId } from './themes';
 import { TimelineIndex } from './timeline-index';
 import { WallLayer, MAX_ACTIVE, MAX_BEATS } from './layers/wall';
@@ -22,7 +24,9 @@ import { HorizonLayer, MAX_SHOCKS } from './layers/horizon';
 import { ParticleLayer } from './layers/particles';
 import { KeyboardLayer, type KeyState } from './layers/keyboard';
 import { TitleLayer } from './layers/title';
+import { SkyLayer } from './layers/sky';
 import { PostChain } from './post';
+import { CinematicDirector, VIEWS, classicRig, runwayRig, topdownRig, type Rig, type ViewMode } from './views';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -35,14 +39,14 @@ export interface EngineOptions {
   labels?: LabelMode;
   /** note names printed on the piano keys */
   keyLabels?: LabelMode;
+  /** presentation view (camera + highway orientation) */
+  view?: ViewMode;
   quality?: Quality;
   /** needed when frames are read back (offline export) */
   preserveDrawingBuffer?: boolean;
 }
 
 const FOV = 22;
-const ELEVATION = 0.3; // radians the camera looks down onto the keys
-const HORIZON_NDC = -0.36; // where the impact line sits vertically on screen
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -56,7 +60,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 export class Engine {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(FOV, 16 / 9, 0.1, 400);
+  readonly camera = new PerspectiveCamera(FOV, 16 / 9, 0.1, 600);
   private readonly post: PostChain;
   private readonly envMap: Texture;
   private readonly keyLight = new DirectionalLight(0xdfe6ff, 0.75);
@@ -65,29 +69,36 @@ export class Engine {
   private theme: Theme;
   private labels: LabelMode;
   private keyLabels: LabelMode;
+  private view: ViewMode;
   private quality: Quality;
   private width: number;
   private height: number;
 
   private timeline: Timeline | null = null;
   private index: TimelineIndex | null = null;
+  private director: CinematicDirector | null = null;
   private noteColor = new Map<number, Color>();
   private noteById = new Map<number, TimelineNote>();
 
+  /** highway-plane space: upright wall (classic) or a floor runway (other views) */
+  private readonly highway = new Group();
   private wall: WallLayer;
   private horizon: HorizonLayer;
+  private sky: SkyLayer;
   private keyboard: KeyboardLayer;
   private notes: NotesLayer | null = null;
   private particles: ParticleLayer | null = null;
   private title: TitleLayer | null = null;
 
   private readonly keyStates = new Map<number, KeyState>();
-  private readonly tmp = new Color();
+  private readonly fwd = new Vector3();
+  private readonly up = new Vector3();
 
   constructor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: EngineOptions) {
     this.theme = THEMES[opts.theme ?? 'aurora'];
     this.labels = opts.labels ?? 'none';
     this.keyLabels = opts.keyLabels ?? 'none';
+    this.view = opts.view ?? 'classic';
     this.quality = opts.quality ?? 'high';
     this.width = opts.width;
     this.height = opts.height;
@@ -116,21 +127,25 @@ export class Engine {
 
     this.wall = new WallLayer(this.theme);
     this.horizon = new HorizonLayer(this.theme);
+    this.sky = new SkyLayer(this.theme);
     this.keyboard = new KeyboardLayer(this.theme);
     this.keyboard.setLabels(this.keyLabels, 0);
-    this.scene.add(this.wall.mesh, this.horizon.mesh, this.keyboard.group);
+    this.highway.add(this.wall.mesh, this.horizon.mesh);
+    this.scene.add(this.highway, this.sky.mesh, this.keyboard.group);
 
     this.post = new PostChain(this.renderer, this.scene, this.camera, {
       multisampling: this.quality === 'high' ? 4 : 0,
       bloomIntensity: this.theme.bloom,
       grain: this.theme.grain,
     });
+    this.applyView();
     this.resize(opts.width, opts.height, opts.pixelRatio ?? 1);
   }
 
   load(timeline: Timeline) {
     this.timeline = timeline;
     this.index = new TimelineIndex(timeline);
+    this.director = new CinematicDirector(timeline);
     this.noteById = new Map(timeline.notes.map((n) => [n.id, n]));
     this.rebuild();
   }
@@ -139,6 +154,7 @@ export class Engine {
     this.theme = THEMES[id];
     this.wall.applyTheme(this.theme);
     this.horizon.applyTheme(this.theme);
+    this.sky.applyTheme(this.theme);
     this.keyboard.applyTheme(this.theme);
     this.post.setBloom(this.theme.bloom);
     this.post.setGrain(this.theme.grain);
@@ -153,6 +169,16 @@ export class Engine {
   setKeyLabels(mode: LabelMode) {
     this.keyLabels = mode;
     this.keyboard.setLabels(mode, this.timeline?.meta.keyTonicPc ?? 0);
+  }
+
+  setView(view: ViewMode) {
+    this.view = view;
+    this.applyView();
+  }
+
+  /** shot list of the cinematic view (for UI) */
+  get shots() {
+    return this.director?.sequence ?? [];
   }
 
   resize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
@@ -170,10 +196,29 @@ export class Engine {
     return { start: m?.trimStart ?? 0, end: m?.trimEnd ?? 0 };
   }
 
+  private applyView() {
+    const floor = VIEWS[this.view].floor;
+    // plane (x, distance, normal) -> world: identity for the wall, rotated flat for the runway,
+    // so notes travel toward the keys along -z -> 0 instead of falling down +y -> 0
+    this.highway.rotation.set(floor ? -Math.PI / 2 : 0, 0, 0);
+    this.highway.updateMatrixWorld(true);
+    this.wall.material.uniforms.uFloor.value = floor ? 1 : 0;
+    this.sky.mesh.visible = floor;
+    this.keyboard.setFloor(floor);
+    if (this.particles) {
+      this.particles.material.uniforms.uHighway.value.copy(this.highway.matrixWorld);
+      this.particles.material.uniforms.uFloor.value = floor ? 1 : 0;
+    }
+  }
+
   private rebuild() {
     const tl = this.timeline;
     if (!tl) return;
-    for (const layer of [this.notes, this.particles, this.title]) {
+    if (this.notes) {
+      this.highway.remove(this.notes.mesh);
+      this.notes.dispose();
+    }
+    for (const layer of [this.particles, this.title]) {
       if (layer) {
         this.scene.remove(layer.mesh);
         layer.dispose();
@@ -193,9 +238,10 @@ export class Engine {
     this.keyboard.setLabels(this.keyLabels, tonic);
 
     this.notes = new NotesLayer(tl.notes, colorOf, this.labels, tonic, tl.seed);
+    this.highway.add(this.notes.mesh);
     const density = this.quality === 'low' ? 0.45 : this.quality === 'medium' ? 0.75 : 1;
     this.particles = new ParticleLayer(tl, tl.notes, colorOf, this.theme, density);
-    this.scene.add(this.notes.mesh, this.particles.mesh);
+    this.scene.add(this.particles.mesh);
 
     if (tl.meta.firstNote - tl.meta.trimStart >= 2) {
       const subtitle = [
@@ -215,6 +261,7 @@ export class Engine {
     } else {
       this.title = null;
     }
+    this.applyView();
   }
 
   /** Render the frame for song time t (seconds, same clock as the timeline). */
@@ -226,6 +273,8 @@ export class Engine {
       return;
     }
     const dyn = idx.dynamics(t);
+    const spec = VIEWS[this.view];
+    const speed = spec.speed;
 
     // ---------- camera ----------
     const { center, span } = idx.camera(t);
@@ -239,20 +288,27 @@ export class Engine {
 
     const aspect = this.width / this.height;
     const tanHalf = Math.tan(((FOV / 2) * Math.PI) / 180);
-    const visibleWidth = ((span * 7) / 12) * 1.5;
-    const dist = (visibleWidth / 2 / (tanHalf * aspect)) * (1 - 0.03 * Math.min(1.2, pulse));
-    const halfH = dist * tanHalf;
-    const cx = pitchToX(center) + Math.sin(t * 0.21) * 0.12 + Math.sin(t * 37.1) * shake * 0.05;
-    // portrait frames are much taller than the keys: push the keyboard toward the bottom edge
-    const horizonNdc = aspect >= 1.2 ? HORIZON_NDC : aspect >= 0.9 ? -0.5 : -0.66;
-    const ty = (-horizonNdc * halfH) / Math.cos(ELEVATION) + Math.cos(t * 41.3) * shake * 0.04;
-    this.camera.position.set(cx, ty + Math.sin(ELEVATION) * dist, Math.cos(ELEVATION) * dist);
-    this.camera.lookAt(cx, ty, 0);
-    this.keyLight.position.set(cx - 4, 14, 10);
-    this.keyLight.target.position.set(cx, 0, 2);
-    this.wall.mesh.position.x = cx;
-    this.horizon.mesh.position.x = cx;
-    const fadeTop = 2 * halfH + 2;
+    const input = {
+      t,
+      cx: pitchToX(center) + Math.sin(t * 0.21) * 0.12,
+      width: ((span * 7) / 12) * 1.5 * (1 - 0.03 * Math.min(1.2, pulse)),
+      aspect,
+      tanHalf,
+    };
+    let rig: Rig;
+    let classic: ReturnType<typeof classicRig> | null = null;
+    if (this.view === 'classic') rig = classic = classicRig(input);
+    else if (this.view === 'runway') rig = runwayRig(input);
+    else if (this.view === 'topdown') rig = topdownRig(input);
+    else rig = this.director!.rig(input);
+    const jx = Math.sin(t * 37.1) * shake * 0.05;
+    const jy = Math.cos(t * 41.3) * shake * 0.04;
+    this.camera.position.set(rig.pos.x + jx, rig.pos.y + jy, rig.pos.z);
+    this.camera.lookAt(rig.target.x + jx, rig.target.y + jy, rig.target.z);
+    this.camera.updateMatrixWorld();
+    this.keyLight.position.set(input.cx - 4, 14, 10);
+    this.keyLight.target.position.set(input.cx, 0, 2);
+    this.sky.mesh.position.x = input.cx;
 
     // ---------- sounding notes ----------
     const around = idx.notesAround(t, 0.6);
@@ -306,25 +362,35 @@ export class Engine {
     }
 
     // ---------- beat grid ----------
-    const beats = idx.beatsAround(t, 0.3, fadeTop / NOTE_SPEED);
+    const beats = idx.beatsAround(t, 0.3, rig.fade / speed);
     const by = this.wall.material.uniforms.uBeatY.value as Float32Array;
     const bw = this.wall.material.uniforms.uBeatW.value as Float32Array;
     for (let i = 0; i < MAX_BEATS; i++) {
       const b = beats[i];
-      by[i] = b ? (b.t - t) * NOTE_SPEED : 0;
+      by[i] = b ? (b.t - t) * speed : 0;
       bw[i] = b ? (b.beat === 1 ? 1 : 0.32) : 0;
     }
 
     // ---------- time uniforms ----------
-    this.wall.material.uniforms.uTime.value = t;
-    this.wall.material.uniforms.uDyn.value = dyn;
+    const wu = this.wall.material.uniforms;
+    wu.uTime.value = t;
+    wu.uDyn.value = dyn;
+    wu.uFogStart.value = rig.fade - rig.fadeLen - 6;
+    wu.uFogEnd.value = rig.fade + 4;
     this.horizon.material.uniforms.uTime.value = t;
     this.horizon.material.uniforms.uDyn.value = dyn;
-    this.notes.material.uniforms.uTime.value = t;
-    this.notes.material.uniforms.uFadeTop.value = fadeTop;
+    this.sky.material.uniforms.uTime.value = t;
+    this.sky.material.uniforms.uDyn.value = dyn;
+    this.sky.material.uniforms.uHorizonY.value = this.camera.position.y;
+    const nu = this.notes.material.uniforms;
+    nu.uTime.value = t;
+    nu.uSpeed.value = speed;
+    nu.uFadeTop.value = rig.fade;
+    nu.uFadeLen.value = rig.fadeLen;
     this.particles.material.uniforms.uTime.value = t;
 
     // ---------- title card ----------
+    nu.uMaskAmount.value = 0;
     if (this.title) {
       const { trimStart, firstNote } = tl.meta;
       const reveal = smoothstep(trimStart + 0.25, trimStart + 1.9, t);
@@ -334,16 +400,31 @@ export class Engine {
       u.uBurn.value = burn;
       u.uTime.value = t;
       this.title.mesh.visible = t < firstNote + 0.1;
-      const w = Math.min(visibleWidth * 0.78, 16);
-      const ty0 = ty + halfH * 0.32 + burn * 0.6;
-      this.title.mesh.scale.set(w, w, 1);
-      this.title.mesh.position.set(cx, ty0, 0.6);
-      const h = (w * 640) / 2048;
-      const nu = this.notes.material.uniforms;
-      (nu.uMaskRect.value as { set: (...v: number[]) => void }).set(cx - w * 0.45, ty0 - h * 0.5, cx + w * 0.45, ty0 + h * 0.5);
-      nu.uMaskAmount.value = this.title.mesh.visible ? reveal * (1 - burn) : 0;
-    } else {
-      this.notes.material.uniforms.uMaskAmount.value = 0;
+      if (classic) {
+        // on the wall, above the keys; notes behind it are dimmed so it stays legible
+        const w = Math.min(input.width * (aspect < 0.9 ? 0.72 : 1) * 0.78, 16);
+        const ty0 = classic.ty + classic.halfH * 0.32 + burn * 0.6;
+        this.title.mesh.quaternion.identity();
+        this.title.mesh.scale.set(w, w, 1);
+        this.title.mesh.position.set(input.cx, ty0, 0.6);
+        const h = (w * 640) / 2048;
+        (nu.uMaskRect.value as { set: (...v: number[]) => void }).set(input.cx - w * 0.45, ty0 - h * 0.5, input.cx + w * 0.45, ty0 + h * 0.5);
+        nu.uMaskAmount.value = this.title.mesh.visible ? reveal * (1 - burn) : 0;
+      } else {
+        // floor views: a billboard floating in front of the camera, in the upper part of the frame
+        const d = 14;
+        const viewW = 2 * d * tanHalf * aspect;
+        const viewH = 2 * d * tanHalf;
+        const w = Math.min(viewW * 0.8, viewH * 1.6);
+        this.camera.getWorldDirection(this.fwd);
+        this.up.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
+        this.title.mesh.quaternion.copy(this.camera.quaternion);
+        this.title.mesh.scale.set(w, w, 1);
+        this.title.mesh.position
+          .copy(this.camera.position)
+          .addScaledVector(this.fwd, d)
+          .addScaledVector(this.up, viewH * (0.16 + burn * 0.04));
+      }
     }
 
     const { trimStart, trimEnd } = tl.meta;
@@ -352,7 +433,7 @@ export class Engine {
   }
 
   dispose() {
-    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.keyboard]) layer?.dispose();
+    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.sky, this.keyboard]) layer?.dispose();
     this.envMap.dispose();
     this.post.dispose();
     this.renderer.dispose();

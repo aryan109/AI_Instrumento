@@ -28,11 +28,10 @@ export class HorizonLayer {
         uShockColor: { value: Array.from({ length: MAX_SHOCKS }, () => new Color()) },
       },
       vertexShader: /* glsl */ `
-        varying vec3 vWorld;
+        varying vec2 vPlane;
         void main() {
-          vec4 w = modelMatrix * vec4(position, 1.0);
-          vWorld = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          vPlane = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         ${GLSL_COMMON}
@@ -42,11 +41,11 @@ export class HorizonLayer {
         uniform vec3 uActiveColor[${MAX_ACTIVE}];
         uniform vec4 uShock[${MAX_SHOCKS}];
         uniform vec3 uShockColor[${MAX_SHOCKS}];
-        varying vec3 vWorld;
+        varying vec2 vPlane;
 
         void main() {
-          float x = vWorld.x;
-          float y = vWorld.y;
+          float x = vPlane.x;
+          float y = vPlane.y;
           float shimmer = 0.8 + 0.2 * vnoise(vec2(x * 1.7 - uTime * 2.3, uTime * 1.1));
           float line = exp(-abs(y) * 30.0);
           float band = exp(-abs(y) * 6.0);
@@ -76,8 +75,11 @@ export class HorizonLayer {
           gl_FragColor = vec4(col, 1.0);  // additive
         }`,
     });
-    this.mesh = new Mesh(new PlaneGeometry(220, 3), this.material);
-    this.mesh.position.set(0, 0.3, 0.04);
+    // baked in highway-plane coordinates, wide enough for the whole keyboard
+    const geo = new PlaneGeometry(220, 3);
+    geo.translate(26, 0.3, 0);
+    this.mesh = new Mesh(geo, this.material);
+    this.mesh.position.set(0, 0, 0.04);
     this.mesh.renderOrder = 3;
     this.applyTheme(theme);
   }

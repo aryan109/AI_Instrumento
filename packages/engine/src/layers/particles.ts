@@ -4,6 +4,7 @@ import {
   DoubleSide,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  Matrix4,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
@@ -108,13 +109,20 @@ export class ParticleLayer {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: {
+        uTime: { value: 0 },
+        // highway plane -> world (identity for the upright wall, rotated flat for runway views)
+        uHighway: { value: new Matrix4() },
+        uFloor: { value: 0 },
+      },
       vertexShader: /* glsl */ `
         attribute vec4 aSpawn;
         attribute vec4 aMotion;
         attribute vec4 aLook;
         attribute vec2 aExtra;
         uniform float uTime;
+        uniform mat4 uHighway;
+        uniform float uFloor;
         varying vec2 vUv;
         varying vec3 vColor;
         varying float vType;
@@ -132,7 +140,11 @@ export class ParticleLayer {
           float drag = type < 0.5 ? 2.4 : (type < 1.5 ? 0.5 : 0.05);
           float grav = type < 0.5 ? 7.5 : (type < 1.5 ? -0.25 : 0.0);
           float e = (1.0 - exp(-drag * age)) / drag;
-          vec3 p = aSpawn.xyz + v0 * e;
+          // note particles spawn in highway-plane coordinates; dust lives in world space
+          vec3 origin = aSpawn.xyz;
+          if (type > 1.5) origin.z = mix(origin.z, origin.z * 4.0 - 24.0, uFloor);
+          else origin = (uHighway * vec4(origin, 1.0)).xyz;
+          vec3 p = origin + v0 * e;
           p.y -= 0.5 * grav * age * age;
           // curl-ish drift
           float sw = type < 0.5 ? 0.08 : (type < 1.5 ? 0.35 : 0.6);
@@ -145,17 +157,21 @@ export class ParticleLayer {
           if (type > 1.5) vFade *= 0.55 + 0.45 * sin(seed * 40.0 + uTime * 0.7);
           if (type > 0.5 && type < 1.5) vFade *= 0.7 + 0.3 * sin(uTime * 13.0 + seed * 50.0); // ember flicker
 
+          // camera-facing billboard built in view space, streaked along the projected velocity,
+          // so sparks read correctly from any camera (front, overhead, cinematic orbits)
           float size = aExtra.x;
-          vec2 dir = length(vel.xy) > 1e-4 ? normalize(vel.xy) : vec2(0.0, 1.0);
+          vec4 viewPos = viewMatrix * vec4(p, 1.0);
+          vec2 vVel = (viewMatrix * vec4(vel, 0.0)).xy;
+          vec2 dir = length(vVel) > 1e-4 ? normalize(vVel) : vec2(0.0, 1.0);
           vec2 perp = vec2(dir.y, -dir.x); // (perp, dir) must stay right-handed or the quad is back-face culled
-          float len = type < 0.5 ? clamp(length(vel) * 0.045, size * 2.0, size * 12.0) : size * 2.0;
+          float len = type < 0.5 ? clamp(length(vVel) * 0.045, size * 2.0, size * 12.0) : size * 2.0;
           float wid = size * 2.0;
-          vec3 world = p + vec3(perp * position.x * wid + dir * position.y * len, 0.0);
+          viewPos.xy += perp * position.x * wid + dir * position.y * len;
 
           vUv = position.xy * 2.0;
           vColor = aLook.rgb;
           vType = type;
-          gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+          gl_Position = projectionMatrix * viewPos;
         }`,
       fragmentShader: /* glsl */ `
         float gauss(float x) { return exp(-x * x); }

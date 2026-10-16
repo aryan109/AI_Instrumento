@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Engine, LabelMode, Quality, ThemeId } from '@instrumento/engine';
+import type { Engine, LabelMode, Quality, ThemeId, ViewMode } from '@instrumento/engine';
 import type { PerformancePlayer } from '@instrumento/engine/audio';
 import type { Timeline } from '@instrumento/timeline-schema';
 
@@ -14,13 +14,16 @@ interface Props {
   theme: ThemeId;
   labels: LabelMode;
   keyLabels: LabelMode;
+  view: ViewMode;
   aspect: Aspect;
+  /** outline the areas Shorts/Reels cover with UI (preview only, never exported) */
+  showSafeZone: boolean;
   quality: Quality;
   onFrame: (t: number) => void;
 }
 
 /** Owns the WebGL canvas + engine and runs the rAF loop, reading time from the audio clock. */
-export default function Stage({ timeline, player, theme, labels, keyLabels, aspect, quality, onFrame }: Props) {
+export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -64,6 +67,7 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, aspe
         theme,
         labels,
         keyLabels,
+        view,
         quality,
       });
       engineRef.current = engine;
@@ -103,6 +107,7 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, aspe
   useEffect(() => engineRef.current?.setTheme(theme), [theme]);
   useEffect(() => engineRef.current?.setLabels(labels), [labels]);
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
+  useEffect(() => engineRef.current?.setView(view), [view]);
   useEffect(() => {
     if (!box.w) return;
     engineRef.current?.resize(box.w, box.h, Math.min(window.devicePixelRatio, quality === 'low' ? 1 : 2));
@@ -113,6 +118,13 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, aspe
       <div className="stage" style={{ width: box.w, height: box.h }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
         <span className="fps">{fps} fps</span>
+        {showSafeZone && aspect === '9:16' && (
+          <div className="safe-zone" aria-hidden>
+            <i className="sz-top" />
+            <i className="sz-right" />
+            <i className="sz-bottom">captions &amp; buttons</i>
+          </div>
+        )}
       </div>
     </div>
   );
