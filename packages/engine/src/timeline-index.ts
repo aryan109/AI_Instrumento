@@ -1,4 +1,4 @@
-import type { Timeline, TimelineCue, TimelineNote } from '@instrumento/timeline-schema';
+import type { Timeline, TimelineCue, TimelineNote } from '@keysutra/timeline-schema';
 
 /** first index i with arr[i] >= x (arr sorted ascending by key) */
 export function lowerBound<T>(arr: T[], x: number, key: (v: T) => number): number {

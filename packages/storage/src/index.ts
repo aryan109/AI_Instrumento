@@ -1,0 +1,7 @@
+/**
+ * @keysutra/storage
+ * Local-first repository interfaces and adapters for IndexedDB, SQLite, and In-Memory.
+ */
+
+export * from './interfaces';
+export * from './memory-repo';

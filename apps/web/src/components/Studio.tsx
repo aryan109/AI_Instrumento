@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { LabelMode, Quality, ThemeId, ViewMode } from '@instrumento/engine';
-import type { PerformancePlayer } from '@instrumento/engine/audio';
-import { assertTimeline, type Timeline } from '@instrumento/timeline-schema';
+import type { LabelMode, Quality, ThemeId, ViewMode } from '@keysutra/engine';
+import type { PerformancePlayer } from '@keysutra/audio';
+import { assertTimeline, migrateV1toV2, type Timeline } from '@keysutra/timeline-schema';
 import type { Aspect } from './Stage';
 import ExportPanel, { type ExportSource } from './ExportPanel';
+import { PracticeLab } from './PracticeLab';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
 
@@ -59,6 +60,7 @@ export default function Studio() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [learnMode, setLearnMode] = useState(false);
 
   const timeRef = useRef<HTMLSpanElement>(null);
   const scrubRef = useRef<HTMLInputElement>(null);
@@ -67,7 +69,7 @@ export default function Studio() {
   // audio player lives for the whole session
   useEffect(() => {
     let p: PerformancePlayer | null = null;
-    void import('@instrumento/engine/audio').then(({ PerformancePlayer }) => {
+    void import('@keysutra/audio').then(({ PerformancePlayer }) => {
       p = new PerformancePlayer();
       p.onEnded = () => setPlaying(false);
       if (process.env.NODE_ENV !== 'production') (window as unknown as { __player: PerformancePlayer }).__player = p;
@@ -182,6 +184,10 @@ export default function Studio() {
 
   const meta = timeline?.meta;
 
+  if (learnMode && timeline) {
+    return <PracticeLab timeline={migrateV1toV2(timeline)} onExit={() => setLearnMode(false)} />;
+  }
+
   return (
     <div
       className={`studio ${dragging ? 'dragging' : ''}`}
@@ -221,6 +227,34 @@ export default function Studio() {
           ) : (
             <span>{busy ? 'Analysing…' : 'Load a MIDI file to begin'}</span>
           )}
+        </div>
+        <div style={{ marginLeft: 'auto' }}>
+          <button
+            onClick={() => {
+              if (timeline) {
+                player?.pause();
+                setPlaying(false);
+                setLearnMode(true);
+              }
+            }}
+            disabled={!timeline}
+            style={{
+              backgroundColor: timeline ? '#00f0ff' : 'rgba(255,255,255,0.1)',
+              color: '#000',
+              border: 'none',
+              padding: '8px 16px',
+              borderRadius: '6px',
+              fontWeight: 700,
+              cursor: timeline ? 'pointer' : 'not-allowed',
+              fontSize: '13px',
+              boxShadow: timeline ? '0 0 12px rgba(0,240,255,0.4)' : 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            🎹 Open Practice Lab
+          </button>
         </div>
       </header>
 

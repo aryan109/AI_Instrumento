@@ -75,3 +75,6 @@ export function assertTimeline(value: unknown): Timeline {
   }
   return t;
 }
+
+export * from './v2';
+

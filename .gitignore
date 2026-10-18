@@ -29,6 +29,8 @@ next-env.d.ts
 # Generated
 out/
 .cache/
+playwright-report/
+test-results/
 services/analyzer/.data/
 
 # Local Claude Code settings

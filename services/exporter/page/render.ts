@@ -2,9 +2,9 @@
  * Headless render page (bundled by esbuild, driven by Puppeteer). Renders every frame with the
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
-import { createEngine, type LabelMode, type ThemeId, type ViewMode } from '@instrumento/engine';
-import { encodeWav, renderOfflineAudio } from '@instrumento/engine/audio';
-import { assertTimeline, type Timeline } from '@instrumento/timeline-schema';
+import { createEngine, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
+import { encodeWav, renderOfflineAudio } from '@keysutra/audio';
+import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 
 interface ExportConfig {
   width: number;

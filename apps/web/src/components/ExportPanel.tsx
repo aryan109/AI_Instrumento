@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { LabelMode, ThemeId, ViewMode } from '@instrumento/engine';
+import type { LabelMode, ThemeId, ViewMode } from '@keysutra/engine';
 import type { Aspect } from './Stage';
 
 export type ExportSource =

@@ -3,7 +3,15 @@ const ANALYZER = process.env.ANALYZER_URL ?? 'http://127.0.0.1:8000';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@instrumento/engine', '@instrumento/timeline-schema'],
+  transpilePackages: [
+    '@keysutra/engine',
+    '@keysutra/timeline-schema',
+    '@keysutra/audio',
+    '@keysutra/music-core',
+    '@keysutra/learning-engine',
+    '@keysutra/storage',
+    '@keysutra/ui',
+  ],
   async rewrites() {
     return [{ source: '/api/analyzer/:path*', destination: `${ANALYZER}/:path*` }];
   },

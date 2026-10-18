@@ -9,7 +9,7 @@ import {
   PlaneGeometry,
   ShaderMaterial,
 } from 'three';
-import type { Timeline, TimelineNote } from '@instrumento/timeline-schema';
+import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
 import { keyX, noteWidth, pitchToX } from '../layout';
 import { rng } from '../random';
 import type { Theme } from '../themes';

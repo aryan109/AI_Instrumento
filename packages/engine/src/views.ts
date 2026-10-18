@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import type { Timeline } from '@instrumento/timeline-schema';
+import type { Timeline } from '@keysutra/timeline-schema';
 import { hash01 } from './random';
 
 /**

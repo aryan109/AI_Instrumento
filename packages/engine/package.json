@@ -1,5 +1,5 @@
 {
-  "name": "@instrumento/engine",
+  "name": "@keysutra/engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,8 @@
     "./audio": "./src/audio.ts"
   },
   "dependencies": {
-    "@instrumento/timeline-schema": "0.1.0",
+    "@keysutra/audio": "0.1.0",
+    "@keysutra/timeline-schema": "0.1.0",
     "postprocessing": "^6.36.4",
     "three": "^0.170.0",
     "tone": "^15.0.4"

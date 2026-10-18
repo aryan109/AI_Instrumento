@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Engine, LabelMode, Quality, ThemeId, ViewMode } from '@instrumento/engine';
-import type { PerformancePlayer } from '@instrumento/engine/audio';
-import type { Timeline } from '@instrumento/timeline-schema';
+import type { Engine, LabelMode, Quality, ThemeId, ViewMode } from '@keysutra/engine';
+import type { PerformancePlayer } from '@keysutra/audio';
+import type { Timeline } from '@keysutra/timeline-schema';
 
 export type Aspect = '16:9' | '9:16' | '1:1';
 const RATIO: Record<Aspect, number> = { '16:9': 16 / 9, '9:16': 9 / 16, '1:1': 1 };
@@ -57,7 +57,7 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, view
     let raf = 0;
     let frames = 0;
     let lastFps = performance.now();
-    void import('@instrumento/engine').then(({ createEngine }) => {
+    void import('@keysutra/engine').then(({ createEngine }) => {
       if (disposed) return;
       const canvas = canvasRef.current!;
       const engine = createEngine(canvas, {

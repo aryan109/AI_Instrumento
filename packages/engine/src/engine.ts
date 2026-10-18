@@ -14,7 +14,7 @@ import {
   type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Timeline, TimelineNote } from '@instrumento/timeline-schema';
+import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
 import { keyX, noteWidth, pitchToX } from './layout';
 import { THEMES, samplePalette, type Theme, type ThemeId } from './themes';
 import { TimelineIndex } from './timeline-index';

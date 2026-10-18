@@ -1,0 +1,10 @@
+/**
+ * @keysutra/music-core
+ * On-device pure TypeScript SMF parser, tempo map, canonical timeline v2, segmentation, and lead detection.
+ */
+
+export * from './tempo-map';
+export * from './smf-parser';
+export * from './lead-detection';
+export * from './segmentation';
+export * from './timeline-builder';

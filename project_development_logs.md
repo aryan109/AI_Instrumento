@@ -117,15 +117,64 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
   - Linked export lead endpoint (`/api/export-lead`) to download individual piano lead `.mid` files and automatically register them in the file list.
   - Added radiant gold color grading and glow particle enhancements in `WaterfallVisualizer` specifically for Main Piano Lead notes.
 
-### [2026-10-15] - Auto-Watch Daemon Lead Optimization (watch_and_play.py)
-- Updated `watch_and_play.py` to automatically analyze incoming MIDI files and perform solo Main Piano Lead playback on the Grand Piano with detailed console insights on detected lead notes and tracks.
+### [2026-10-18] - KeySutra / Sutra AI Phase F0: Foundation, Architecture & Scaffolding
+- **Package Ecosystem Restructuring (F0.2):**
+  - Renamed all `@instrumento/*` package scopes to `@keysutra/*`.
+  - Created decoupled monorepo packages: `@keysutra/audio`, `@keysutra/timeline-schema`, `@keysutra/music-core`, `@keysutra/learning-engine`, `@keysutra/storage`, `@keysutra/ui`, and `@keysutra/engine`.
+  - Decoupled `audio.ts` from `packages/engine` into standalone `@keysutra/audio` package with backwards-compatible re-exports.
+- **Testing & CI Scaffolding (F0.1):**
+  - Integrated `vitest` for fast TypeScript unit and property-based testing.
+  - Integrated `fast-check` for generative fuzzing and invariant property testing.
+  - Configured `@playwright/test` with custom Web MIDI API mock fixture (`navigator.requestMIDIAccess`).
+  - Added deterministic rendering hash tests in `tests/golden/determinism.test.ts`.
+  - Added multi-platform GitHub Actions CI workflow (`.github/workflows/ci.yml`) covering Windows, macOS, and Linux runners.
+  - Added `CONTRIBUTING.md` documenting standing architectural rules and phase gate standards.
+- **Architecture Decision Records (F0.3):**
+  - Created ADRs 001 through 009 in `docs/adr/` covering monorepo boundaries, musical ticks timeline semantics, performance.now() host clock, modular effect architecture, local-first persistence conflict policy, media job queues, DGX Spark AI workload placement, minimum hardware targets, and platform release criteria.
+- **Capability Matrix, Workloads & Risk Governance (F0.4 & F0.6):**
+  - Created `docs/matrices/capability-matrix.md` and `docs/matrices/workload-register.md`.
+  - Created Phase Gate template (`docs/gates/_TEMPLATE.md`) and signed-off Phase F0 gate report (`docs/gates/phase-F0.md`).
+  - Created hardware latency protocol (`docs/test-protocols/hardware.md`) and beginner study protocol (`docs/test-protocols/beginner-learning.md`).
+  - Initialized `docs/risks.md` and `evidence/` archive.
 
-### [2026-10-15] - Updated Documentation (README.md)
-- Updated `README.md` to comprehensively document:
-  - Smart Track Identification and melodic phrase grouping.
-  - Dedicated Main Piano Lead soloing commands and individual track selection.
-  - Lead MIDI export workflow and CLI flags (`--lead`, `--track <id>`, `--export-lead`).
-  - Inclusion of the pre-extracted `jan gan man_piano_lead.mid` individual melody file.
+### [2026-10-18] - Phase L1: Canonical Timeline v2 & On-Device Music Core
+- **Timeline Schema v2 (`@keysutra/timeline-schema`):**
+  - Created `packages/timeline-schema/src/v2.ts` with comprehensive Zod schemas for `SourceMedia`, `TempoMap`, `CanonicalNote` (musical ticks, bar, beat, beatFraction), `Part`, `Segment`, `ScheduleStep`, `PracticeAttempt`, `MasteryState`, and `CanonicalTimeline`.
+  - Built `migrateV1toV2` adapter for lossless migration of legacy v1 score.json data.
+  - Added unit tests for schema validation and round-tripping.
+- **TypeScript SMF Binary Parser & Music Core (`@keysutra/music-core`):**
+  - Implemented pure TypeScript Standard MIDI File parser (`smf-parser.ts`) supporting Format 0 and 1, running status, VLQ delta times, CC64 sustain pedal hold/release, FIFO same-pitch note pairing, and dangling note resolution.
+  - Implemented `TempoMapCore` (`tempo-map.ts`) with O(log n) tick ↔ second conversion, bar/beat coordinate calculation, and variable practice tempo transforms.
+  - Implemented `classifyTracks` (`lead-detection.ts`) to detect track roles and isolate the Main Piano Lead.
+  - Implemented `segmentNotes`, `splitSegment`, and `mergeSegments` (`segmentation.ts`) prioritizing phrase boundaries, rests, and bar lines.
+  - Implemented `buildCanonicalTimeline` (`timeline-builder.ts`) assembling all musical structures into Timeline v2.
+  - Added unit and property tests verifying all musical time and segmentation invariants.
+- **Local Persistence Storage (`@keysutra/storage`):**
+  - Defined `ProjectRepo`, `SourceRepo`, and `ProgressRepo` repository interfaces (`interfaces.ts`).
+  - Implemented `MemoryProjectRepo`, `MemorySourceRepo`, and `MemoryProgressRepo` (`memory-repo.ts`) with unit tests.
+
+### [2026-10-18] - Phase L2 & L3: Learning Engine, Scoring, Schedules, Coach & 2D Virtual Piano
+- **Input Normalization & Practice Clock (`@keysutra/learning-engine`):**
+  - Implemented `WebMidiAdapter` (`input.ts`) normalizing physical MIDI, virtual piano, and computer keyboard presses into `InputEvent` streams with `performance.now()` host timestamps.
+  - Implemented `PracticeClock` (`practice-clock.ts`) synchronizing host clock time, audio context time, and song ticks with device latency calibration offset.
+- **Scoring Engine (`scoring.ts`):**
+  - Implemented multi-class note matching classifying presses into `correct`, `wrongPitch`, `early`, `late`, `missed`, and `extra` with configurable perfect (80ms) and accept (180ms) windows.
+  - Evaluated pitch accuracy, timing accuracy, mean offset, and critical note misses.
+  - Verified with property-based tests via `fast-check`.
+- **Rhythm-Only Practice Mode (`rhythm.ts`):**
+  - Implemented chord onset clustering (collapsing multi-note chords and rapid taps within 30ms into a single rhythmic target/hit).
+- **Progressive Cumulative Schedule Generator (`schedule.ts`):**
+  - Implemented Master Doc §4.2 sequence (`A, B, A+B, C, B+C, A+B+C, D, C+D, A+B+C+D`) with cumulative windows and review checkpoints.
+- **Mastery State Machine (`mastery.ts`):**
+  - Implemented state transitions (`notStarted -> learning -> passed -> mastered`) requiring pitch ≥ 95%, timing ≥ 90%, 3 consecutive passes, and 0 critical note misses.
+- **Sutra AI Rule-Based Coach (`coach.ts`):**
+  - Implemented declarative coaching recommendations triggered by learner attempt patterns (suggesting rhythm mode on timing lag, slowing down BPM on repeated misses, increasing tempo upon mastery).
+- **Accessible 2D Virtual Piano Component (`@keysutra/ui`):**
+  - Implemented responsive, multi-touch `VirtualPiano.tsx` with dynamic key highlight states (`expected`, `correct`, `wrong`, `hint`), Western and Sargam note labels, and pointer event handling.
+- **Web Practice Lab Integration (`apps/web`):**
+  - Created `PracticeLab.tsx` in `apps/web/src/components/PracticeLab.tsx` combining the progressive schedule navigator, practice transport, tempo slider, 2D virtual piano, live scoring breakdown, streak indicators, and Sutra AI coach card.
+  - Added "🎹 Open Practice Lab" launcher directly inside the web studio header.
+
 
 
 

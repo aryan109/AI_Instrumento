@@ -1,0 +1,42 @@
+name: KeySutra CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test & Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install uv (Python Package Manager)
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Install Node Dependencies
+        run: npm ci
+
+      - name: Typecheck TypeScript Workspaces
+        run: npm run typecheck
+
+      - name: Run Vitest Unit & Property Tests
+        run: npm run test:unit
+
+      - name: Run Python Analyzer Tests (pytest)
+        run: uv run --project services/analyzer pytest services/analyzer -q

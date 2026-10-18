@@ -1,5 +1,5 @@
 {
-  "name": "@instrumento/web",
+  "name": "@keysutra/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,8 +8,13 @@
     "start": "next start -p 3000"
   },
   "dependencies": {
-    "@instrumento/engine": "0.1.0",
-    "@instrumento/timeline-schema": "0.1.0",
+    "@keysutra/audio": "0.1.0",
+    "@keysutra/engine": "0.1.0",
+    "@keysutra/learning-engine": "0.1.0",
+    "@keysutra/music-core": "0.1.0",
+    "@keysutra/storage": "0.1.0",
+    "@keysutra/timeline-schema": "0.1.0",
+    "@keysutra/ui": "0.1.0",
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

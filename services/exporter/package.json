@@ -1,11 +1,13 @@
 {
-  "name": "@instrumento/exporter",
+  "name": "@keysutra/exporter",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "instrumento-export": "src/export.mjs" },
+  "bin": { "keysutra-export": "src/export.mjs" },
   "dependencies": {
-    "@instrumento/engine": "0.1.0",
+    "@keysutra/audio": "0.1.0",
+    "@keysutra/engine": "0.1.0",
+    "@keysutra/timeline-schema": "0.1.0",
     "esbuild": "^0.24.0",
     "puppeteer-core": "^23.10.0"
   }

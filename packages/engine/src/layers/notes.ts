@@ -9,7 +9,7 @@ import {
   Texture,
   Vector4,
 } from 'three';
-import type { TimelineNote } from '@instrumento/timeline-schema';
+import type { TimelineNote } from '@keysutra/timeline-schema';
 import { NOTE_SPEED, keyX, noteWidth } from '../layout';
 import { GLSL_ATLAS, labelIndex, makeLabelAtlas, type LabelMode } from '../labels';
 import { GLSL_COMMON } from '../shaders/common';
