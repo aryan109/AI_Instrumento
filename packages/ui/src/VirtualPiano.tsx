@@ -8,6 +8,8 @@ export interface VirtualPianoProps {
   activePitches?: Set<number>;
   highlightedPitches?: Map<number, KeyHighlightState>;
   labelMode?: 'western' | 'sargam' | 'none';
+  /** pitch class of the song's tonic; sargam labels are relative to it (Sa = tonic). Default C. */
+  tonicPc?: number;
   onNoteOn?: (pitch: number, velocity: number) => void;
   onNoteOff?: (pitch: number) => void;
 }
@@ -22,6 +24,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
   activePitches = new Set(),
   highlightedPitches = new Map(),
   labelMode = 'western',
+  tonicPc = 0,
   onNoteOn,
   onNoteOff,
 }) => {
@@ -62,7 +65,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
     const pc = pitch % 12;
     const oct = Math.floor(pitch / 12) - 1;
     if (labelMode === 'sargam') {
-      return PITCH_NAMES_SARGAM[pc];
+      return PITCH_NAMES_SARGAM[(pc - tonicPc + 12) % 12];
     }
     return `${PITCH_NAMES_WESTERN[pc]}${oct}`;
   };

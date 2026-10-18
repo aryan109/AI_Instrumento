@@ -35,6 +35,7 @@ const { values: opt } = parseArgs({
     seconds: { type: 'string' },
     still: { type: 'string' },
     'still-dir': { type: 'string' },
+    'overlay-demo': { type: 'string' },
     browser: { type: 'string' },
     bitrate: { type: 'string' },
     'no-audio': { type: 'boolean', default: false },
@@ -56,6 +57,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --seconds N            only render the first N seconds (preview)
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --still-dir <dir>      where stills are written (default out/stills)
+  --overlay-demo practise|test   QA: draw the learning overlay with canned key presses on stills
   --out <file.mp4>       output path (default out/<name>.mp4)`);
   process.exit(opt.help ? 0 : 1);
 }
@@ -202,7 +204,7 @@ try {
   if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
-    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title };
+    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'] };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
     const dir = opt['still-dir'] ? path.resolve(opt['still-dir']) : path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });

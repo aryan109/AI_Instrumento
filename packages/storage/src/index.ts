@@ -5,3 +5,4 @@
 
 export * from './interfaces';
 export * from './memory-repo';
+export * from './results-store';

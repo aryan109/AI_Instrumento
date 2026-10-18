@@ -18,6 +18,8 @@ interface ExportConfig {
   title?: string;
   /** render only this many seconds (smoke tests) */
   limitSeconds?: number;
+  /** QA only: render the live-learning overlay with a fixed set of presses (stills) */
+  overlayDemo?: 'practise' | 'test';
 }
 
 interface ProgressMsg {
@@ -168,6 +170,36 @@ window.__export = async (cfg) => {
   return { mode: 'jpeg', codec: 'mjpeg', frames, gpu };
 };
 
+/**
+ * Deterministic stand-in for live input, so the learning-mode visuals can be golden-tested:
+ * practise = guide notes + breathing hint on the next key + a right-note beam;
+ * test = no guide, a right note beam, a wrong (red) key and its beam.
+ */
+function applyOverlayDemo(engine: ReturnType<typeof createEngine>, mode: 'practise' | 'test', tl: Timeline, t: number) {
+  const now = 100;
+  const upcoming = tl.notes.filter((n) => n.start >= t).sort((a, b) => a.start - b.start);
+  const played = tl.notes.filter((n) => n.start < t).sort((a, b) => b.start - a.start);
+  const next = upcoming[0]?.pitch ?? 60;
+  const last = played[0]?.pitch ?? 62;
+  if (mode === 'practise') {
+    engine.setGuides({ notesVisible: true, autoKeys: false, title: false });
+    engine.setLiveOverlay({ now, pressed: new Map([[last, true]]), hints: [next], pulses: [{ pitch: last, t0: now - 0.18, ok: true }] });
+  } else {
+    const wrong = last + 5;
+    engine.setGuides({ notesVisible: false, autoKeys: false, title: false });
+    engine.setLiveOverlay({
+      now,
+      pressed: new Map([[last, true], [wrong, false]]),
+      hints: [],
+      pulses: [
+        { pitch: last, t0: now - 0.15, ok: true },
+        { pitch: next, t0: now - 0.7, ok: true },
+        { pitch: wrong, t0: now - 0.3, ok: false },
+      ],
+    });
+  }
+}
+
 window.__stills = async (cfg, times) => {
   const tl = await loadTimeline(cfg.title);
   await document.fonts.ready;
@@ -189,6 +221,7 @@ window.__stills = async (cfg, times) => {
   engine.load(tl);
   const out: string[] = [];
   for (const t of times) {
+    if (cfg.overlayDemo) applyOverlayDemo(engine, cfg.overlayDemo, tl, t);
     engine.render(t);
     out.push(canvas.toDataURL('image/png').split(',', 2)[1]);
   }

@@ -1,9 +1,7 @@
 /**
- * Executable known issues (docs/known-issues.md).
- *
- * Each test states the CORRECT behaviour and is marked `it.fails` because the bug still exists, so the
- * suite stays green while the issue is open. When a fix lands, the test starts passing, `it.fails`
- * then reports a failure: remove the `.fails` marker and close the issue in docs/known-issues.md.
+ * Regression tests for fixed known issues (docs/known-issues.md).
+ * New open issues can be pinned here with `it.fails`, asserting the correct behaviour: the suite stays green
+ * while the bug exists and flags the test for promotion once a fix lands.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -34,8 +32,8 @@ const note = (id: string, pitch: number, startSec: number): TimedNote => ({
 });
 const press = (pitch: number, hostTime: number): InputEvent => ({ source: 'midi', deviceId: 'd', pitch, velocity: 80, kind: 'on', hostTime });
 
-describe('KI-002 scoring assigns each press to the note it was meant for', () => {
-  it.fails('a press 30 ms early for note B is not stolen by note A 170 ms earlier', () => {
+describe('KI-002 (fixed) scoring assigns each press to the note it was meant for', () => {
+  it('a press 30 ms early for note B is not stolen by note A 170 ms earlier', () => {
     const expected = [
       { note: note('a', 60, 1.0), expectedHostTime: 1000, isCritical: false },
       { note: note('b', 60, 1.2), expectedHostTime: 1200, isCritical: false },
@@ -46,8 +44,8 @@ describe('KI-002 scoring assigns each press to the note it was meant for', () =>
   });
 });
 
-describe('KI-003 segmentation never produces empty practice segments', () => {
-  it.fails('a song with a silent lead-in (Jan Gan Man lead, first note at 19.2 s) has no 0-note segments', () => {
+describe('KI-003a (fixed) segmentation never produces empty practice segments', () => {
+  it('a song with a silent lead-in (Jan Gan Man lead, first note at 19.2 s) has no 0-note segments', () => {
     const bytes = new Uint8Array(readFileSync(path.resolve(__dirname, '../../examples/jan gan man_piano_lead.mid')));
     const source: SourceMedia = {
       id: 'ki-003',

@@ -25,10 +25,35 @@ import { ParticleLayer } from './layers/particles';
 import { KeyboardLayer, type KeyState } from './layers/keyboard';
 import { TitleLayer } from './layers/title';
 import { SkyLayer } from './layers/sky';
+import { PulseLayer, type LivePulse } from './layers/pulses';
 import { PostChain } from './post';
 import { CinematicDirector, VIEWS, classicRig, runwayRig, topdownRig, type Rig, type ViewMode } from './views';
 
 export type Quality = 'high' | 'medium' | 'low';
+
+/** What the timeline itself is allowed to show (learning modes switch guidance off). */
+export interface GuideOptions {
+  /** falling/incoming note strips and their sparks */
+  notesVisible: boolean;
+  /** keys light up and press down by themselves as the timeline plays (demo); off when the learner plays */
+  autoKeys: boolean;
+  /** intro title card (studio/export); learning pages hide it */
+  title: boolean;
+}
+
+/** Live learner input drawn on top of the timeline (live-only, never part of deterministic export). */
+export interface LiveOverlay {
+  /** wall-clock seconds (performance.now() / 1000); drives pulse and hint animation */
+  now: number;
+  /** keys currently held by the learner: pitch -> was it a right note */
+  pressed: Map<number, boolean>;
+  /** keys to press next (practise mode) */
+  hints: number[];
+  /** light beams leaving pressed keys */
+  pulses: LivePulse[];
+}
+
+export type { LivePulse };
 
 export interface EngineOptions {
   width: number;
@@ -91,6 +116,11 @@ export class Engine {
   private title: TitleLayer | null = null;
 
   private readonly keyStates = new Map<number, KeyState>();
+  private readonly pulses = new PulseLayer();
+  private guides: GuideOptions = { notesVisible: true, autoKeys: true, title: true };
+  private live: LiveOverlay | null = null;
+  private readonly wrongColor = new Color('#ff3b5c');
+  private readonly hintColor = new Color('#ffffff');
   private readonly fwd = new Vector3();
   private readonly up = new Vector3();
 
@@ -130,7 +160,7 @@ export class Engine {
     this.sky = new SkyLayer(this.theme);
     this.keyboard = new KeyboardLayer(this.theme);
     this.keyboard.setLabels(this.keyLabels, 0);
-    this.highway.add(this.wall.mesh, this.horizon.mesh);
+    this.highway.add(this.wall.mesh, this.horizon.mesh, this.pulses.mesh);
     this.scene.add(this.highway, this.sky.mesh, this.keyboard.group);
 
     this.post = new PostChain(this.renderer, this.scene, this.camera, {
@@ -171,6 +201,16 @@ export class Engine {
     this.keyboard.setLabels(mode, this.timeline?.meta.keyTonicPc ?? 0);
   }
 
+  /** turn timeline guidance on/off (learn = all on; practise = notes on, auto keys off; test = all off) */
+  setGuides(guides: Partial<GuideOptions>) {
+    this.guides = { ...this.guides, ...guides };
+  }
+
+  /** live learner input for the next frames; pass null to clear */
+  setLiveOverlay(live: LiveOverlay | null) {
+    this.live = live;
+  }
+
   setView(view: ViewMode) {
     this.view = view;
     this.applyView();
@@ -194,6 +234,13 @@ export class Engine {
   get duration(): { start: number; end: number } {
     const m = this.timeline?.meta;
     return { start: m?.trimStart ?? 0, end: m?.trimEnd ?? 0 };
+  }
+
+  private pitchColor(pitch: number): Color {
+    const m = this.timeline?.meta;
+    const lo = (m?.pitchMin ?? 48) - 1;
+    const hi = (m?.pitchMax ?? 84) + 1;
+    return samplePalette(this.theme.stops, (pitch - lo) / Math.max(1, hi - lo));
   }
 
   private applyView() {
@@ -314,7 +361,7 @@ export class Engine {
     const around = idx.notesAround(t, 0.6);
     const active: { x: number; w: number; i: number; color: Color }[] = [];
     this.keyStates.clear();
-    for (const n of around) {
+    for (const n of this.guides.autoKeys ? around : []) {
       const v = n.velocity / 127;
       const color = this.noteColor.get(n.id)!;
       const sounding = t >= n.start && t < n.end;
@@ -331,6 +378,25 @@ export class Engine {
         this.keyStates.set(n.pitch, { press: Math.max(press, prev?.press ?? 0), glow: color.clone().multiplyScalar(glowAmt) });
       }
     }
+    const live = this.live;
+    if (live) {
+      // learner's own keys: pressed down and lit (red when wrong), plus the matching horizon/shaft light
+      for (const [pitch, ok] of live.pressed) {
+        const color = ok ? this.pitchColor(pitch) : this.wrongColor;
+        this.keyStates.set(pitch, { press: 1, glow: color.clone().multiplyScalar(ok ? 0.9 : 1.4) });
+        active.push({ x: keyX(pitch), w: noteWidth(pitch), i: ok ? 1.1 : 1.3, color });
+      }
+      // practise hints: the keys to press next breathe softly (not pressed)
+      const breathe = 0.75 + 0.45 * Math.sin(live.now * 6.5);
+      for (const pitch of live.hints) {
+        if (live.pressed.has(pitch)) continue;
+        this.keyStates.set(pitch, { press: 0.12, glow: this.pitchColor(pitch).clone().lerp(this.hintColor, 0.2).multiplyScalar(breathe) });
+        active.push({ x: keyX(pitch), w: noteWidth(pitch), i: 0.5 * breathe, color: this.pitchColor(pitch) });
+      }
+      this.pulses.update(live.now, live.pulses);
+    } else {
+      this.pulses.update(0, []);
+    }
     active.sort((a, b) => b.i - a.i);
     const lit = active.slice(0, 4).map((a) => ({ x: a.x, color: a.color, intensity: 2.2 * a.i }));
     this.keyboard.update(this.keyStates, lit);
@@ -346,7 +412,7 @@ export class Engine {
     }
 
     // ---------- shockwaves ----------
-    const shocks = idx.recentCues(t, 2.2, ['shockwave', 'flare', 'climax']);
+    const shocks = this.guides.autoKeys ? idx.recentCues(t, 2.2, ['shockwave', 'flare', 'climax']) : [];
     const us = this.horizon.material.uniforms.uShock.value as { set: (...v: number[]) => void }[];
     const usc = this.horizon.material.uniforms.uShockColor.value as Color[];
     for (let i = 0; i < MAX_SHOCKS; i++) {
@@ -388,6 +454,9 @@ export class Engine {
     nu.uFadeTop.value = rig.fade;
     nu.uFadeLen.value = rig.fadeLen;
     this.particles.material.uniforms.uTime.value = t;
+    this.notes.mesh.visible = this.guides.notesVisible;
+    // timeline sparks would give the answer away when guidance is off
+    this.particles.mesh.visible = this.guides.notesVisible && this.guides.autoKeys;
 
     // ---------- title card ----------
     nu.uMaskAmount.value = 0;
@@ -399,7 +468,7 @@ export class Engine {
       u.uReveal.value = reveal;
       u.uBurn.value = burn;
       u.uTime.value = t;
-      this.title.mesh.visible = t < firstNote + 0.1;
+      this.title.mesh.visible = this.guides.title && t < firstNote + 0.1;
       if (classic) {
         // on the wall, above the keys; notes behind it are dimmed so it stays legible
         const w = Math.min(input.width * (aspect < 0.9 ? 0.72 : 1) * 0.78, 16);
@@ -433,7 +502,7 @@ export class Engine {
   }
 
   dispose() {
-    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.sky, this.keyboard]) layer?.dispose();
+    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.sky, this.keyboard, this.pulses]) layer?.dispose();
     this.envMap.dispose();
     this.post.dispose();
     this.renderer.dispose();

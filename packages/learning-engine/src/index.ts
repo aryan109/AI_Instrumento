@@ -10,3 +10,5 @@ export * from './rhythm';
 export * from './schedule';
 export * from './mastery';
 export * from './coach';
+export * from './sections';
+export * from './modes';

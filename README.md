@@ -35,6 +35,18 @@ npm run dev
 Open http://localhost:3000. The studio loads the bundled example, `examples/jan gan man_piano_lead.mid`.
 Press **Space** to play. Drop any `.mid` file onto the page to analyse it.
 
+### Learn a song: http://localhost:3000/learn
+
+Pick a song, pick a **section** (built from the music's phrases, 2–3 bars each), then work through three modes:
+
+| Mode | What happens |
+|---|---|
+| **1 · Learn** | Watch and listen. The section plays with guide strips and lit keys, once, 3×, 5× or on a continuous loop, at any tempo from 25% to 125%. |
+| **2 · Practise** | The music waits for you. Each note stops at the keys until you press the right key (it breathes on the keyboard). Wrong keys are counted; the music never skips ahead. |
+| **3 · Test** | No guide lights. After a 4-beat count-in you play from the sheet music in time. Light rises out of the keys you press (green for right, red for wrong), and a live timeline counts right, wrong and missed notes. |
+
+Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer keys: A–K are white keys, W E T Y U are black keys, and Space starts or stops. Results are saved on this device (IndexedDB) and show up as history and best-score badges per section.
+
 ### Export a video from the command line
 
 ```bash

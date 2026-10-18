@@ -476,6 +476,19 @@ Covers:
 - Sound options for the expected part: off, guide, or play the other hand.
 - **[AUTO]** State machine tests with XState or an equivalent tested reducer. Pause/resume keeps scoring consistent.
 
+### L3.6a Three learning modes per section: Learn → Practise → Test (L) ✅ *built 2026-10-18*
+*Owner requirement (2026-10-18). Missing from the original plan, which only had "loop the step", an optional wait-mode hypothesis, and a "watch a demonstration" coach action.*
+- **Sections:** `buildSections` (`packages/learning-engine/src/sections.ts`) uses phrase boundaries, splits long phrases at their widest rest, merges tiny ones, and never produces an empty section. Each section has bar labels and a 2-beat lead-in. Jan Gan Man gives 14 sections of 2–3 bars and 6–14 notes.
+- **1 · Learn (watch):** the section plays with the guide strips and auto-lit keys, **once, 3×, 5× or on a continuous loop** (`SectionLooper`). Tempo 25–125%. The learner does not play.
+- **2 · Practise (guided, waits):** guide strips stay. Time **stops at each note** until every key of that onset is pressed (`WaitModeSession`). The next key breathes on the 3D keyboard and the on-screen piano. Wrong keys are counted and never advance. It reports notes done, first-try notes and wrong keys, and repeats N times.
+- **3 · Test (blind / performance):** guide strips, auto keys, sparks and the title are hidden. The visuals are **reversed**: light beams leave the keys the learner presses (green for right, red for wrong; `PulseLayer`), and wrong keys glow red. A 4-beat count-in (optional metronome) leads into live scoring (`LiveTestSession`: correct, early/late, wrong, missed, within real-time windows). A **live progress timeline** colours every note as it is played, with a running right/wrong/missed count.
+- **Guided sheet music** (all modes): `SheetStrip` shows the section on a treble, bass or grand staff, spelled for the key (D♭ major gets flats), in proportional notation with a moving cursor, notes coloured by outcome and ✗ for wrong keys.
+- **Results saved on the device** (IndexedDB, `@keysutra/storage` `ResultsStore`): per-section history and best test score badges. They survive a reload.
+- **Input:** Web MIDI, on-screen piano, and computer keys (A–K white, W E T Y U black).
+- **Robustness:** scoring and mode progress run on a 50 ms timer as well as per frame, and every press brings the session up to date before it is scored, so correctness never depends on rendering or on the audio samples having loaded (Master Doc §10.1).
+- **[AUTO]** `modes.test.ts` (16 tests, including fast-check properties). `results-store.test.ts` (5). Playwright `tests/e2e/learn.spec.ts` (5 journeys). Golden overlay frames for practise and test.
+- **Open:** a "follow-me" test variant (timeline advances as you play instead of at tempo), hand selection, true rhythmic notation (quantised durations), and hint escalation (show the note name after N seconds).
+
 ### L3.7 Learning-mode feedback visuals (M)
 - Engine support for per-note **dynamic state**: an attribute for upcoming, hit-perfect, hit-early, hit-late, wrong or missed. This is live-only and does not affect deterministic export.
 - Note colouring, a key flash in green or red, a hit marker showing the timing offset, and a "missed" ghost.

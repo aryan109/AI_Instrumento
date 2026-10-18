@@ -1,4 +1,4 @@
-export { Engine, createEngine, type EngineOptions, type Quality } from './engine';
+export { Engine, createEngine, type EngineOptions, type Quality, type GuideOptions, type LiveOverlay, type LivePulse } from './engine';
 export { THEMES, type Theme, type ThemeId } from './themes';
 export type { LabelMode } from './layers/notes';
 export { TimelineIndex } from './timeline-index';

@@ -34,12 +34,16 @@ interface Case {
   theme: string;
   aspect: string;
   times: string;
+  /** learning-overlay QA demo (canned key presses) */
+  overlay?: 'practise' | 'test';
 }
 const CASES: Case[] = [
   { view: 'classic', theme: 'aurora', aspect: '16:9', times: '1.6,9.3' },
   { view: 'runway', theme: 'royal-gold', aspect: '16:9', times: '9.3' },
   { view: 'topdown', theme: 'tiranga', aspect: '9:16', times: '9.3' },
   { view: 'cinematic', theme: 'synthwave', aspect: '16:9', times: '12' },
+  { view: 'classic', theme: 'aurora', aspect: '16:9', times: '6', overlay: 'practise' },
+  { view: 'runway', theme: 'aurora', aspect: '16:9', times: '6', overlay: 'test' },
 ];
 
 function render(c: Case, outDir: string): string[] {
@@ -57,6 +61,7 @@ function render(c: Case, outDir: string): string[] {
       '--key-labels', 'western',
       '--still', c.times,
       '--still-dir', outDir,
+      ...(c.overlay ? ['--overlay-demo', c.overlay] : []),
     ],
     { cwd: ROOT, stdio: 'pipe', timeout: 240_000 },
   );
@@ -70,7 +75,7 @@ describe('golden frames (reference GPU only)', () => {
 
   beforeAll(() => {
     for (const c of CASES) {
-      const key = `${c.view}_${c.theme}_${c.aspect.replace(':', 'x')}`;
+      const key = `${c.view}_${c.theme}_${c.aspect.replace(':', 'x')}${c.overlay ? '_' + c.overlay : ''}`;
       const a = path.join(WORK, `${key}_a`);
       const b = path.join(WORK, `${key}_b`);
       const files = render(c, a);

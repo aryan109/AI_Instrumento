@@ -66,25 +66,22 @@ export function scoreAttempt(
   let missedCount = 0;
   let missedCriticalNotes = 0;
 
-  // 1. Match correct pitches within the accept window
+  // 1. Match correct pitches within the accept window. Assignment is global, closest pair first, so an
+  //    earlier expected note can never steal a press that sits closer to a later note (KI-002).
+  const pairs: { eIdx: number; iIdx: number; delta: number }[] = [];
   for (let eIdx = 0; eIdx < expectedNotes.length; eIdx++) {
-    const { note, expectedHostTime, isCritical } = expectedNotes[eIdx];
-    let bestMatchIdx = -1;
-    let minDelta = Infinity;
-
+    const { note, expectedHostTime } = expectedNotes[eIdx];
     for (let iIdx = 0; iIdx < noteOns.length; iIdx++) {
-      if (matchedInputIndices.has(iIdx)) continue;
-      const input = noteOns[iIdx];
-      if (input.pitch !== note.pitch) continue;
-
-      const delta = Math.abs(input.hostTime - expectedHostTime);
-      if (delta <= config.acceptWindowMs && delta < minDelta) {
-        minDelta = delta;
-        bestMatchIdx = iIdx;
-      }
+      if (noteOns[iIdx].pitch !== note.pitch) continue;
+      const delta = Math.abs(noteOns[iIdx].hostTime - expectedHostTime);
+      if (delta <= config.acceptWindowMs) pairs.push({ eIdx, iIdx, delta });
     }
-
-    if (bestMatchIdx !== -1) {
+  }
+  pairs.sort((a, b) => a.delta - b.delta || a.eIdx - b.eIdx || a.iIdx - b.iIdx);
+  for (const { eIdx, iIdx: bestMatchIdx } of pairs) {
+    if (matchedExpectedIndices.has(eIdx) || matchedInputIndices.has(bestMatchIdx)) continue;
+    const { note, expectedHostTime, isCritical } = expectedNotes[eIdx];
+    {
       matchedInputIndices.add(bestMatchIdx);
       matchedExpectedIndices.add(eIdx);
       const input = noteOns[bestMatchIdx];

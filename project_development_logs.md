@@ -200,3 +200,17 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
   - the Practice Lab collapses on narrow screens (KI-006)
   - full list in `docs/known-issues.md`
 - Nothing was pushed. `origin/main` is still at `5c886f5`, so CI has never run.
+
+### [2026-10-18] - Learn page: sections + Learn / Practise / Test modes (owner requirement)
+- **New website page `/learn`** (`apps/web/src/components/learn/`). It replaces the Studio's Practice Lab overlay, and the Studio button now links to it.
+- **Sections** from phrase boundaries (`learning-engine/sections.ts`). Never empty; Jan Gan Man gives 14 sections of 2–3 bars.
+- **Learn:** watch a section once, 3×, 5× or looped (`SectionLooper`).
+- **Practise:** the music waits at every note for the right key (`WaitModeSession`). Hints glow on the 3D keys and the on-screen piano.
+- **Test:** blind and reversed. Guide notes are hidden, and light rises from the keys you press (green right, red wrong; engine `PulseLayer`). Count-in, live scoring (`LiveTestSession`), and a live progress timeline.
+- **Guided sheet music** (`SheetStrip`) in all modes: key-aware spelling, a cursor, notes coloured by outcome.
+- **Results saved in IndexedDB** (`@keysutra/storage` `ResultsStore`), with per-section history and best-score badges.
+- **Engine:** `setGuides({ notesVisible, autoKeys, title })` and `setLiveOverlay({ pressed, hints, pulses })`. Exporter: `--overlay-demo practise|test` for golden frames of the live visuals.
+- **Fixed:** KI-002 (scoring could steal presses) and KI-003a (empty segments). Both have regression tests. Two more fixes found while testing:
+  - Test-mode state only advanced inside the render loop. It now also runs on a 50 ms timer.
+  - A press before the piano samples loaded threw before scoring. Now scoring always happens first.
+- **Tests:** Vitest 14 → 33, Playwright 1 → 6 tests, golden frames 5 → 7. All pass locally.

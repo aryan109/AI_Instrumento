@@ -111,7 +111,34 @@ export function segmentNotes(
     if (currentStartTick >= totalTicks) break;
   }
 
-  return segments;
+  return compactSegments(segments);
+}
+
+/**
+ * Fold note-less segments into a neighbour so a learner never gets an empty practice segment
+ * (e.g. a silent lead-in): a leading empty run joins the first segment with notes, any later empty
+ * segment joins the previous one. Then re-index and re-letter (KI-003a).
+ */
+export function compactSegments(segments: Segment[]): Segment[] {
+  const out: Segment[] = [];
+  let pendingStart: Segment | null = null; // leading empties waiting for the first real segment
+  for (const s of segments) {
+    if (s.noteCount === 0) {
+      if (out.length > 0) {
+        const prev = out[out.length - 1];
+        out[out.length - 1] = { ...prev, endTick: s.endTick, endBar: s.endBar };
+      } else if (!pendingStart) {
+        pendingStart = s;
+      }
+      continue;
+    }
+    out.push(pendingStart ? { ...s, startTick: pendingStart.startTick, startBar: pendingStart.startBar } : s);
+    pendingStart = null;
+  }
+  return out.map((s, i) => {
+    const letter = String.fromCharCode(65 + (i % 26));
+    return { ...s, id: `seg-${i}`, index: i, name: `Segment ${letter}${i >= 26 ? Math.floor(i / 26) : ''}` };
+  });
 }
 
 /** Split an existing segment at a specified tick */
