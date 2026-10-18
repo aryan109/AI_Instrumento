@@ -1,7 +1,7 @@
 # Hardware Test Protocol & Latency Measurement
 
 ## 1. Reference MIDI Hardware Specification
-- **Reference Model:** USB Class-Compliant 61/88-Key Velocity Sensitive MIDI Keyboard (e.g. Yamaha P-125, Roland FP-30X, M-Audio Keystation).
+- **Reference Model:** _NOT CHOSEN YET._ Record the exact make and model here before running spikes S1/S2 (plan F0.5). Requirements: USB class-compliant, 61+ keys, velocity-sensitive (e.g. Yamaha P-125, Roland FP-30X, M-Audio Keystation).
 - **Connection Interface:** Standard USB Type-B to USB-A/C, or 5-pin DIN through USB-MIDI interface.
 - **Driver Model:** Class-compliant OS standard driver (Windows MIDI / Apple CoreMIDI).
 

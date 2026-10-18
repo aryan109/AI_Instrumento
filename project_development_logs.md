@@ -117,6 +117,13 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
   - Linked export lead endpoint (`/api/export-lead`) to download individual piano lead `.mid` files and automatically register them in the file list.
   - Added radiant gold color grading and glow particle enhancements in `WaterfallVisualizer` specifically for Main Piano Lead notes.
 
+### [2026-10-15 → 2026-10-16] - Cinematic engine, exporter and views (added during the 2026-10-18 audit; this log previously skipped these commits)
+- `396a7c8` Monorepo with a Python analyzer (FastAPI + mido, Performance Timeline v1), a Three.js engine (`render(t)` is a pure function of time), a Next.js studio and a deterministic exporter (Puppeteer + WebCodecs + FFmpeg). The prototype moved to `legacy/`.
+- `8c38a18` Note-name labels on the piano keys (Western with octave on C, sargam relative to the tonic).
+- `c9bed6c` Exporter: bitrate capped at 50 Mbps (H.264 Level 5.2 limit) and a check that the encoder actually delivered it (4K was coming out at ~2 Mbps).
+- `9eef147` Runway, top-down and cinematic views; native 9:16 framing; Shorts/Reels safe-zone overlay.
+- `34c2d71` `docs/KEYSUTRA_IMPLEMENTATION_PLAN.md`.
+
 ### [2026-10-18] - KeySutra / Sutra AI Phase F0: Foundation, Architecture & Scaffolding
 - **Package Ecosystem Restructuring (F0.2):**
   - Renamed all `@instrumento/*` package scopes to `@keysutra/*`.
@@ -176,21 +183,20 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
   - Added "🎹 Open Practice Lab" launcher directly inside the web studio header.
   - Seamlessly integrated the full 3D Visual Engine (`<Stage />` with Three.js, falling waterfall notes, 3D keys, particles, bloom, and camera views) as the primary visual centerpiece of the Practice Lab so learners experience the full 3D visual fidelity while practicing.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+### [2026-10-18] - F0 audit: cross-check of the claims above against the repository
+- **Verified working:** type-check (8 workspaces), Vitest 12/12, pytest 8/8, Playwright smoke 1/1, exporter stills and video, MIDI upload (200; non-MIDI rejected with 415), TS parser parity on the example lead file (131 notes, pitch 60–73, first onset 19.22 s), virtual piano click.
+- **Corrected:**
+  - The F0 gate changed from PASS to **BLOCKED** (`docs/gates/phase-F0.md`).
+  - Spike figures with no measurement artifacts were withdrawn (`evidence/phase-0/spikes.md`).
+  - The capability matrix was rewritten to remove ✅ claims for Tauri, IndexedDB and the OBS overlay, none of which exist yet.
+  - OS corrected to Windows 11 Pro. No reference keyboard has been chosen yet.
+- **Replaced:** `tests/golden/determinism.test.ts` only hashed two identical synthetic buffers. The new `tests/golden/render.golden.test.ts` renders 5 real frames (4 views × 4 themes, two aspects) twice through the exporter, checks byte-identity, and compares them against committed baselines with pixelmatch. Run it with `npm run test:golden` on the reference GPU only; it is excluded from `test:unit` and CI. The exporter gained `--still-dir`.
+- **New finding:** title-card frames are near-identical but not bit-exact across runs (KI-001).
+- **L-track status:** L1–L3 are **in progress, not complete**:
+  - greedy scoring can mis-assign presses (KI-002)
+  - empty segments, bars computed from the first time signature only, no phrase boundaries (KI-003)
+  - lead detection is not a port of the Python scorer (KI-004)
+  - no persistence (KI-005)
+  - the Practice Lab collapses on narrow screens (KI-006)
+  - full list in `docs/known-issues.md`
+- Nothing was pushed. `origin/main` is still at `5c886f5`, so CI has never run.

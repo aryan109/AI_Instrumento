@@ -5,7 +5,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['packages/**/*.{test,spec}.ts', 'apps/**/*.{test,spec}.ts', 'tests/**/*.{test,spec}.ts'],
-    exclude: ['**/node_modules/**', '**/.git/**', 'tests/e2e/**'],
+    // golden frames need the reference GPU: run them via `npm run test:golden` (vitest.golden.config.ts)
+    exclude: ['**/node_modules/**', '**/.git/**', 'tests/e2e/**', 'tests/golden/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

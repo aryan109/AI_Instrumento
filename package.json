@@ -15,7 +15,7 @@
     "typecheck": "tsc -p packages/timeline-schema --noEmit && tsc -p packages/audio --noEmit && tsc -p packages/engine --noEmit && tsc -p packages/music-core --noEmit && tsc -p packages/learning-engine --noEmit && tsc -p packages/storage --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:golden": "vitest run tests/golden",
+    "test:golden": "vitest run --config vitest.golden.config.ts",
     "test": "uv run --project services/analyzer pytest services/analyzer -q && npm run typecheck && npm run test:unit",
     "test:all": "npm run test && npm run test:golden"
   },

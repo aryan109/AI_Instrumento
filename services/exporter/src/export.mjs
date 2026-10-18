@@ -34,6 +34,7 @@ const { values: opt } = parseArgs({
     out: { type: 'string' },
     seconds: { type: 'string' },
     still: { type: 'string' },
+    'still-dir': { type: 'string' },
     browser: { type: 'string' },
     bitrate: { type: 'string' },
     'no-audio': { type: 'boolean', default: false },
@@ -54,6 +55,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --bitrate N            video bitrate in Mbps (default scales with resolution, max 50)
   --seconds N            only render the first N seconds (preview)
   --still 0,5,30         render PNG stills at these video-relative seconds instead
+  --still-dir <dir>      where stills are written (default out/stills)
   --out <file.mp4>       output path (default out/<name>.mp4)`);
   process.exit(opt.help ? 0 : 1);
 }
@@ -202,7 +204,7 @@ try {
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
     const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
-    const dir = path.join(ROOT, 'out', 'stills');
+    const dir = opt['still-dir'] ? path.resolve(opt['still-dir']) : path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });
     images.forEach((b64, i) => {
       const f = path.join(dir, `${slug}_${opt.view}_${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.still.split(',')[i]}s.png`);
