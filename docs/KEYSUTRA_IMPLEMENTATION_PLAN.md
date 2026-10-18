@@ -1,0 +1,928 @@
+# KeySutra / Sutra AI: Implementation Plan
+
+**Source of truth:** `KeySutra_Sutra_AI_—_Master_Product_&_Engineering_document.md` (the "Master Doc"). This plan turns it into dependency-ordered phases, subtasks and test gates, starting from what exists in this repo on 2026-10-18 (commit `9eef147`).
+
+**How to read this plan**
+- Phases are ordered by dependency, not by calendar. A phase is done only when its gate passes (§3). Writing the code is not enough.
+- Each subtask has an ID (e.g. `L3.4`). Use the IDs in branches, commits, test names and evidence files.
+- **[AUTO]** means an automated test. **[MANUAL]** means a manual check that you, the owner, run personally before the phase advances (Master Doc §19). **[HW]** means a check on real devices or hardware. **[HUMAN]** means a session with outside users.
+- Sizes are rough relative effort: **S** is under 2 days, **M** is 2–5 days, **L** is 1–2 weeks, **XL** is more than 2 weeks and should be split further.
+- Thresholds marked *(hypothesis)* are starting values to validate, as the Master Doc requires. They are not fixed rules.
+
+---
+
+## 1. Current state vs. the Master Doc
+
+### 1.1 What exists today
+
+| Area | What is built | Where |
+|---|---|---|
+| MIDI parsing | A Python parser. It builds the tempo map once and pairs repeated notes on the same key first-in-first-out. It applies the sustain pedal (CC64) and reads time and key signatures. | `services/analyzer/src/analyzer/midi_parse.py` |
+| Main-lead detection | Scores groups of tracks and merges a melody split across several tracks (e.g. 13 "Studio Grand" phrase tracks). | `services/analyzer/.../lead.py` |
+| Timeline (v1) | Times are in **seconds**. Includes notes, beats, phrases, dynamics, camera path and effect cues. | `services/analyzer/.../timeline.py`, `packages/timeline-schema` |
+| Analyzer API | FastAPI with upload, timeline and lead-only MIDI export. Path traversal is blocked. | `services/analyzer/.../main.py` |
+| Visual engine | Three.js. `render(t)` is a pure function of time with seeded randomness. Views: classic, runway, top-down and cinematic. 5 themes. Note and key labels (Western and sargam). HDR post-processing. | `packages/engine` |
+| Audio | Tone.js Salamander grand sampler. The real-time scheduler is clocked by the audio context. Speed changes don't shift pitch. Offline render matches live audio. | `packages/engine/src/audio.ts` |
+| Offline export | Puppeteer + WebCodecs H.264 + FFmpeg mux, loudness-normalised. Frame-exact. Supports 16:9, 9:16 and 1:1 at up to 4K60, with a bitrate check. | `services/exporter` |
+| Studio UI | Next.js web app: library (examples and upload), transport, themes, views, aspect ratios, Shorts safe zone, export panel. | `apps/web` |
+| Tests | 8 pytest tests for the analyzer, plus type-checks. No TypeScript unit tests, no end-to-end tests, no golden-frame tests in CI. | `services/analyzer/tests` |
+
+### 1.2 Gap analysis against the Master Doc's required learning MVP (§4.1)
+
+| Master Doc requirement | Status | Gap |
+|---|---|---|
+| Import MIDI | ✅ Partial | Runs only in the Python service. Offline and local-first (§10.1) needs an on-device parser. |
+| Canonical musical timeline (§5) | ⚠️ Partial | Times are in seconds. There is no tick/bar/beat per note, no provenance, and no separation of source, analysis, edits, lessons and progress. No versioning. |
+| Segment the song | ⚠️ Partial | Phrases are detected. There are no bar-based segments, no 2–4 bar target and no manual boundary editing. |
+| Physical MIDI keyboard | ❌ Missing | No input path at all. |
+| On-screen virtual piano | ❌ Missing | Keys are rendered but not interactive. |
+| BPM change without pitch change | ⚠️ Partial | The playback rate works without pitch shift. Missing: BPM UI, applying changes at safe musical boundaries, simplified fixed-tempo mode, metronome. |
+| Rhythm-only mode | ❌ Missing | |
+| Note and timing feedback | ❌ Missing | No scoring engine. |
+| Save progress and resume | ❌ Missing | No local persistence. |
+| Mastery tracking and next step | ❌ Missing | No mastery model, no cumulative schedule, no coach. |
+| Screens: library, lesson, rhythm, results | ⚠️ Partial | Only a studio/library exists. |
+| Performance Mode: outward energy (§6) | ⚠️ Partial | Effects are good, but all of them are learning-style (notes travel *toward* the keys). No live-input visuals, no suspense/release, no effect-module architecture. |
+| Cross-platform (§9) | ❌ Missing | Web only. No Expo or Tauri shells and no capability matrix. |
+| Cloud, sync, accounts (§10–11) | ❌ Missing | |
+| Analysis with confidence and correction (§7) | ⚠️ Minimal | Key signature is read from the file. No chord, section, motif or mood analysis, no confidence values. |
+| Teacher studio, lyrics, arrangements (§7–8) | ❌ Missing | Deliberately deferred. |
+| Test framework (§13) | ⚠️ Minimal | Python unit tests only. |
+
+**Conclusion.** Learn is the core product proof, and it is almost entirely unbuilt. Perform is strong but sits in the wrong visual direction for Performance Mode. So the plan runs two tracks in parallel after a short foundation phase:
+- **Track L (Learn)** goes Phase 1 → 2 → 3.
+- **Track P (Perform)** is Phase 4.
+- **Track X (Platform and cloud)** runs Phase 0 proofs early. Real platform packaging comes only after the learning loop works on the web.
+
+### 1.3 Key architectural decisions this plan proposes
+
+Each needs an ADR (architecture decision record) in Phase 0.
+
+1. **The canonical timeline uses musical time (ticks).** Seconds are always *derived*: `seconds = tempoMap(ticks) × practiceTempoScale`. This is what makes these safe:
+   - BPM changes
+   - "change tempo at bar boundaries"
+   - bar/beat positions per note
+   - deterministic export
+2. **Music core and learning engine are pure TypeScript and run on the device.** Parsing, timeline building, segmentation, scoring, scheduling and mastery go in shared TS packages with no DOM and no network. The Python analyzer becomes the heavier, optional, asynchronous analysis service (chords, sections, transcription). Python fixtures become parity tests for the TS port.
+3. **One input clock.** Every input event carries a host timestamp in the `performance.now()` domain. Web MIDI's `event.timeStamp` already uses this domain; native adapters convert into it. Scoring compares those timestamps against expected times mapped through the audio clock, and never against React render time (§4.7).
+4. **Web first, then shells.** The Next.js web app becomes the reference client. Tauri (desktop) and Expo (mobile) are validated in Phase 0. They become real targets after the Phase 3 gate, reusing the same packages.
+5. **Learning visuals and Performance visuals share the engine but not the default effect set.** Effects become modules (§6.4).
+
+---
+
+## 2. Target repository layout
+
+Created step by step across the phases. The renames happen in `F0.2`.
+
+```
+apps/
+  web/                    Next.js reference client (library, lesson, rhythm, results, studio, performance)
+  desktop/                Tauri shell (Phase X)       — wraps web build + native MIDI/fs/sqlite plugins
+  mobile/                 Expo shell (Phase X)        — iPad/iPhone/Android
+packages/
+  music-core/             SMF parser, tempo map, canonical timeline v2, segmentation, MIDI writer   (pure TS)
+  learning-engine/        input normalization, scoring, rhythm mode, schedules, mastery, coach rules (pure TS)
+  timeline-schema/        zod schemas + types for every persisted entity (versioned)
+  engine/                 Three.js renderer + effect modules (learning + performance)
+  audio/                  sampler, scheduler, metronome, offline render (split out of engine)
+  storage/                repository interfaces + adapters (IndexedDB web, SQLite desktop/mobile)
+  ui/                     shared React components (virtual piano, transport, segment bar)
+services/
+  analyzer/               Python FastAPI: heavy analysis, transcription experiments (cloud/DGX)
+  exporter/               deterministic video export (local CLI + job worker)
+  api/                    (Phase X) accounts, sync, sharing, export jobs — FastAPI + Postgres + object storage
+docs/
+  adr/                    architecture decision records
+  gates/                  one gate report per phase (template §3)
+  matrices/               capability matrix, workload-placement register
+  test-protocols/         manual / hardware / human test scripts
+evidence/                 demos, benchmarks, latency reports, user feedback (Master Doc §18.9)
+fixtures/midi/            versioned MIDI test corpus with expected-output JSON
+```
+
+---
+
+## 3. Phase-gate template (applies to every phase)
+
+Copy `docs/gates/_TEMPLATE.md` to `docs/gates/phase-N.md` and fill in:
+
+1. **Runnable build:** the commit SHA and exact commands that reproduce the build.
+2. **Automated results:** test counts, pass/fail, coverage of the phase's packages, and links to CI runs.
+3. **Manual checklist:** each item from the phase's [MANUAL] list, with result, date and notes. The owner signs off.
+4. **Hardware/human results**, where the phase has any: devices used, measurements, participants (anonymised).
+5. **Known limitations and bugs**, with issue links.
+6. **Decision:** PASS, FAIL or BLOCKED, with evidence. A BLOCKED or FAIL result must come with a remediation plan.
+7. **Evidence:** demo video, screenshots and benchmark files committed to `evidence/phase-N/`.
+
+**Standing rules**
+- CI must be green on `main`. A failing **[AUTO]** test blocks merges.
+- No feature is described publicly as shipped until its phase gate passes (Master Doc §14).
+
+---
+
+## 4. Phase F0: Foundation and native-capability proofs
+
+*Master Doc Phase 0. Goal: discover blockers before building the app, and set up the test machinery the rest of the plan depends on.*
+
+### F0.1 Test and CI infrastructure (M)
+- Add **Vitest** for TS packages, with property-based tests via **fast-check**.
+- Add **Playwright** for end-to-end web tests, including a `navigator.requestMIDIAccess` mock fixture.
+- Run pytest for the analyzer.
+- Add a **golden-frame suite**: `exporter --still` at fixed timestamps, compared with `pixelmatch` against stored PNGs (per theme and view, small set).
+- Add a **determinism test**: render frame N twice, hash, and compare. It must be byte-identical on the reference machine.
+- Set up **GitHub Actions** on `windows-latest` and `macos-latest`: lint, type-check, Vitest, pytest, Playwright (headless Chromium).
+  - Golden frames run on the GPU reference machine (the user's Radeon RX 6700 XT), not in CI, because CI uses software WebGL whose output differs. Record the reference GPU in the test file.
+- Add root scripts: `npm run test:unit`, `test:e2e`, `test:golden`, `test:all`.
+- **[AUTO]** CI badge is green. A deliberately broken test fails CI (smoke test of the gate itself).
+
+### F0.2 Repo restructuring and naming (S)
+- Rename `@instrumento/*` to `@keysutra/*`.
+- Create the empty packages from §2.
+- Move `audio.ts` into `packages/audio`.
+- Add ESLint and Prettier.
+- Add `CONTRIBUTING.md` with the branch, commit and gate rules.
+- **[AUTO]** Everything still builds. The existing 8 pytest tests and the export still pass.
+- **[MANUAL]** Studio loads, plays and exports as before. Run one 1080p export and compare against the previous output.
+
+### F0.3 Architecture decision records (M)
+Write the ADRs Master Doc §17 asks for:
+- `adr/001-monorepo-boundaries.md`
+- `adr/002-timeline-semantics.md`: ticks, tempo map, practice tempo transform, segment boundaries
+- `adr/003-input-clock-and-scoring-clock.md`
+- `adr/004-render-architecture.md`: live vs. offline, effect modules
+- `adr/005-local-persistence-and-sync.md`
+- `adr/006-media-storage-and-job-queue.md`
+- `adr/007-ai-workload-placement-and-dgx-access.md`
+- `adr/008-minimum-device-targets.md`
+- `adr/009-platform-capability-tiers-and-release-criteria.md`
+
+### F0.4 Platform capability matrix and workload register (S)
+- Create `docs/matrices/capability-matrix.md`.
+  - Rows: MIDI in, audio playback, audio latency, virtual keyboard (touch/mouse), live visuals at 60 fps, offline storage, file import, video export, stream overlay, sync, packaging/signing/update.
+  - Columns: Web-Chrome, Web-Safari, Windows (Tauri), macOS (Tauri), iPad, iPhone, Android.
+  - Each cell is one of: Supported+tested / Limited / Not yet / Blocked, with an evidence link.
+- Create `docs/matrices/workload-register.md`, with one row per workload (§10).
+  - Columns: latency target, compute, offline behaviour, privacy, fallback, platforms, cost.
+  - Seed rows: live scoring (local), playback (local), live visuals (local), timeline parse (local), heavy analysis (cloud/DGX), transcription (DGX experiment), video export (local first, cloud later), sync (cloud).
+
+### F0.5 Technical proofs (spikes)
+Each spike is a throwaway branch with a short report in `evidence/phase-0/`. Each ends with a PASS, LIMITED or BLOCKED cell in the matrix.
+
+| ID | Proof | Method | Pass criteria *(hypotheses)* |
+|---|---|---|---|
+| S1 | **Web MIDI, Chrome/Edge on Windows and macOS** | Minimal page listing devices and logging note-on with `timeStamp`, plus hot-plug | Device detected. Events arrive with monotonic timestamps. Hot-plug works. |
+| S2 | **Input latency measurement method** | Film key press and screen at 240 fps on a phone. Count frames from key-bottom to on-screen flash. Repeat 30 presses. | Method is repeatable (stdev < 10 ms). Baseline recorded. |
+| S3 | **Audio scheduling jitter** | Schedule 1,000 clicks via Tone; record output by loopback; measure onset error | p95 error < 3 ms vs. schedule |
+| S4 | **Dense-passage frame rate** | Synthetic MIDI with 2,000 notes, 30 notes/s and 10-note chords; run all 4 views with key labels | Desktop reference holds ≥ 60 fps. Record the 1% low. |
+| S5 | **Tauri desktop shell** | Wrap the web build. Test WebView2 (Windows) Web MIDI. Test a native MIDI plugin (Rust `midir`) on macOS, where WKWebView lacks Web MIDI. Dev-sign a build. | MIDI note reaches JS on both OSes. App launches signed (dev cert). |
+| S6 | **Expo mobile shell** | iPad + Android phone: (a) MIDI over USB/BLE through a native module; (b) Three.js via `expo-gl` (or a WebView fallback) rendering the engine; (c) sampler audio | Each sub-proof recorded as PASS, LIMITED or BLOCKED. FPS on a mid-range device recorded. |
+| S7 | **Offline storage** | IndexedDB (Dexie) on web; SQLite on Tauri/Expo; write/read 10k attempt rows | Survives reload/restart. Writes < 5 ms each. |
+| S8 | **Local file import and permissions** | Pick a `.mid` from disk on each platform | Works or the limitation is documented. |
+| S9 | **Deterministic render** | Already true. Formalise as the F0.1 hash test. | Byte-identical frames on the reference GPU |
+
+> **Hardware prerequisites.** Choose **one reference MIDI keyboard** (USB class-compliant, 61+ keys, velocity-sensitive) and record its model in `docs/test-protocols/hardware.md`. A **Mac** (Apple Silicon) and an **iPad** are needed for S5/S6. If they are unavailable, mark those cells BLOCKED (not "untested") and keep going on Windows/web. Do not assume CUDA tooling: the local GPU is an AMD with 12 GB (§10.4).
+
+### F0.6 Validation and evidence scaffolding (S)
+- Create `evidence/` and a README index.
+- Draft the market-validation plan (§14–15):
+  - research groups
+  - recruitment channels
+  - consent form
+  - beginner test protocol outline
+- Optionally add a beta signup page. It is a static form; collect only an email address.
+
+### Phase F0 gate
+- **[AUTO]** CI is green on Windows and macOS runners. Golden-frame and determinism suites pass locally.
+- **[HW]** S1–S4 have reports, S7 and S8 work on web, and S5/S6 each have a decision.
+- **[MANUAL]**
+  - Read every ADR and accept or amend it.
+  - The capability matrix has no empty cells. Every cell has a value, even if that value is "Blocked".
+- **Decision:** pick a primary desktop shell (Tauri or a fallback) and a mobile strategy based on the S5/S6 evidence. If a priority platform is BLOCKED, write the remediation plan. Web-only work continues in the meantime.
+
+---
+
+## 5. Track L, Phase L1: Canonical timeline v2 and on-device music core
+
+*Master Doc Phase 1.*
+
+### L1.1 Timeline schema v2 (M)
+In `packages/timeline-schema`, define zod schemas for:
+- `SourceMedia`: id, sha256, original filename, format, size, import date. The original file bytes are stored untouched.
+- `TempoMap`: ticksPerBeat, tempo events (tick, µs/beat), time-signature events, key-signature events.
+- `CanonicalNote`:
+  - noteId: stable, derived from sourceHash + track + tick + pitch + occurrence
+  - pitch, velocity
+  - startTick, endTick, keyUpTick
+  - bar, beat, beatFraction
+  - trackId, channel, program
+  - partId, hand
+  - provenance: `source` | `userEdit` | `generated`
+- `Part`: grouped tracks, role and confidence (from the current lead scorer).
+- `Analysis`: versioned and tied to `sourceHash` and `analyzerVersion`. Holds phrases, dynamics, key candidates and the other analysis outputs.
+- `Segment` and `Lesson`: segment list with tick ranges, schedule config, mastery config, user overrides.
+- `PracticeAttempt`, `MasteryState`, `VisualPreset`, `ExportJob`.
+- Every persisted entity gets `id`, `schemaVersion`, `createdAt`, `updatedAt` and `rev` (an integer for sync, §11).
+- **Derived (not persisted):** `TimedNote` = CanonicalNote + `startSec`/`endSec` under a given `TempoTransform` (original tempo map × scale, or simplified fixed BPM).
+- **[AUTO]** Schema round-trip tests (parse ↔ serialize). Migration test from timeline v1 to v2 (the current `score.json` loads through an adapter).
+
+### L1.2 TypeScript SMF parser (`packages/music-core`) (L)
+Port `midi_parse.py` to TypeScript. Use a small SMF reader (own implementation or a vetted library) that handles:
+- format 0/1
+- running status
+- meta events
+- tempo changes at any tick, multiple time signatures
+- note-on with velocity 0 treated as note-off
+- first-in-first-out same-pitch pairing
+- CC64 sustain
+- dangling notes
+- malformed files, which must raise a typed error and never crash
+- **[AUTO]** Unit tests per feature, with hand-built byte arrays.
+- **[AUTO]** **Parity tests:** for every file in `fixtures/midi/`, TS output == Python analyzer output (note count, pitches, ticks, seconds ±1 ms).
+
+### L1.3 MIDI fixture corpus (M)
+Build `fixtures/midi/` with 15–25 files, each with `expected.json`. Must include:
+- jan gan man (lead and full)
+- a type-0 file
+- tempo ramp and mid-song tempo change
+- time-signature change from 4/4 to 3/4 and to 6/8
+- pickup bar (anacrusis)
+- sustained-pedal piece
+- overlapping same-pitch notes
+- dense chords
+- two-hand piano on one track and on two tracks
+- drum-only file
+- a malformed/truncated file
+- a very long file (10+ min)
+- a fast passage (16ths at 160 BPM)
+- **[AUTO]** All fixtures parse within budget: < 200 ms for typical files, < 2 s for the long file, measured on desktop.
+
+### L1.4 Lead detection, phrases and dynamics in TS (M)
+Port `lead.py` and the phrase/dynamics parts of `timeline.py` so the device can build a lesson-ready timeline offline. Keep the Python versions as the reference for parity.
+- **[AUTO]** Parity on the fixtures. The lead part chosen is identical. Phrase boundaries match within one note.
+
+### L1.5 Segmentation v1 (L)
+Implement the Master Doc §4.3 priority order:
+1. phrase boundaries
+2. rests ≥ X beats
+3. bar lines
+4. repeated motifs (simple bar-level pitch-interval matching)
+5. fallback by duration and note density
+
+- Target 2–4 bars per segment *(hypothesis)*, adjusted by density. Config: `{targetBars, minBars, maxBars, densityWeight}`.
+- Boundaries always snap to a note onset or bar line, never mid-note.
+- API for manual editing: split, merge, move a boundary. Edits are stored as `userEdit` overrides on top of the derived segmentation and never mutate the analysis.
+- **[AUTO]**
+  - Every note belongs to exactly one segment.
+  - No segment is empty.
+  - Segment count is within the expected range for each fixture.
+  - Property test: random edits keep these invariants.
+
+### L1.6 Local project repository (`packages/storage`) (M)
+- Interface: `ProjectRepo`, `SourceRepo`, `LessonRepo`, `ProgressRepo`, `PresetRepo`, `ExportRepo`.
+- Web adapter: IndexedDB via Dexie, with schema migrations.
+- Import flow: file → sha256 → store source bytes → parse → store timeline → derive segments.
+- Deduplicate by hash.
+- **[AUTO]**
+  - Import → reload → identical project.
+  - Migration test.
+  - Deleting a project removes all its rows.
+
+### L1.7 Timeline inspector (debug view) (M)
+A `/debug/timeline/:projectId` page showing:
+- piano roll with bar/beat grid and tempo-map lane
+- segment bands, colour-coded by source (derived or edited)
+- note table: tick, bar.beat, seconds, pitch, velocity, part
+- "play from here"
+- toggle between original tempo and a simplified fixed tempo
+- **[AUTO]** Playwright test: inspector renders the fixtures without errors. Clicking a note shows the correct bar.beat.
+
+### Phase L1 gate
+- **[AUTO]** Parser, parity, segmentation and storage suites pass. Every fixture parses within budget.
+- **[MANUAL]** On 5 fixtures you know musically:
+  - bar numbers match the score or your ear
+  - segments feel like sensible practice chunks
+  - editing a boundary works and survives a reload
+  - the tempo-change fixture plays at the right moments
+- **Evidence:** inspector screenshots and the fixture report.
+- **Known-limitation entries required for:** pickup-bar handling, swing/rubato MIDI, files without a time signature.
+
+---
+
+## 6. Track L, Phase L2: Keyboard input, practice clock and tempo
+
+*Master Doc Phase 2.*
+
+### L2.1 Normalized input events (M)
+- Define `InputEvent { source: 'midi'|'virtual'|'computerKeys', deviceId, pitch, velocity, kind: 'on'|'off', hostTime }`. `hostTime` is in milliseconds in the `performance.now()` domain.
+- Web MIDI adapter: device list, hot-plug, note-on with velocity 0 treated as note-off, sustain passthrough, uses `event.timeStamp`.
+- Computer-keyboard adapter: an optional QWERTY two-row mapping for people without a piano, timestamped at `keydown`.
+- The adapter interface leaves room for the native adapters from Track X (CoreMIDI, Android MIDI, `midir`).
+- **[AUTO]**
+  - Adapter unit tests using a MIDI mock.
+  - Velocity-0 handling.
+  - Hot-plug event emitted.
+  - Timestamps are monotonic.
+
+### L2.2 Practice clock (M)
+- A single `PracticeClock` maps host time ↔ audio time ↔ song ticks under the current `TempoTransform`.
+- Calibration offsets: `outputLatency` (from the AudioContext) plus `inputLatencyOffset` (from L2.6).
+- The scoring engine only ever sees `(expectedHostTime, eventHostTime)` pairs.
+- **[AUTO]**
+  - Round-trip tick → host → tick within 0.5 ms.
+  - Mapping stays correct across tempo-scale changes at boundaries.
+  - Pause/resume continuity.
+
+### L2.3 Virtual piano component (`packages/ui`) (L)
+- Responsive 2D keyboard, separate from the WebGL scene so it is cheap and accessible.
+- Multi-touch support (pointer events, one pointer per key, sliding between keys), mouse and keyboard input.
+- Visible range auto-fits the lesson's pitch range, with octave shift controls.
+- Labels (Western and sargam) and highlighting for expected, correct, wrong and hint notes.
+- Sound plays immediately on press (local sampler).
+- **[AUTO]**
+  - Playwright: tapping/clicking emits correct pitches.
+  - Multi-touch simulation of a two-note chord.
+  - Range fits the lesson.
+- **[MANUAL]** Usable on a laptop trackpad, a touchscreen laptop or tablet in a browser, and a phone-width browser.
+
+### L2.4 Tempo control (M)
+- BPM control UI (slider and ± buttons) that shows both the percentage and the actual BPM.
+- `TempoTransform` modes:
+  - `original` (tempo map × scale, the default)
+  - `simplifiedFixed` (one BPM for beginners, labelled clearly in the UI, §4.5)
+- Tempo changes requested during playback apply at the **next bar line** *(safe-boundary rule)*.
+- Suggested beginner starting tempo, based on note density *(hypothesis: start at 60% for fewer than 2 notes/s, 50% for 2–4 notes/s, and 40% above that, never below 40 BPM)*.
+- **[AUTO]**
+  - Pitch is unchanged at every tempo. Check this by rendering the audio offline at 50% and 100% and comparing the fundamental frequency (FFT peak).
+  - Changes land exactly on bar lines.
+  - Original tempo-map events are preserved.
+
+### L2.5 Metronome and count-in (S)
+- Audio-clock-scheduled click (accented downbeat), a visual beat indicator and a 1-bar count-in.
+- Volume control and mute.
+- Follows the tempo map and the simplified mode.
+- **[AUTO]** Offline render: click onsets fall within 1 ms of the beat grid across a tempo change.
+
+### L2.6 Latency calibration and measurement (M)
+- **Output calibration:** play clicks, the user taps along on the keyboard, and the median offset gives `inputLatencyOffset`. Store it per device.
+- **Latency report tool**, using the 240 fps camera method from S2. Measure input-to-visual and input-to-sound for both the MIDI keyboard and the virtual keyboard, and write `evidence/phase-L2/latency.md`.
+- **Targets *(hypotheses)*:**
+  - scoring decision < 5 ms after the event is received
+  - input-to-visual feedback < 50 ms (desktop, MIDI)
+  - virtual-key input-to-sound < 60 ms (desktop browser)
+- **[HW]** 30-press measurements per path, reporting median and p95.
+
+### L2.7 Device management UI (S)
+Covers:
+- device picker
+- "press a key to test" with a last-note readout
+- a disconnected banner and auto-reconnect
+- permission-denied guidance for Web MIDI
+- **[AUTO]** Playwright with a mock: device appears, disconnects and reconnects.
+- **[MANUAL]** Unplug the real keyboard mid-session and plug it back in. The app recovers without reload.
+
+### Phase L2 gate
+- **[AUTO]** All L2 suites pass, including the pitch-invariance and metronome-accuracy offline tests.
+- **[HW]** Latency report for the reference keyboard plus virtual piano on Windows/Chrome, and on macOS/Chrome if available. Hot-plug test passes.
+- **[MANUAL]**
+  - Play along with the metronome at 40, 60 and 100% tempo. The beat feels right and the count-in is clear.
+  - Switching to simplified tempo is clearly labelled.
+- **Decision gate:** if latency targets fail, record why (browser, audio buffer, device) and either adjust the targets with justification or block.
+
+---
+
+## 7. Track L, Phase L3: Learning engine and the beginner MVP
+
+*Master Doc Phase 3. This is the core product proof.*
+
+### L3.1 Scoring engine (`packages/learning-engine`) (L)
+- **Input:** expected notes for the active segment (`TimedNote`s mapped to host time) and a stream of `InputEvent`s.
+- **Matching:** each input press may match **at most one** expected note, and each expected note at most one press. Assignment uses minimum-cost matching within a window: greedy by |Δt| with pitch priority, and Hungarian matching for chord clusters.
+- **Classifications:**
+  - `correct`
+  - `wrongPitch`: right time, wrong key
+  - `early` / `late`: right key, outside the "perfect" window but inside the "accept" window
+  - `missed`
+  - `extra`
+  - optional `heldShort` / `heldLong` when duration scoring is enabled
+- **Windows *(hypothesis)*:** perfect ±min(80 ms, 12% of a beat); accept ±min(180 ms, 30% of a beat). The windows scale with the tempo transform. Difficulty presets: Relaxed, Normal, Strict.
+- **Chords:** an expected chord is a cluster of onsets within 30 ms. Each note needs its own press. Pressing one key never satisfies two chord notes.
+- **Outputs:**
+  - per-note result events (streamed live for feedback)
+  - an attempt summary: pitch accuracy, timing accuracy, counts per class, mean/stdev timing offset (early/late bias)
+  - critical-note misses
+- **[AUTO]**
+  - Unit tests for every classification.
+  - Chord tests: one press against a 3-note chord gives 1 correct and 2 missed.
+  - Property tests with fast-check:
+    - shuffled event order gives the same result
+    - no press is matched twice
+    - perfect playback (events = expected) gives 100%
+    - uniform jitter inside the window gives 100% accept
+    - random extra presses never reduce the count of correct matches
+  - Performance: score 10,000 events in < 50 ms.
+
+### L3.2 Rhythm-only mode (M)
+- Target onsets are the expected onset **clusters**: a chord counts as one target. Pitch is ignored and any key counts.
+- One press satisfies at most one target. Presses closer together than 30 ms collapse into one press, so a mashed chord counts once.
+- Tolerance is 15% of a beat *(hypothesis)*, capped at [40 ms, 150 ms], with Relaxed/Normal/Strict presets.
+- Feedback: early, late, missed, extra, plus a running timing-offset meter.
+- Optional "tap pad" UI for virtual mode: one big pad, or the space bar.
+- **[AUTO]**
+  - Chord onset = one target.
+  - Double press = one hit + one extra.
+  - Window caps applied at 40 BPM and 200 BPM.
+  - Property tests mirroring L3.1.
+
+### L3.3 Progressive cumulative schedule generator (M)
+- A pure function: `buildSchedule(segments, config) → Step[]`, where `Step = { kind: 'learn'|'join'|'cumulative'|'review', segments: [i..j], targetTempo }`.
+- The default pattern matches Master Doc §4.2 exactly:
+  `A, B, A+B, C, B+C, A+B+C, D, C+D, A+B+C+D, …`
+  - For long songs, the cumulative step is capped at a window of W segments.
+  - A full-song review checkpoint is inserted every K new segments.
+- Config: `{ cumulativeWindow, reviewEvery, includeJoins }`. Defaults are hypotheses to validate in L3.10.
+- **[AUTO]**
+  - A golden test reproduces the §4.2 A–D sequence verbatim.
+  - Invariants: every segment is learned before any join containing it, and every segment appears in a full review.
+  - Schedule length grows ~linearly, not quadratically, with segment count (to avoid excessive repetition).
+
+### L3.4 Mastery model (M)
+- Defaults *(hypotheses, configurable per lesson)*:
+  - pitch ≥ 95%
+  - timing ≥ 90%
+  - 3 consecutive passing attempts
+  - 0 missed **critical notes**
+- Critical note *(hypothesis)*: phrase-final notes, notes on beat 1, and notes ≥ 1 beat long. Teachers can override this later.
+- Each step has a state: `notStarted | learning | passed | mastered`, with a history of attempts.
+- **Never blocking:** the learner can always skip ahead. The UI shows the gap ("timing 84% / 90%") and queues a review.
+- Persist via `ProgressRepo`.
+- **[AUTO]**
+  - Transitions under scripted attempt sequences.
+  - A run of 2 passes + 1 fail + 3 passes reaches mastered.
+  - Any missed critical note blocks mastery.
+  - Skipping never corrupts the state.
+
+### L3.5 Tempo progression (S)
+- After N passing attempts at the current tempo, suggest +5% *(hypothesis)*, up to 100% or the user's target.
+- After repeated failures, suggest −10%.
+- Suggestions are never forced: the user accepts or ignores them, and the choice is logged.
+- **[AUTO]** Rule tests. Suggestions only change at attempt boundaries.
+
+### L3.6 Practice session state machine (M)
+- States: `ready → countIn → playing → reviewing → (next | retry)`.
+- Options:
+  - loop the step
+  - choose hands (R, L or both, when parts allow)
+  - **wait mode** *(hypothesis to test with beginners)*: the timeline pauses until the expected note is played, with timing scored separately or ignored
+- Sound options for the expected part: off, guide, or play the other hand.
+- **[AUTO]** State machine tests with XState or an equivalent tested reducer. Pause/resume keeps scoring consistent.
+
+### L3.7 Learning-mode feedback visuals (M)
+- Engine support for per-note **dynamic state**: an attribute for upcoming, hit-perfect, hit-early, hit-late, wrong or missed. This is live-only and does not affect deterministic export.
+- Note colouring, a key flash in green or red, a hit marker showing the timing offset, and a "missed" ghost.
+- A segment highlight band on the highway and the scrubber.
+- Default lesson view: `classic` or `topdown` *(choose via L3.10 testing)*.
+- **[AUTO]** Engine unit test: state changes update the attribute buffer. Golden frames for each feedback state, with a fixed scripted state.
+
+### L3.8 The four MVP screens (`apps/web`) (L)
+1. **Song library:** imported songs and examples, progress ring per song, import button, "continue where you left off".
+2. **Interactive lesson:**
+   - schedule step list
+   - current step with segment bands
+   - visual highway, virtual piano or MIDI status
+   - tempo and metronome controls, a start/retry button
+   - live feedback, and step results inline
+3. **Rhythm practice:** the same layout with pitch hidden. Onset markers and a tap pad.
+4. **Results and progress:**
+   - per-attempt breakdown (accuracy, timing histogram, early/late bias)
+   - per-segment mastery
+   - history chart
+   - recommended next step (rules from L3.9 / Phase P5)
+- **[AUTO]** Playwright journeys:
+  - import → open lesson → complete step A with a scripted perfect performance (MIDI mock) → mastery progression → reload → resume at the right step
+  - rhythm mode journey
+  - the four screens render with no console errors
+  - accessibility check (axe) shows no critical violations
+
+### L3.9 Basic rule-based recommendations (S)
+The minimal subset of Sutra AI needed for the MVP's "recommend the next practice step". Rules are based on attempt evidence:
+- low timing with high pitch → suggest rhythm-only practice
+- repeated misses on the same notes → shorten the segment or lower the tempo
+- mastered → combine or increase the tempo
+
+Each recommendation shows its reason and can be overridden. The full coach is Phase P5.
+- **[AUTO]** Rule tests with synthetic attempt histories.
+
+### L3.10 Beginner acceptance testing (L, human)
+- Protocol in `docs/test-protocols/beginner-learning.md`:
+  - 6–10 complete beginners (§3)
+  - half with the reference MIDI keyboard, half on the virtual piano
+  - task: learn the first 4 segments of a simple song in 30 minutes
+- **Measure:**
+  - time to first passed segment
+  - segments mastered
+  - number of retries
+  - tempo reached
+  - SUS score
+  - self-rated confidence (before and after)
+  - which recommendations they accepted
+  - comments
+- **A/B within subjects** *(hypotheses under test)*:
+  - wait mode on vs. off
+  - classic vs. top-down view
+  - 2- vs. 4-bar segments
+- Write `evidence/phase-L3/beginner-report.md`.
+
+### Phase L3 gate
+- **[AUTO]**
+  - Scoring property tests and schedule golden tests pass.
+  - Playwright journeys pass on Chromium, plus WebKit for the virtual piano.
+  - Coverage of `learning-engine` ≥ 90% lines.
+- **[MANUAL]** You personally:
+  - learn one new song end-to-end with the MIDI keyboard
+  - learn one on the virtual piano
+  - do one rhythm-only session
+  - confirm that resume works after a browser restart
+  - deliberately play wrong, early and late, and check that the feedback is correct and specific
+- **[HUMAN]** Beginner study complete. Success threshold *(hypothesis)*:
+  - ≥ 70% of participants pass segment A within 10 minutes
+  - median SUS ≥ 70
+  - no participant blocked by a bug
+- **Decision:** adjust the thresholds, windows and schedule defaults from the data, and record the changes in the gate report. This gate produces **funding-stage evidence A + B** (§15).
+
+---
+
+## 8. Track P, Phase P4: Visual engine modules and Performance Mode
+
+*Master Doc Phase 4. This can start after L1, in parallel with L2–L3, because it depends on the timeline v2, not on scoring.*
+
+### P4.1 Effect-module architecture (L)
+- Refactor `packages/engine` into `EffectModule`s, each declaring:
+  - documented inputs (timeline, live input, analysis features)
+  - settings schema
+  - GPU/CPU budget
+  - determinism class: `deterministic` (export-safe) or `liveOnly`
+- The existing layers (wall/runway, notes, horizon, particles, keyboard, sky, title) become modules.
+- A `Scene` composes modules according to `mode: learning|performance` and the view.
+- **[AUTO]**
+  - Every existing golden frame is unchanged after the refactor.
+  - Module contract tests: settings validated, dispose frees GPU resources (renderer.info counts return to baseline).
+
+### P4.2 Performance Mode: outward energy (L)
+- New default effect set where **energy radiates from the keys**: rising light pillars, ripples on the keybed, arcs between chord notes, a particle aura.
+- Velocity sets brightness. Chord width sets spread. Note density sets the particle field.
+- No incoming notes by default, so the instrument is the light source (§6.1).
+- Sources:
+  - **live input** (real-time, from MIDI/virtual events)
+  - **timeline** (export), sharing the same module code with time-based evaluation
+- **[AUTO]**
+  - Golden frames for the performance set.
+  - Determinism hash in timeline mode.
+  - Live-mode unit test: events → module state.
+
+### P4.3 Suspense and release (M)
+- From analysis (energy curve, section candidates, downbeats): before a section boundary marked as a climax, gradually darken, gather particles and narrow the light. On the downbeat, release a burst.
+- A manual "drop marker" can be placed in the timeline inspector, because automatic section detection is probabilistic (§7.1).
+- **[AUTO]** The build-up starts N beats before the marker, and the burst fires exactly on the downbeat frame.
+- **[MANUAL]** It feels musical on 3 songs.
+
+### P4.4 Live Performance mode (M)
+- Full-screen live mode: MIDI in → performance visuals with no timeline needed, plus a local sampler or silent mode for digital pianos.
+- Budgets:
+  - frame time < 16.7 ms at 1080p on the reference machine
+  - adaptive quality: drop bloom resolution and particle density if the frame time stays above budget for 2 s
+- **[HW]** A 10-minute live session on the reference keyboard: no frame drops > 3 consecutive frames, and memory stays stable (no growth > 5%).
+
+### P4.5 Performance recording → cinematic export (M)
+- Record a live performance (MIDI events with host timestamps) into a new `SourceMedia` (generated MIDI, provenance `userPerformance`). Clean it with optional quantisation (off by default).
+- Export it through the existing deterministic exporter, in performance or cinematic view, at 9:16, 1:1 or 16:9.
+- This is the creator loop: **perform → export → share**.
+- **[AUTO]** Record a scripted mock performance → export → frame count = duration × fps, and the audio onsets align with the recorded events within 1 frame.
+
+### P4.6 Visual packs (M)
+- Map the existing themes:
+  - Aurora → **Cosmic Piano**
+  - Royal Gold → **Golden Stage**
+  - Mono → **Minimal Studio**
+- Add **Monsoon** (rain streaks, cool palette) and **Festival** (diyas/marigold palette, celebratory bursts).
+- Each pack is a `VisualPreset` (settings JSON), not code.
+- **[AUTO]** Golden frame per pack.
+
+### P4.7 Stream overlay (S, later sub-gate)
+- `/overlay` page for OBS's browser source: transparent background, live input, compact layout.
+- Camera feed integration is deferred (§6.3).
+- **[MANUAL]** Works in OBS on Windows. Overlay latency is measured.
+
+### P4.8 Stress and determinism suite (S)
+- The dense-MIDI benchmark from spike S4 (F0.5) runs on every engine change, plus the full-length determinism hash.
+- **[AUTO]** Performance thresholds are committed as baselines. A regression of more than 15% fails the local performance run.
+
+### Phase P4 gate
+- **[AUTO]** Golden frames, determinism and the stress baseline all pass.
+- **[HW]** Live 10-minute soak test. Export benchmark: render speed per resolution and view recorded in `evidence/phase-P4/render-benchmarks.md`.
+- **[MANUAL]**
+  - You record a real performance on your keyboard and export a 9:16 cinematic video.
+  - You judge whether the suspense/release reads clearly on 3 songs.
+- **[HUMAN]** 3–5 creators watch and use it. Record their reactions and whether they would use it, pay for it, or what they would want instead.
+- **Evidence:** the **public demo**, the Performance Mode reveal (§14 demo 1). Label it with its actual maturity, e.g. "beta prototype".
+
+---
+
+## 9. Phase P5: Song analysis and the Sutra AI coach
+
+*Master Doc Phase 5. Depends on L1 for the timeline and on L3 for practice evidence.*
+
+### P5.1 On-device lightweight analysis (TS) (M)
+These run locally so they work offline:
+- key candidates via Krumhansl–Schmuckler profiles, with a confidence margin
+- pitch-class histogram
+- meter (from the file) with a confidence flag if it is missing
+- note density curve and energy curve (velocity × density)
+- **[AUTO]** On a labelled fixture subset, the top-1 key is correct on ≥ 80% *(hypothesis)*. Results are always shown with confidence.
+
+### P5.2 Server/DGX analysis service (Python) (L)
+- Chord candidates per beat/bar: template matching first, then an optional model.
+- Repeated motifs.
+- Section candidates (intro, verse, chorus…) via self-similarity, labelled as **candidates** with confidence.
+- Mood tags (heuristic, with confidence).
+- Raga: **candidate influences only**, never a definitive label (§7.2).
+- Runs asynchronously as a job.
+- Results are stored as versioned `Analysis` linked to `sourceHash` + `analyzerVersion`. Re-running never overwrites user corrections.
+- **Placement:** runs locally on the desktop through the bundled analyzer where available, otherwise in the cloud. DGX is for research only until the operational controls in ADR-007 exist.
+- **[AUTO]**
+  - An evaluation set of 20–40 labelled MIDI files (chords per bar, sections), reporting metrics: chord accuracy by bar and section boundary F-measure within ±1 bar.
+  - Raga output never returns a single label without a "candidate" flag.
+
+### P5.3 Confidence and correction UX (M)
+- In the inspector and studio:
+  - show the key, chords and section candidates with confidence (colour/opacity plus a numeric value on hover)
+  - one-click accept, edit or reject
+- Corrections are saved as `userEdit` overrides.
+- **[AUTO]**
+  - Overrides persist and survive re-analysis.
+  - Reverting restores the analysis.
+- **[MANUAL]** Correct the sections of 3 songs. The performance-mode drop and the segmentation follow your edits.
+
+### P5.4 Sutra AI rule-based coach (L)
+- **Evidence aggregator:**
+  - per segment and per note error statistics
+  - timing bias
+  - tempo vs. accuracy curve
+  - repeat-failure patterns
+  - session length
+  - streaks
+- **Rule engine:** declarative rules (`when evidence matches → recommend action`). Each rule has an explanation, a confidence, and the evidence it used.
+- **Actions:**
+  - lower or raise the BPM
+  - shorten or split a segment
+  - try rhythm-only
+  - watch a demonstration (auto-play the segment with the visuals)
+  - review a previous segment
+  - combine segments
+  - take a break *(phrased as a suggestion; never claims to know the learner's emotional state, §4.8)*
+- Specific encouragement tied to measured progress, e.g. "timing improved from 72% to 88% on segment C".
+- Every recommendation can be dismissed. Accepted and dismissed choices are logged to tune the rules.
+- **[AUTO]**
+  - Rule-by-rule tests with synthetic histories.
+  - The coach never outputs unsupported claims. This is checked with a snapshot test of all recommendation templates against a banned-phrase list ("you are frustrated", "bored", "tired").
+- **[HUMAN]** In the next beginner round (P5 gate), measure the acceptance rate of recommendations and whether followers improve faster than non-followers.
+
+### P5.5 Known-limitations document (S)
+- `docs/analysis-limitations.md`: what each analysis can and cannot infer, with the measured accuracy.
+
+### Phase P5 gate
+- **[AUTO]** Evaluation metrics are reported and the thresholds met, or the gap is documented. Coach rule tests pass.
+- **[MANUAL]** You review the analysis on 5 songs, including at least one Indian classical/film song, and check that the raga handling is appropriately hedged.
+- **[HUMAN]** A second beginner round (can include the L3 participants returning after a week, giving retention evidence):
+  - return rate
+  - recommendation acceptance
+  - improvement per session
+
+---
+
+## 10. Phase C6: Creation, custom lessons, lyrics, media (separately gated sub-features)
+
+*Master Doc Phase 6. Each sub-feature gets its own mini-gate. Do not bundle them.*
+
+### C6.1 Custom lessons and teacher authoring (L)
+- Lesson editor reusing the inspector:
+  - pick a source
+  - set or adjust segments
+  - set instructions per step
+  - choose difficulty, mastery criteria and schedule config
+  - mark critical notes
+- Lesson package format: `lesson.json` + source reference + optional media. Import/export as a file, so it works offline before any cloud exists.
+- **[AUTO]**
+  - Round-trip a lesson package.
+  - A teacher-set mastery threshold overrides the defaults in the engine.
+- **[HUMAN]** 2–3 music teachers build a lesson for a real student. Measure how long it takes, where they get stuck, and what they would pay.
+
+### C6.2 Lyrics (LRC) import and alignment (M)
+- Import LRC.
+- Line/word timings are stored in **ticks** as a separate lyric track, independent of note timing.
+- Manual alignment UI: drag a line onto a bar, or tap-to-sync while playing.
+- Display as a karaoke line in the lesson and in exports.
+- Rights reminder when importing or exporting lyrics (§7.4, §16).
+- **[AUTO]**
+  - LRC parser tests, including edge cases (offset tag, multi-timestamp lines).
+  - Alignment survives tempo changes.
+  - Lyric edits never move notes.
+
+### C6.3 Arrangement suggestions and MIDI export (L)
+- From chords + sections + tempo: style-based pattern generators for guitar strumming, arpeggio, bass and drums. Styles: ballad, pop, fingerstyle, rock.
+- Output: editable `Part`s with provenance `generated`, clearly labelled as suggestions (§7.2).
+- Multi-track MIDI export.
+- **[AUTO]**
+  - Generated parts stay within instrument ranges.
+  - Drums follow the meter and are aligned to the beat grid.
+  - Exported MIDI re-imports with identical notes.
+  - Determinism: same seed gives the same arrangement.
+- **[MANUAL/HUMAN]** 3 musicians rate the suggestions on 5 songs (usable / needs edits / unusable).
+
+### C6.4 Audio/video import with manual alignment (L)
+- Import audio/video for playback, a waveform view, manual segmentation, tap-tempo/beat-grid alignment to a MIDI or manual timeline.
+- No note-level scoring from audio.
+- **[AUTO]** Format support tests (mp3, wav, m4a, mp4). Waveform matches duration. Alignment persists.
+
+### C6.5 Transcription research (XL, research gate)
+- On DGX Spark: evaluate open audio-to-MIDI models (monophonic first, then polyphonic piano) on a held-out benchmark, e.g. a MAESTRO subset plus your own recordings.
+- **Metrics:** onset F1, note F1 (with and without offsets).
+- **Gate:** transcription may feed scoring only if note-F1 ≥ a threshold you agree on, e.g. 0.90 *(hypothesis)* for the content type. Otherwise it stays labelled "draft transcription — edit before use".
+- **AMD-local constraint:** do not assume CUDA locally. Run research on DGX. Validate any local inference on ROCm/DirectML separately.
+
+---
+
+## 11. Track X: Platforms, cloud, sync
+
+*Master Doc §9–11. Starts with the F0 proofs. Real shells come after the L3 gate.*
+
+### X1 Desktop app (Tauri), Windows + macOS (L)
+- Shell wrapping the web build.
+- Native plugins:
+  - MIDI (`midir`), required on macOS, where WKWebView lacks Web MIDI
+  - file system
+  - SQLite storage adapter
+- Auto-update, code signing (Windows Authenticode, Apple Developer ID + notarization), crash reporting.
+- Offline by default.
+- **[AUTO]** The same Playwright journeys run against the desktop build (WebDriver/tauri-driver where supported). Adapter contract tests are shared with web.
+- **[HW]** Mac with the reference keyboard: latency report, 1-hour soak, sleep/wake with the keyboard plugged in.
+- **Gate:** Mac is commercially important (§9.1). Mac at Supported+tested for MIDI, audio and visuals is a release prerequisite for any desktop launch.
+
+### X2 Mobile app (Expo): iPad first, then iPhone, then Android (XL)
+- iPad is first because a tablet on a piano stand is the realistic learner setup *(hypothesis)*.
+- Shared packages. Native adapters for CoreMIDI and Android MIDI (USB/BLE).
+- Rendering via the expo-gl/Three path proven in S6, or a WebView fallback.
+- Audio via a native-scheduled sampler.
+- SQLite storage.
+- Virtual piano tuned for touch.
+- **[AUTO]** Unit tests run in Jest-on-device or a simulator. A Detox/Maestro journey covers import → lesson → result.
+- **[HW]** iPad with a USB-C MIDI keyboard and a BLE MIDI keyboard; a mid-range Android device. FPS and latency recorded per device in the capability matrix.
+
+### X3 Cloud backend (`services/api`) (L)
+- FastAPI + PostgreSQL + object storage (S3-compatible).
+- Auth via a managed identity provider.
+- Entities mirror `timeline-schema`. Large media and rendered videos go to object storage, never as database blobs (§11).
+- Export job queue (Redis/SQS-style) with workers running the exporter.
+- **[AUTO]**
+  - API contract tests generated from the zod schemas (shared OpenAPI).
+  - Auth and authorization tests.
+  - Rate limits.
+  - Object-storage presigned upload/download tests.
+
+### X4 Offline-first sync (L)
+- Per-entity `rev` plus a client operation log.
+- Push/pull with retry and exponential backoff.
+- **Conflict policy (ADR-005):**
+  - progress/attempts are append-only and merge as a union
+  - settings: last writer wins, per field
+  - lessons, arrangements and segment edits: **detect the conflict, keep both versions, and ask the user**, never overwriting silently (§11)
+- The UI shows the unsynced count, last sync time and conflict prompts.
+- **[AUTO]** Sync simulation tests:
+  - two clients editing offline then reconnecting, for every entity type
+  - an interrupted sync resumes
+  - clock skew between devices
+  - no data lost across 1,000 randomised scenarios (property-based)
+- **[MANUAL]** Practise offline on a laptop and a tablet, edit the same lesson on both, reconnect, and resolve the conflict.
+
+### X5 DGX Spark job runner (M, research → production only behind ADR-007)
+- Queue consumer for analysis/transcription jobs.
+- Authenticated tunnel, per-job resource limits, timeouts, health checks, and automatic fallback to cloud workers.
+- **[AUTO]** Job contract tests. Kill-the-worker test: the job is retried elsewhere.
+
+### X6 Teacher Studio and publishing (L, after C6.1 human validation)
+- Teacher profiles, publishing courses, share links, class/student lists with explicit permissions, student progress dashboards.
+- **Marketplace and commissions are deferred** until repeat lesson creation and student use are proven (§8).
+- **[AUTO]** The permission matrix is tested: a student cannot see another student's data, and a teacher only sees their own students.
+
+### X7 Privacy, rights and trust (M, continuous)
+- A data inventory: what stays local and what gets uploaded.
+- Sync is opt-in. Consent screens.
+- Deleting an account deletes the data.
+- Rights prompts on uploads, lyrics and exports. A takedown process.
+- Student data protection (minors).
+- **[AUTO]** Account deletion purges every table and the object storage (integration test).
+
+---
+
+## 12. Phase R7: Public release checks
+
+*Master Doc Phase 7, per platform.*
+
+- **Per-platform checklist** (`docs/release/checklist-<platform>.md`):
+  - packaging, signing, permissions prompts, update path, crash reporting
+  - offline launch
+  - first-run onboarding
+  - MIDI device matrix
+  - minimum-device performance
+- **Offline/sync verification:** a scripted run of the X4 manual scenarios on every platform being released.
+- **Accessibility:** WCAG 2.1 AA for the web UI (axe in CI, plus a manual keyboard-only and screen-reader pass on the library and results screens), colour-blind-safe feedback (hit/miss is never shown by colour alone), and adjustable motion for Performance Mode (a reduced-motion setting).
+- **Usability review:** a final round of 8–10 users across the research groups.
+- **Privacy and music-rights review:** policy pages, licence checks for the sample library (Salamander is CC-BY: attribution in-app) and fonts.
+- **Performance benchmarks:** published internally per platform.
+- **Support:** known-issues page, FAQ, feedback/bug channel in-app.
+- **Gate:** every checklist item passes for each platform being released. Platforms that fail stay in beta (§9.1: no parity claims before testing).
+
+---
+
+## 13. Recommended execution order
+
+```
+F0 (foundation + proofs)
+ └─ L1 (timeline v2, TS core, segmentation, storage)
+     ├─ L2 (input, clock, tempo, metronome) ──► L3 (learning MVP + beginner study) ──► P5 (analysis + coach)
+     │                                                        │                        └─► C6.x (each gated)
+     └─ P4 (effect modules, Performance Mode, live, recording→export)  [parallel with L2/L3]
+X1 desktop & X2 mobile shells ── after L3 gate (proofs in F0)
+X3/X4 cloud + sync ── after L3 gate; required before X6 teacher studio
+R7 release ── per platform, when its matrix row is green
+```
+
+**Suggested first slice** (Master Doc §18.5): the smallest end-to-end proof is **F0.1 + L1.2 + L2.1 + L3.1 on one segment.** Import a MIDI file, show the notes, play one segment on the real keyboard, and see per-note correct/early/late/missed feedback locally. Build this before widening anything.
+
+**Funding evidence mapping (§15):**
+
+| Gate | Funding stage | Evidence produced |
+|---|---|---|
+| F0 | A, technical proof | ADRs, capability matrix, latency method, render benchmarks |
+| L2 + P4 | A | latency report, live performance demo, render benchmarks |
+| L3 | B, user validation | beginner study report, SUS, time-to-first-pass, signup and retention data |
+| P4 human + P4.5 | B | creator feedback, exported demo videos, willingness to pay |
+| P5 + C6.1 | C, product proof | full learning loop with coach, teacher pilot outcomes, repeat-practice data |
+| X1/X2 + R7 | D, funding readiness | cross-platform builds, test reports, risk register, evidence folder |
+
+---
+
+## 14. Metrics instrumentation
+
+Local-first and privacy-respecting. Added in L3 and synced in X4.
+
+**Events:**
+- `lesson_started`, `step_started`, `attempt_completed`, `segment_mastered`, `song_completed`
+- `recommendation_shown`, `recommendation_accepted`
+- `tempo_changed`
+- `export_started`, `export_completed`
+- `performance_session`
+
+**Derived metrics** (Master Doc §15):
+- time to first successful passage
+- segment mastery rate
+- full-song completion
+- repeat-practice days
+- return frequency
+- repeat exports
+- time to create an export
+
+**Business metrics** (signups, beta conversion, willingness to pay) are collected through the beta site and interviews, not tracked inside the app without consent.
+
+**[AUTO]** Event schema tests. Opting out disables all telemetry, verified by a network-mock test.
+
+---
+
+## 15. Risk register
+
+Kept live in `docs/risks.md` and reviewed at every gate.
+
+| Risk (Master Doc §17) | Early signal / test | Mitigation in this plan |
+|---|---|---|
+| Cross-platform MIDI/audio differ | F0 spikes S1/S5/S6 | Adapter interface (L2.1); capability matrix tiers |
+| WebGL performance varies | P4 stress, X2 device FPS | Adaptive quality (P4.4); 2D virtual piano separate from WebGL |
+| Real-time timing degraded by UI | L2.6 latency report | Host timestamps, scoring outside React, audio-clock scheduling |
+| Packaging/signing overhead | Spike S5 | Start signing work in F0; per-platform checklists |
+| Transcription not accurate enough | C6.5 benchmark | Gate before scoring use; label drafts |
+| Probabilistic analysis misleads | P5 eval metrics | Confidence everywhere; correction UX; hedged raga |
+| Sync loses edits | X4 property tests | Keep-both conflict policy; append-only progress |
+| Video export slow on some devices | P4 render benchmarks | Lower-resolution default; cloud export later |
+| DGX not production-grade | ADR-007 | Research only until controls exist; cloud fallback |
+| Scope delays the beginner loop | Gate order | Track L first; C6/X6 explicitly after L3 |
+| Social reach ≠ retention or payment | L3/P5 retention data | Measure repeat use and willingness to pay, not views |
+
+---
+
+## 16. Immediate next actions
+
+1. **F0.1:** add Vitest, Playwright and GitHub Actions; formalise the golden-frame and determinism tests.
+2. **F0.3/F0.4:** write ADR-002 (timeline semantics) and ADR-003 (input/scoring clock) first, since everything in Track L depends on them. Then draft the capability matrix and workload register.
+3. **F0.5:** run spikes S1 (Web MIDI) and S2 (latency method) with the chosen reference keyboard, and S4 (dense-passage FPS) on the current engine.
+4. **L1.3:** assemble the MIDI fixture corpus with expected outputs.
+5. **L1.1–L1.2:** timeline v2 schema and the TS parser with Python parity tests.
+6. **First vertical slice:** one segment, real keyboard, local per-note scoring feedback (§13).
+7. Recruit the first 6–10 beginners and 3–5 creators so the L3 and P4 human tests are not delayed by recruiting.
