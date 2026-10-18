@@ -185,7 +185,7 @@ export default function Studio() {
   const meta = timeline?.meta;
 
   if (learnMode && timeline) {
-    return <PracticeLab timeline={migrateV1toV2(timeline)} onExit={() => setLearnMode(false)} />;
+    return <PracticeLab timeline={migrateV1toV2(timeline)} timelineV1={timeline} player={player} onExit={() => setLearnMode(false)} />;
   }
 
   return (

@@ -174,6 +174,7 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
 - **Web Practice Lab Integration (`apps/web`):**
   - Created `PracticeLab.tsx` in `apps/web/src/components/PracticeLab.tsx` combining the progressive schedule navigator, practice transport, tempo slider, 2D virtual piano, live scoring breakdown, streak indicators, and Sutra AI coach card.
   - Added "🎹 Open Practice Lab" launcher directly inside the web studio header.
+  - Seamlessly integrated the full 3D Visual Engine (`<Stage />` with Three.js, falling waterfall notes, 3D keys, particles, bloom, and camera views) as the primary visual centerpiece of the Practice Lab so learners experience the full 3D visual fidelity while practicing.
 
 
 
