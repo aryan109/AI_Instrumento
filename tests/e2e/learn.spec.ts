@@ -26,7 +26,86 @@ test('lists practice-sized sections for the example and the three modes', async 
     expect(notes).toBeGreaterThan(0); // no empty sections (KI-003)
   }
   await expect(page.locator('.mode-tabs button')).toHaveText(['1 · Learn', '2 · Practise', '3 · Test']);
+  // standard notation by default (VexFlow), the proportional time strip on request
+  await expect(page.locator('.rhythm-sheet svg .vf-stavenote').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel('Sheet music style').selectOption('strip');
   await expect(page.locator('.sheet .sheet-note')).toHaveCount(13);
+});
+
+test('section size changes how many notes each section holds', async ({ page }) => {
+  await openLearn(page);
+  const count = async (size: string) => {
+    await page.getByLabel('Section size').selectOption(size);
+    return page.locator('.learn-sections li').count();
+  };
+  const small = await count('small');
+  const medium = await count('medium');
+  const large = await count('large');
+  expect(small).toBeGreaterThan(medium);
+  expect(medium).toBeGreaterThan(large);
+  for (const text of await page.locator('.learn-sections li').allInnerTexts()) expect(Number(/(\d+) notes/.exec(text)?.[1])).toBeGreaterThan(0);
+  // the choice is remembered
+  await page.reload();
+  await expect(page.getByLabel('Section size')).toHaveValue('large', { timeout: 30_000 });
+});
+
+test('bracketed plan: 1, 2, 1–2, 3, 2–3, 1–3 … and Test works on a joined range', async ({ page }) => {
+  await openLearn(page);
+  await page.getByRole('tab', { name: 'Bracketed' }).click();
+  const steps = page.locator('.steps li .sec-name');
+  await expect(steps.nth(5)).toBeVisible();
+  const first = (await steps.allInnerTexts()).slice(0, 7).map((t) => t.replace(/^\d+\s*/, '').trim());
+  expect(first).toEqual(['New · Section 1', 'New · Section 2', 'Join · Sections 1–2', 'New · Section 3', 'Join · Sections 2–3', 'Build up · Sections 1–3', 'New · Section 4']);
+
+  // without pairwise joins: 1, 2, 1–2, 3, 1–3
+  await page.getByLabel('Join each new section to the one before').uncheck();
+  const noJoin = (await steps.allInnerTexts()).slice(0, 5).map((t) => t.replace(/^\d+\s*/, '').trim());
+  expect(noJoin).toEqual(['New · Section 1', 'New · Section 2', 'Build up · Sections 1–2', 'New · Section 3', 'Build up · Sections 1–3']);
+  await page.getByLabel('Join each new section to the one before').check();
+
+  // play "Sections 1–3" in Test mode, every note on time
+  await page.locator('.steps button', { hasText: 'Build up · Sections 1–3' }).click();
+  await chooseMode(page, /Test/);
+  const total = await page.evaluate(() => (window as any).__learnRunner.d.notes.length as number);
+  expect(total).toBeGreaterThan(20);
+  await page.locator('.learn-controls .play').click();
+  await expect(page.locator('.callout')).toHaveText(/[1-4]/, { timeout: 5_000 });
+  await page.evaluate(async () => {
+    const run = (window as any).__learnRunner;
+    const host = (t: number) => run.t0Host + ((t - run.t0Song) / run.d.tempo) * 1000;
+    for (const n of run.d.notes as { start: number; pitch: number }[]) {
+      const at = host(n.start + 0.01);
+      const wait = at - performance.now();
+      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+      run.press(n.pitch, at);
+      run.release(n.pitch);
+    }
+  });
+  await expect(page.locator('.callout')).toHaveText('Section complete', { timeout: 30_000 });
+  await expect(page.locator('.result-card')).toContainText('Test: 100%');
+  await expect(page.locator('.result-card button')).toHaveText('Next step: New · Section 4 →');
+  // the score belongs to the range, not to section 1 alone
+  await expect(page.locator('.steps button', { hasText: 'Build up · Sections 1–3' })).toContainText('100%');
+  await expect(page.locator('.steps button').first()).toContainText('New · Section 1');
+  await expect(page.locator('.steps button').first()).not.toContainText('100%');
+});
+
+test('shows a loading indicator until the piano sounds are ready', async ({ page }) => {
+  test.slow();
+  // hold the sample downloads so the loading state is observable
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route('**/salamander/**', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await openLearn(page);
+  const status = page.getByTestId('piano-status');
+  await expect(status).toContainText('Loading piano sounds');
+  await page.keyboard.press('a'); // pressed before samples arrive: scored, and the banner says so
+  await expect(status).toContainText('being scored');
+  release();
+  await expect(status).toBeHidden({ timeout: 60_000 });
 });
 
 test('practise waits for the right key and completes the section', async ({ page }) => {

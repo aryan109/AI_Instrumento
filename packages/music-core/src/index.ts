@@ -8,3 +8,6 @@ export * from './smf-parser';
 export * from './lead-detection';
 export * from './segmentation';
 export * from './timeline-builder';
+export * from './sections';
+export * from './migrate';
+export * from './notation';

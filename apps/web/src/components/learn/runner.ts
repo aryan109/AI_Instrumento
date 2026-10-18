@@ -202,6 +202,8 @@ export class ModeRunner {
   /** play a sound if the piano is ready; never let audio errors break input handling */
   private sound(fn: () => void) {
     try {
+      // a key press is a user gesture: unlock audio so live notes sound even before Start
+      if (Tone.getContext().state !== 'running') void Tone.start();
       if (this.d.chain && !this.d.chain.sampler.loaded) return;
       fn();
     } catch {
@@ -274,7 +276,7 @@ export class ModeRunner {
     this.state = 'finished';
     this.clickSynth?.dispose();
     this.clickSynth = null;
-    const base = { sectionIndex: this.d.section.index, mode: this.d.mode, tempo: this.d.tempo, at: Date.now(), durationSec: (now - this.startedAt) / 1000 };
+    const base = { sectionIndex: this.d.section.index, toIndex: this.d.section.toIndex, rangeKey: this.d.section.key, mode: this.d.mode, tempo: this.d.tempo, at: Date.now(), durationSec: (now - this.startedAt) / 1000 };
     if (this.d.mode === 'test' && this.test) {
       this.test.sweep(Infinity);
       const c = this.test.counts;

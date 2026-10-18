@@ -214,3 +214,11 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
   - Test-mode state only advanced inside the render loop. It now also runs on a 50 ms timer.
   - A press before the piano samples loaded threw before scoring. Now scoring always happens first.
 - **Tests:** Vitest 14 → 33, Playwright 1 → 6 tests, golden frames 5 → 7. All pass locally.
+
+### [2026-10-18] - Bracketed learning, section size, standard notation (owner requirement)
+- **Bracketed plan** on the Learn page (Sections | Bracketed). Default 1 · 2 · 1–2 · 3 · 2–3 · 1–3 · 4 · 3–4 · 1–4 (Master Doc §4.2); options to drop the pairwise join (1 · 2 · 1–2 · 3 · 1–3 …) and to always build up from section 1. Every step works in Learn, Practise and Test, with a "Next step" button. Owner's example "1, 2, 1, 2, 3, 1, 2, 3, 4, 3, 4, 1, 2, 3, 4" sits between the two patterns, so both are offered.
+- **Section size:** Small / Medium / Large / Whole phrases, remembered per device. Results are keyed by note range, so history survives a size change.
+- **One section builder** (KI-011): `music-core/planSections` used by `segmentNotes`, `migrateV1toV2` (moved into music-core) and `buildSections`. Bar numbers now count across meter changes (KI-003b).
+- **Standard rhythm notation** (KI-013): new quantiser `music-core/notate`, engraved with VexFlow 5.0.0 (new dependency of apps/web, MIT, font embedded).
+- **"Loading piano sounds…" banner** (KI-012), one shared piano chain; a key press before the samples arrive also unlocks audio.
+- **Tests:** Vitest learning-engine 28, music-core 19; Playwright 9/9. Nothing pushed.

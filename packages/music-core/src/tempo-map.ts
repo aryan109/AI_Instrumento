@@ -68,17 +68,22 @@ export class TempoMapCore {
 
   /** Compute bar, beat, and fractional beat position for any given tick */
   tickToBarBeat(tick: number): { bar: number; beat: number; beatFraction: number } {
-    // Locate applicable time signature
-    const sigIdx = Math.max(0, bisectRight(this.timeSignatures.map((s) => s.tick), tick) - 1);
-    const sig = this.timeSignatures[sigIdx];
+    // bars are counted cumulatively across time-signature changes (a 3/4 section after 4/4 keeps counting)
+    let bar = 1;
+    let i = 0;
+    for (; i < this.timeSignatures.length - 1 && this.timeSignatures[i + 1].tick <= tick; i++) {
+      const s = this.timeSignatures[i];
+      const len = this.tpb * s.numerator * (4 / s.denominator);
+      bar += Math.ceil((this.timeSignatures[i + 1].tick - s.tick) / len);
+    }
+    const sig = this.timeSignatures[i] ?? { tick: 0, numerator: 4, denominator: 4 };
     const ticksPerMeasure = this.tpb * sig.numerator * (4 / sig.denominator);
     const measureOffset = tick - sig.tick;
-    const bar = Math.floor(measureOffset / ticksPerMeasure) + 1;
+    bar += Math.floor(measureOffset / ticksPerMeasure);
     const remainderTick = measureOffset % ticksPerMeasure;
     const ticksPerBeatUnit = this.tpb * (4 / sig.denominator);
     const beat = Math.floor(remainderTick / ticksPerBeatUnit) + 1;
     const beatFraction = (remainderTick % ticksPerBeatUnit) / ticksPerBeatUnit;
-
     return { bar, beat, beatFraction };
   }
 }

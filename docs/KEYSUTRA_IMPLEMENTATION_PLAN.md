@@ -487,7 +487,18 @@ Covers:
 - **Input:** Web MIDI, on-screen piano, and computer keys (A–K white, W E T Y U black).
 - **Robustness:** scoring and mode progress run on a 50 ms timer as well as per frame, and every press brings the session up to date before it is scored, so correctness never depends on rendering or on the audio samples having loaded (Master Doc §10.1).
 - **[AUTO]** `modes.test.ts` (16 tests, including fast-check properties). `results-store.test.ts` (5). Playwright `tests/e2e/learn.spec.ts` (5 journeys). Golden overlay frames for practise and test.
-- **Open:** a "follow-me" test variant (timeline advances as you play instead of at tempo), hand selection, true rhythmic notation (quantised durations), and hint escalation (show the note name after N seconds).
+- **Open:** a "follow-me" test variant (timeline advances as you play instead of at tempo), hand selection, and hint escalation (show the note name after N seconds).
+
+### L3.6b Bracketed learning, section size, standard notation (M) ✅ *built 2026-10-18*
+*Owner requirement (2026-10-18): "Learn, Practise and Test also have that bracketed option, like 1, 2, 1–2, 3, 1–3 …", plus "break down the section into more or fewer notes per section".*
+- **One sectioning algorithm** (resolves KI-011): `music-core/planSections`, unit-agnostic (seconds or ticks): phrase ids first (else rests), long phrases split at the widest gap, tiny groups merged, never empty. `segmentNotes` (v2), `migrateV1toV2` (moved from timeline-schema to music-core) and `buildSections` (v1, the Learn page) all call it.
+- **Section size:** Small (≈4–8 notes), Medium (≈6–16), Large (≈10–28), Whole phrases. Remembered per device.
+- **Bracketed plan** (`learning-engine/buildBracketPlan`): one generator over section ranges. Default (Master Doc §4.2): **1 · 2 · 1–2 · 3 · 2–3 · 1–3 · 4 · 3–4 · 1–4**. Options: drop the pairwise join (**1 · 2 · 1–2 · 3 · 1–3 · 4 · 1–4**), and build up from section 1 every time instead of over the last 4 sections. For long songs, a review from the start every 4 new sections and a full-song run at the end. Every step is one practice unit (`joinSections`) and works in Learn, Practise and Test. `buildCumulativeSchedule` (v2 labels A, B, A+B …) now wraps the same generator.
+- **Results by range key** (first–last note ids), so badges and history follow the notes when the section size changes.
+- **Standard notation** (resolves KI-013): `music-core/notate` quantises to a 16th grid over the beat grid, writes detached playing as full values, ties across barlines, keeps rests undotted and aligned, spells for the key signature (C♯ major → D♭, 5 flats). Engraved with VexFlow 5 (embedded Bravura font; no network), wrapping lines, coloured noteheads, cursor, ✗ for wrong keys, auto-scroll. The time strip stays under Look.
+- **Loading indicator** (resolves KI-012): one shared `PianoChain` for playback and live keys; "Loading piano sounds…" until ready, and a note when a key is pressed before then.
+- **[AUTO]** `schedule.test.ts` (6, incl. property), `sections.test.ts` (6), `notation.test.ts` (9, incl. property). Playwright: section size, bracketed plan + Test on a joined range, loading indicator, standard sheet (9 journeys total).
+- **Not covered:** compound meters (6/8) and tuplets are not notated specially; one clef per section (no grand staff in standard notation).
 
 ### L3.7 Learning-mode feedback visuals (M)
 - Engine support for per-note **dynamic state**: an attribute for upcoming, hit-perfect, hit-early, hit-late, wrong or missed. This is live-only and does not affect deterministic export.

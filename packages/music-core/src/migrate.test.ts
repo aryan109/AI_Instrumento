@@ -1,11 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import {
-  CanonicalTimelineSchema,
-  migrateV1toV2,
-  type Timeline,
-} from './index';
+import { CanonicalTimelineSchema, type Timeline } from '@keysutra/timeline-schema';
+import { migrateV1toV2 } from './migrate';
 
-describe('Timeline Schema v2 & Migration', () => {
+describe('Timeline v1 → v2 migration (uses the shared sectioning)', () => {
   const dummyV1: Timeline = {
     version: 1,
     meta: {
@@ -57,6 +54,7 @@ describe('Timeline Schema v2 & Migration', () => {
     expect(v2.schemaVersion).toBe(2);
     expect(v2.notes.length).toBe(4);
     expect(v2.segments.length).toBeGreaterThan(0);
+    expect(v2.segments.every((seg) => seg.noteCount > 0)).toBe(true);
     expect(v2.notes[0].pitch).toBe(60);
     expect(v2.notes[0].bar).toBe(1);
 

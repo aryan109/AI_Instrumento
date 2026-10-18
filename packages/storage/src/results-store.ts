@@ -10,6 +10,13 @@ export interface LearnResult {
   songId: string;
   songTitle: string;
   sectionIndex: number;
+  /** last section of a bracketed range (== sectionIndex for one section) */
+  toIndex?: number;
+  /**
+   * Stable range identity (first-last note ids, e.g. "n0-17"). Independent of the section size the
+   * learner picked, so badges and history follow the notes, not the index. Older rows lack it.
+   */
+  rangeKey?: string;
   mode: LearnMode;
   /** tempo scale used (1 = original) */
   tempo: number;

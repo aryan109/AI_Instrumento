@@ -76,12 +76,7 @@ describe('Music Core: TempoMap & Segmentation', () => {
     ];
 
     const totalTicks = 3840;
-    const segments = segmentNotes(notes, map, totalTicks, {
-      targetBars: 2,
-      minBars: 1,
-      maxBars: 4,
-      minRestBeats: 1,
-    });
+    const segments = segmentNotes(notes, map, totalTicks, { minNotes: 1, maxNotes: 16, maxBars: 4, minRestBeats: 1 });
 
     expect(segments.length).toBeGreaterThan(0);
     expect(segments[0].noteCount).toBeGreaterThan(0);

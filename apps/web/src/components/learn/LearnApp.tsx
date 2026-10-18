@@ -6,12 +6,25 @@ import dynamic from 'next/dynamic';
 import type { LabelMode, ThemeId, ViewMode, GuideOptions } from '@keysutra/engine';
 import type { PerformancePlayer, PianoChain } from '@keysutra/audio';
 import { assertTimeline, type Timeline, type TimelineNote } from '@keysutra/timeline-schema';
-import { buildSections, sectionNotes, WebMidiAdapter, type LoopCount, type InputEvent } from '@keysutra/learning-engine';
+import {
+  buildSections,
+  joinSections,
+  sectionNotes,
+  buildBracketPlan,
+  bracketLabel,
+  SECTION_SIZES,
+  WebMidiAdapter,
+  type SectionSize,
+  type LearnSection,
+  type LoopCount,
+  type InputEvent,
+} from '@keysutra/learning-engine';
 import { openResultsStore, type LearnMode, type LearnResult, type ResultsStore } from '@keysutra/storage';
 import { VirtualPiano, type KeyHighlightState } from '@keysutra/ui';
 import { ModeRunner, noteName, type RunnerUi } from './runner';
 import SheetStrip, { type SheetNoteState } from './SheetStrip';
 import ProgressTimeline from './ProgressTimeline';
+import RhythmSheet from './RhythmSheet';
 import type { Frame } from './LearnStage';
 
 const LearnStage = dynamic(() => import('./LearnStage'), { ssr: false });
@@ -36,6 +49,31 @@ const QWERTY: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 
 
 const pctLabel = (x?: number) => (x === undefined ? '–' : `${Math.round(x * 100)}%`);
 
+type PlanMode = 'single' | 'bracket';
+type SheetStyle = 'standard' | 'strip';
+const SARGAM = ['Sa', 're', 'Re', 'ga', 'Ga', 'ma', 'Ma', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];
+type PianoStatus = 'loading' | 'ready' | 'failed';
+const PREFS_KEY = 'keysutra.learn.prefs';
+interface Prefs {
+  size: SectionSize;
+  plan: PlanMode;
+  joinPrevious: boolean;
+  fromStart: boolean;
+  sheet: SheetStyle;
+}
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard' };
+function loadPrefs(): Prefs {
+  try {
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+/** rows saved before range keys existed have none; they simply do not light up badges */
+const keyOf = (r: LearnResult) => r.rangeKey ?? '';
+const rangeKey = (sections: LearnSection[], from: number, to: number) =>
+  from === to ? sections[from].key : `n${sections[from].noteIds[0]}-${sections[to].noteIds[sections[to].noteIds.length - 1]}`;
+
 export default function LearnApp() {
   const [examples, setExamples] = useState<string[]>([]);
   const [song, setSong] = useState<Song | null>(null);
@@ -54,14 +92,41 @@ export default function LearnApp() {
   const [lastResult, setLastResult] = useState<LearnResult | null>(null);
   const [midiStatus, setMidiStatus] = useState('Connecting MIDI…');
   const [held, setHeld] = useState<Map<number, boolean>>(new Map());
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [piano, setPiano] = useState<PianoStatus>('loading');
+  const [silentPress, setSilentPress] = useState(false);
 
   const playerRef = useRef<PerformancePlayer | null>(null);
   const chainRef = useRef<PianoChain | null>(null);
   const runnerRef = useRef<ModeRunner | null>(null);
   const storeRef = useRef<ResultsStore | null>(null);
 
-  const sections = useMemo(() => (song ? buildSections(song.timeline) : []), [song]);
-  const section = sections[Math.min(sectionIdx, Math.max(0, sections.length - 1))];
+  useEffect(() => setPrefs(loadPrefs()), []);
+  const updatePrefs = useCallback((p: Partial<Prefs>) => {
+    setPrefs((old) => {
+      const next = { ...old, ...p };
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked */
+      }
+      return next;
+    });
+  }, []);
+
+  const sections = useMemo(() => (song ? buildSections(song.timeline, { size: prefs.size }) : []), [song, prefs.size]);
+  const plan = useMemo(
+    () => buildBracketPlan(sections.length, { joinPrevious: prefs.joinPrevious, window: prefs.fromStart ? Infinity : 4 }),
+    [sections.length, prefs.joinPrevious, prefs.fromStart],
+  );
+  const step = plan[Math.min(stepIdx, Math.max(0, plan.length - 1))];
+  // the practice unit: one section, or a bracketed range of sections played as one
+  const section: LearnSection | undefined = useMemo(() => {
+    if (!song || !sections.length) return undefined;
+    if (prefs.plan === 'bracket' && step) return joinSections(song.timeline, sections, step.from, step.to);
+    return sections[Math.min(sectionIdx, sections.length - 1)];
+  }, [song, sections, prefs.plan, step, sectionIdx]);
   const notes = useMemo(() => (song && section ? sectionNotes(song.timeline, section) : []), [song, section]);
   const tonicPc = song?.timeline.meta.keyTonicPc ?? 0;
   const range = useMemo(() => {
@@ -78,8 +143,14 @@ export default function LearnApp() {
     let disposed = false;
     void import('@keysutra/audio').then(({ PerformancePlayer, createPianoChain }) => {
       if (disposed) return;
-      playerRef.current = new PerformancePlayer();
-      chainRef.current = createPianoChain();
+      // one piano for playback and live keys, so its download state is the one the banner shows
+      const chain = createPianoChain();
+      chainRef.current = chain;
+      playerRef.current = new PerformancePlayer(chain);
+      chain.ready.then(
+        () => !disposed && setPiano('ready'),
+        () => !disposed && setPiano('failed'),
+      );
     });
     fetch('/api/analyzer/examples')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Analyzer is not running (port 8000). Start it with npm run dev.'))))
@@ -106,6 +177,7 @@ export default function LearnApp() {
       const tl = assertTimeline(await r.json());
       setSong({ id: `example:${name}`, title: tl.meta.title, timeline: tl });
       setSectionIdx(0);
+      setStepIdx(0);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -122,6 +194,7 @@ export default function LearnApp() {
       const tl = assertTimeline(json.timeline);
       setSong({ id: `upload:${json.id}`, title: tl.meta.title, timeline: tl });
       setSectionIdx(0);
+      setStepIdx(0);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -191,6 +264,7 @@ export default function LearnApp() {
   // ------------------------------------------------------------------ input (MIDI, virtual, QWERTY)
   const onPress = useCallback((pitch: number, hostTime: number, velocity = 100) => {
     runnerRef.current?.press(pitch, hostTime, velocity);
+    if (!chainRef.current?.sampler.loaded) setSilentPress(true);
     setHeld((m) => new Map(m).set(pitch, true));
   }, []);
   const onRelease = useCallback((pitch: number) => {
@@ -270,13 +344,22 @@ export default function LearnApp() {
     return m;
   }, [ui, held]);
 
+  // badges and history follow the notes (range key), so they survive a change of section size
   const best = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const r of history) if (r.mode === 'test' && r.accuracy !== undefined) m.set(r.sectionIndex, Math.max(m.get(r.sectionIndex) ?? 0, r.accuracy));
+    const m = new Map<string, number>();
+    for (const r of history) if (r.mode === 'test' && r.accuracy !== undefined) m.set(keyOf(r), Math.max(m.get(keyOf(r)) ?? 0, r.accuracy));
     return m;
   }, [history]);
-  const practised = useMemo(() => new Set(history.filter((r) => r.mode === 'practise').map((r) => r.sectionIndex)), [history]);
-  const sectionHistory = history.filter((r) => r.sectionIndex === section?.index).slice(-6).reverse();
+  const practised = useMemo(() => new Set(history.filter((r) => r.mode === 'practise').map(keyOf)), [history]);
+  const sectionHistory = history.filter((r) => keyOf(r) === section?.key).slice(-6).reverse();
+  const hasNext = prefs.plan === 'bracket' ? stepIdx < plan.length - 1 : !!section && section.index < sections.length - 1;
+  const goNext = () => (prefs.plan === 'bracket' ? setStepIdx((i) => Math.min(plan.length - 1, i + 1)) : section && setSectionIdx(section.index + 1));
+  const badges = (key: string) => (
+    <span className="sec-badges">
+      {practised.has(key) && <em className="badge ok" title="Practised">✓</em>}
+      {best.has(key) && <em className="badge">{pctLabel(best.get(key))}</em>}
+    </span>
+  );
   const running = ui?.state === 'running' || ui?.state === 'countIn';
   const modeInfo = MODES.find((m) => m.id === mode)!;
 
@@ -289,6 +372,7 @@ export default function LearnApp() {
           {song && (
             <span>
               {song.timeline.meta.noteCount} notes · {Math.round(song.timeline.meta.bpm)} BPM · {sections.length} sections
+              {prefs.plan === 'bracket' ? ` · ${plan.length} steps` : ''}
             </span>
           )}
         </div>
@@ -306,26 +390,106 @@ export default function LearnApp() {
         </label>
       </header>
       {error && <div className="toast error">{error}</div>}
+      {piano !== 'ready' && (
+        <div className={`piano-status ${piano}`} role="status" data-testid="piano-status">
+          {piano === 'loading' ? (
+            <>
+              <span className="spinner" aria-hidden /> Loading piano sounds…{' '}
+              {silentPress ? 'Your key presses are being scored; you will hear them as soon as the piano is ready.' : 'You can start now; the sound joins in when ready.'}
+            </>
+          ) : (
+            'Piano sounds could not be downloaded (offline?). Scoring still works, without sound.'
+          )}
+        </div>
+      )}
 
       <div className="learn-body">
         <aside className="learn-sections" aria-label="Sections">
-          <h3>Sections</h3>
-          <ol>
-            {sections.map((s) => (
-              <li key={s.index}>
-                <button className={s.index === section?.index ? 'on' : ''} onClick={() => setSectionIdx(s.index)} disabled={running}>
-                  <span className="sec-name">{s.name}</span>
-                  <span className="sec-meta">
-                    Bars {s.startBar}–{s.endBar} · {s.noteCount} notes
-                  </span>
-                  <span className="sec-badges">
-                    {practised.has(s.index) && <em className="badge ok" title="Practised">✓</em>}
-                    {best.has(s.index) && <em className="badge">{pctLabel(best.get(s.index))}</em>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          <div className="seg plan-toggle" role="tablist" aria-label="Practice plan">
+            <button role="tab" aria-selected={prefs.plan === 'single'} className={prefs.plan === 'single' ? 'on' : ''} onClick={() => updatePrefs({ plan: 'single' })} disabled={running}>
+              Sections
+            </button>
+            <button role="tab" aria-selected={prefs.plan === 'bracket'} className={prefs.plan === 'bracket' ? 'on' : ''} onClick={() => updatePrefs({ plan: 'bracket' })} disabled={running}>
+              Bracketed
+            </button>
+          </div>
+          <label className="row size-pick">
+            Section size
+            <select
+              value={prefs.size}
+              aria-label="Section size"
+              disabled={running}
+              onChange={(e) => {
+                updatePrefs({ size: e.target.value as SectionSize });
+                setSectionIdx(0);
+                setStepIdx(0);
+              }}
+            >
+              {(Object.keys(SECTION_SIZES) as SectionSize[]).map((k) => (
+                <option key={k} value={k}>
+                  {SECTION_SIZES[k].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {prefs.plan === 'single' ? (
+            <ol>
+              {sections.map((s) => (
+                <li key={s.key}>
+                  <button className={s.index === section?.index && s.toIndex === section?.toIndex ? 'on' : ''} onClick={() => setSectionIdx(s.index)} disabled={running}>
+                    <span className="sec-name">{s.name}</span>
+                    <span className="sec-meta">
+                      Bars {s.startBar}–{s.endBar} · {s.noteCount} notes
+                    </span>
+                    {badges(s.key)}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <>
+              <p className="hint plan-hint">Learn each new section, then join it to what you already know. Every step works in Learn, Practise and Test.</p>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={prefs.joinPrevious}
+                  disabled={running}
+                  onChange={(e) => {
+                    updatePrefs({ joinPrevious: e.target.checked });
+                    setStepIdx(0);
+                  }}
+                />{' '}
+                Join each new section to the one before
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={prefs.fromStart}
+                  disabled={running}
+                  onChange={(e) => {
+                    updatePrefs({ fromStart: e.target.checked });
+                    setStepIdx(0);
+                  }}
+                />{' '}
+                Always build up from section 1
+              </label>
+              <ol className="steps" aria-label="Bracketed steps">
+                {plan.map((p, i) => (
+                  <li key={`${i}-${p.from}-${p.to}`}>
+                    <button className={`${i === stepIdx ? 'on' : ''} step-${p.kind}`} onClick={() => setStepIdx(i)} disabled={running}>
+                      <span className="sec-name">
+                        <i className="step-no">{i + 1}</i> {bracketLabel(p)}
+                      </span>
+                      <span className="sec-meta">
+                        Bars {sections[p.from].startBar}–{sections[p.to].endBar} · {sections.slice(p.from, p.to + 1).reduce((a, x) => a + x.noteCount, 0)} notes
+                      </span>
+                      {badges(rangeKey(sections, p.from, p.to))}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
         </aside>
 
         <main className="learn-main">
@@ -376,7 +540,19 @@ export default function LearnApp() {
             )}
           </div>
 
-          <SheetStrip notes={notes} time={ui?.time ?? section?.start ?? 0} tonicPc={tonicPc} stateOf={stateOf} wrongPresses={mode === 'test' ? ui?.wrongPresses : []} showNames={noteLabels !== 'none'} />
+          {song && prefs.sheet === 'standard' ? (
+            <RhythmSheet
+              timeline={song.timeline}
+              notes={notes}
+              time={ui?.time ?? section?.start ?? 0}
+              stateOf={stateOf}
+              wrongPresses={mode === 'test' ? ui?.wrongPresses : []}
+              showNames={noteLabels !== 'none'}
+              nameOf={(p) => (noteLabels === 'sargam' ? SARGAM[(((p - tonicPc) % 12) + 12) % 12] : noteName(p, tonicPc).replace(/-?\d+$/, ''))}
+            />
+          ) : (
+            <SheetStrip notes={notes} time={ui?.time ?? section?.start ?? 0} tonicPc={tonicPc} stateOf={stateOf} wrongPresses={mode === 'test' ? ui?.wrongPresses : []} showNames={noteLabels !== 'none'} />
+          )}
           {mode !== 'learn' && <ProgressTimeline notes={notes} time={ui?.time ?? section?.start ?? 0} stateOf={stateOf} wrongPresses={mode === 'test' ? ui?.wrongPresses : []} />}
 
           <div className="piano-row">
@@ -434,8 +610,8 @@ export default function LearnApp() {
             )}
             {mode === 'learn' && (
               <dl className="stats">
-                <dt>Section</dt>
-                <dd>{section ? `${section.noteCount} notes, bars ${section.startBar}–${section.endBar}` : '–'}</dd>
+                <dt>Practising</dt>
+                <dd>{section ? `${section.name}: ${section.noteCount} notes, bars ${section.startBar}–${section.endBar}` : '–'}</dd>
                 <dt>Repeats</dt>
                 <dd>{loops === 'infinite' ? 'until you stop' : `${loops}×`}</dd>
               </dl>
@@ -444,9 +620,9 @@ export default function LearnApp() {
               <div className="result-card">
                 <strong>{lastResult.mode === 'test' ? `Test: ${pctLabel(lastResult.accuracy)}` : lastResult.mode === 'practise' ? `Practised ${lastResult.cleanGroups}/${lastResult.groupsTotal} first try` : `Watched ${lastResult.loops}×`}</strong>
                 <span>Saved on this device.</span>
-                {section && section.index < sections.length - 1 && (
-                  <button className="primary" onClick={() => setSectionIdx(section.index + 1)}>
-                    Next section →
+                {hasNext && (
+                  <button className="primary" onClick={goNext}>
+                    {prefs.plan === 'bracket' ? `Next step: ${bracketLabel(plan[stepIdx + 1])} →` : 'Next section →'}
                   </button>
                 )}
               </div>
@@ -489,6 +665,13 @@ export default function LearnApp() {
                 <option value="tiranga">Tiranga</option>
                 <option value="synthwave">Synthwave</option>
                 <option value="mono">Mono</option>
+              </select>
+            </label>
+            <label className="row">
+              Sheet music
+              <select value={prefs.sheet} onChange={(e) => updatePrefs({ sheet: e.target.value as SheetStyle })} aria-label="Sheet music style">
+                <option value="standard">Standard notation</option>
+                <option value="strip">Time strip</option>
               </select>
             </label>
             <label className="row">

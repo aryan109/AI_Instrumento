@@ -1,14 +1,24 @@
 /**
- * Learning sections built from the Performance Timeline (v1, seconds), the data the app renders.
- *
- * Master Doc §4.3 order: phrase boundaries first; long phrases are split at their widest internal
- * gap (a rest); tiny phrases are merged with a neighbour. A section is never empty.
+ * Learning sections over the Performance Timeline (v1, seconds), the data the app renders.
+ * The grouping is the shared `planSections` algorithm (music-core); this file only adapts it to
+ * playback windows, bar labels and stable keys.
  */
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
+import { planSections, sizeOptions, SECTION_SIZES, type SectionSize } from '@keysutra/music-core';
+
+export { SECTION_SIZES, type SectionSize };
 
 export interface LearnSection {
+  /** first section index (a joined range starts here) */
   index: number;
+  /** last section index (== index for a single section) */
+  toIndex: number;
   name: string;
+  /**
+   * Stable identity independent of section size: first and last note ids. Saved results use it,
+   * so changing the section size never mixes up history.
+   */
+  key: string;
   /** note ids in time order */
   noteIds: number[];
   noteCount: number;
@@ -23,43 +33,19 @@ export interface LearnSection {
 }
 
 export interface SectionOptions {
-  /** sections with fewer notes are merged into a neighbour */
-  minNotes: number;
-  /** longer phrases are split at their widest rests */
-  maxNotes: number;
-  /** longer phrases are split even if they have few notes */
-  maxSeconds: number;
+  size: SectionSize;
   /** lead-in before the first note, in beats */
   leadInBeats: number;
 }
 
-export const DEFAULT_SECTION_OPTIONS: SectionOptions = { minNotes: 6, maxNotes: 16, maxSeconds: 10, leadInBeats: 2 };
-
-function splitLong(notes: TimelineNote[], opts: SectionOptions): TimelineNote[][] {
-  const duration = notes.length ? notes[notes.length - 1].end - notes[0].start : 0;
-  if (notes.length <= opts.maxNotes && duration <= opts.maxSeconds) return [notes];
-  // widest gap that still leaves >= minNotes on each side
-  let best = -1;
-  let bestGap = -Infinity;
-  for (let i = opts.minNotes; i <= notes.length - opts.minNotes; i++) {
-    const gap = notes[i].start - notes[i - 1].start;
-    // prefer gaps near the middle when widths tie (keeps sections balanced)
-    const balance = 1 - Math.abs(i / notes.length - 0.5) * 0.2;
-    if (gap * balance > bestGap) {
-      bestGap = gap * balance;
-      best = i;
-    }
-  }
-  if (best < 0) return [notes];
-  return [...splitLong(notes.slice(0, best), opts), ...splitLong(notes.slice(best), opts)];
-}
+export const DEFAULT_SECTION_OPTIONS: SectionOptions = { size: 'medium', leadInBeats: 2 };
 
 export function barAt(timeline: Timeline, t: number): number {
   const beats = timeline.beats;
   if (!beats.length) return 1;
+  if (t < beats[0].t) return beats[0].bar;
   let lo = 0;
   let hi = beats.length - 1;
-  if (t < beats[0].t) return beats[0].bar;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
     if (beats[mid].t <= t) lo = mid;
@@ -68,57 +54,41 @@ export function barAt(timeline: Timeline, t: number): number {
   return beats[lo].bar;
 }
 
+function makeSection(timeline: Timeline, notes: TimelineNote[], index: number, toIndex: number, leadInBeats: number): LearnSection {
+  const sorted = [...notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  const beatSec = 60 / (timeline.meta.bpm || 120);
+  const firstNote = sorted[0].start;
+  const lastNote = Math.max(...sorted.map((n) => n.end));
+  return {
+    index,
+    toIndex,
+    name: index === toIndex ? `Section ${index + 1}` : `Sections ${index + 1}–${toIndex + 1}`,
+    key: `n${sorted[0].id}-${sorted[sorted.length - 1].id}`,
+    noteIds: sorted.map((n) => n.id),
+    noteCount: sorted.length,
+    firstNote,
+    lastNote,
+    start: Math.max(timeline.meta.trimStart, firstNote - leadInBeats * beatSec),
+    end: lastNote + 0.6,
+    startBar: barAt(timeline, firstNote),
+    endBar: barAt(timeline, Math.max(firstNote, lastNote - 0.01)),
+  };
+}
+
 export function buildSections(timeline: Timeline, options: Partial<SectionOptions> = {}): LearnSection[] {
   const opts = { ...DEFAULT_SECTION_OPTIONS, ...options };
-  const notes = [...timeline.notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
-  if (!notes.length) return [];
-
-  // 1. group by analyzer phrase (fallback: one group)
-  const byPhrase = new Map<number, TimelineNote[]>();
-  for (const n of notes) {
-    const key = Number.isFinite(n.phraseId) ? n.phraseId : 0;
-    if (!byPhrase.has(key)) byPhrase.set(key, []);
-    byPhrase.get(key)!.push(n);
-  }
-  let groups = [...byPhrase.values()].sort((a, b) => a[0].start - b[0].start);
-
-  // 2. split long phrases at rests
-  groups = groups.flatMap((g) => splitLong(g, opts));
-
-  // 3. merge tiny groups into the neighbour with the smaller gap
-  let merged = true;
-  while (merged && groups.length > 1) {
-    merged = false;
-    for (let i = 0; i < groups.length; i++) {
-      if (groups[i].length >= opts.minNotes) continue;
-      const prevGap = i > 0 ? groups[i][0].start - groups[i - 1][groups[i - 1].length - 1].start : Infinity;
-      const nextGap = i < groups.length - 1 ? groups[i + 1][0].start - groups[i][groups[i].length - 1].start : Infinity;
-      const j = prevGap <= nextGap ? i - 1 : i + 1;
-      const a = Math.min(i, j);
-      groups.splice(a, 2, [...groups[a], ...groups[a + 1]]);
-      merged = true;
-      break;
-    }
-  }
-
+  if (!timeline.notes.length) return [];
   const beatSec = 60 / (timeline.meta.bpm || 120);
-  return groups.map((g, index) => {
-    const firstNote = g[0].start;
-    const lastNote = Math.max(...g.map((n) => n.end));
-    const start = Math.max(timeline.meta.trimStart, firstNote - opts.leadInBeats * beatSec);
-    return {
-      index,
-      name: `Section ${index + 1}`,
-      noteIds: g.map((n) => n.id),
-      noteCount: g.length,
-      firstNote,
-      lastNote,
-      start,
-      end: lastNote + 0.6,
-      startBar: barAt(timeline, firstNote),
-      endBar: barAt(timeline, Math.max(firstNote, lastNote - 0.01)),
-    };
-  });
+  const items = timeline.notes.map((n) => ({ id: n.id, start: n.start, end: n.end, phrase: n.phraseId, note: n }));
+  const groups = planSections(items, sizeOptions(opts.size, beatSec));
+  return groups.map((g, i) => makeSection(timeline, g.map((x) => x.note), i, i, opts.leadInBeats));
+}
+
+/** one practice unit spanning sections from..to (inclusive), e.g. "Sections 1–3" */
+export function joinSections(timeline: Timeline, sections: LearnSection[], from: number, to: number, leadInBeats = DEFAULT_SECTION_OPTIONS.leadInBeats): LearnSection {
+  if (from === to) return sections[from];
+  const ids = new Set(sections.slice(from, to + 1).flatMap((s) => s.noteIds));
+  return makeSection(timeline, timeline.notes.filter((n) => ids.has(n.id)), from, to, leadInBeats);
 }
 
 export function sectionNotes(timeline: Timeline, section: LearnSection): TimelineNote[] {

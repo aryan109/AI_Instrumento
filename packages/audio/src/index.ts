@@ -41,7 +41,9 @@ export function createPianoChain(baseUrl = SALAMANDER_BASE_URL): PianoChain {
  * it, and the visual time is derived from the same anchor, so audio and picture cannot drift.
  */
 export class PerformancePlayer {
-  private chain: PianoChain | null = null;
+  private chain: PianoChain | null;
+  /** a chain passed in is shared (e.g. with live input) and stays owned by the caller */
+  private readonly ownsChain: boolean;
   private notes: TimelineNote[] = [];
   private anchorCtx = 0;
   private anchorSong = 0;
@@ -53,6 +55,11 @@ export class PerformancePlayer {
   onEnded: (() => void) | null = null;
   private start = 0;
   private end = Infinity;
+
+  constructor(chain: PianoChain | null = null) {
+    this.chain = chain;
+    this.ownsChain = !chain;
+  }
 
   load(timeline: Timeline) {
     this.pause();
@@ -153,7 +160,7 @@ export class PerformancePlayer {
 
   dispose() {
     this.pause();
-    this.chain?.dispose();
+    if (this.ownsChain) this.chain?.dispose();
     this.chain = null;
   }
 }

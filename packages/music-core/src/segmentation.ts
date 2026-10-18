@@ -1,28 +1,24 @@
 /**
- * Musical Segmentation v1
- * Segments song passages for beginner cumulative practice following Master Doc §4.3:
- * 1. phrase boundaries
- * 2. rests >= threshold
- * 3. bar lines
- * 4. density/duration targets (2-4 bars default)
+ * Canonical-timeline (v2, ticks) segments. The grouping itself is the shared `planSections` algorithm.
  */
 
 import type { CanonicalNote, Segment } from '@keysutra/timeline-schema';
 import { TempoMapCore } from './tempo-map';
+import { planSections } from './sections';
 
 export interface SegmentationConfig {
-  targetBars: number; // default: 4 bars
-  minBars: number; // default: 2 bars
-  maxBars: number; // default: 6 bars
-  minRestBeats: number; // default: 1.5 beats
+  /** groups with fewer notes are merged into a neighbour */
+  minNotes: number;
+  /** longer groups are split at their widest rest */
+  maxNotes: number;
+  /** groups longer than this many bars are split */
+  maxBars: number;
+  /** a rest of at least this many beats starts a new phrase */
+  minRestBeats: number;
 }
 
-export const DEFAULT_SEGMENTATION_CONFIG: SegmentationConfig = {
-  targetBars: 4,
-  minBars: 2,
-  maxBars: 6,
-  minRestBeats: 1.5,
-};
+/** matches the 'medium' section size used by the Learn page */
+export const DEFAULT_SEGMENTATION_CONFIG: SegmentationConfig = { minNotes: 6, maxNotes: 16, maxBars: 4, minRestBeats: 0.9 };
 
 export function segmentNotes(
   notes: CanonicalNote[],
@@ -31,86 +27,33 @@ export function segmentNotes(
   config: SegmentationConfig = DEFAULT_SEGMENTATION_CONFIG,
 ): Segment[] {
   if (notes.length === 0) return [];
-
-  const sortedNotes = [...notes].sort((a, b) => a.startTick - b.startTick);
-  const totalBarBeat = tempoMap.tickToBarBeat(totalTicks);
-  const totalBars = Math.max(1, totalBarBeat.bar);
-
-  const segments: Segment[] = [];
-  let currentStartTick = 0;
-  let currentStartBar = 1;
-  let segIndex = 0;
-
-  while (currentStartBar <= totalBars) {
-    const idealEndBar = Math.min(totalBars, currentStartBar + config.targetBars);
-    
-    // Search for a natural rest boundary between minBars and maxBars
-    let chosenBoundaryTick = -1;
-    let chosenEndBar = idealEndBar;
-
-    for (let bar = currentStartBar + config.minBars; bar <= Math.min(totalBars, currentStartBar + config.maxBars); bar++) {
-      // Find candidate bar tick
-      const sig = tempoMap.timeSignatures[0] || { numerator: 4, denominator: 4 };
-      const barTicks = tempoMap.tpb * sig.numerator * (4 / sig.denominator);
-      const candidateTick = (bar - 1) * barTicks;
-
-      // Check if notes around candidateTick have a clean gap/rest
-      const precedingNotes = sortedNotes.filter((n) => n.endTick <= candidateTick && n.startTick >= currentStartTick);
-      const followingNotes = sortedNotes.filter((n) => n.startTick >= candidateTick);
-
-      if (precedingNotes.length > 0 && followingNotes.length > 0) {
-        const lastEnd = Math.max(...precedingNotes.map((n) => n.endTick));
-        const nextStart = Math.min(...followingNotes.map((n) => n.startTick));
-        const gapTicks = nextStart - lastEnd;
-        const gapBeats = gapTicks / tempoMap.tpb;
-
-        if (gapBeats >= config.minRestBeats) {
-          chosenBoundaryTick = nextStart; // snap to next note onset
-          chosenEndBar = bar;
-          break;
-        }
-      }
-    }
-
-    if (chosenBoundaryTick === -1) {
-      // Fallback: Snap to the nearest bar boundary
-      const sig = tempoMap.timeSignatures[0] || { numerator: 4, denominator: 4 };
-      const barTicks = tempoMap.tpb * sig.numerator * (4 / sig.denominator);
-      chosenBoundaryTick = (chosenEndBar - 1) * barTicks;
-    }
-
-    // Ensure forward progress
-    if (chosenBoundaryTick <= currentStartTick) {
-      const sig = tempoMap.timeSignatures[0] || { numerator: 4, denominator: 4 };
-      const barTicks = tempoMap.tpb * sig.numerator * (4 / sig.denominator);
-      chosenBoundaryTick = currentStartTick + config.targetBars * barTicks;
-      chosenEndBar = currentStartBar + config.targetBars;
-    }
-
-    const segNotes = sortedNotes.filter((n) => n.startTick >= currentStartTick && n.startTick < chosenBoundaryTick);
-    const letter = String.fromCharCode(65 + (segIndex % 26));
-    const label = `Segment ${letter}${segIndex >= 26 ? Math.floor(segIndex / 26) : ''}`;
-
-    segments.push({
-      id: `seg-${segIndex}`,
-      index: segIndex,
-      name: label,
-      startTick: currentStartTick,
-      endTick: chosenBoundaryTick,
-      startBar: currentStartBar,
-      endBar: chosenEndBar,
-      noteCount: segNotes.length,
+  // bar length at the first note's time signature (only used to size the span limit)
+  const sig = tempoMap.timeSignatures[0] || { numerator: 4, denominator: 4 };
+  const barTicks = tempoMap.tpb * sig.numerator * (4 / sig.denominator);
+  const items = notes.map((n) => ({ id: n.noteId, start: n.startTick, end: n.endTick, note: n }));
+  const groups = planSections(items, {
+    minNotes: config.minNotes,
+    maxNotes: config.maxNotes,
+    maxSpan: config.maxBars * barTicks,
+    restGap: config.minRestBeats * tempoMap.tpb,
+  });
+  const segments: Segment[] = groups.map((g, i) => {
+    const startTick = g[0].start;
+    const nextStart = i < groups.length - 1 ? groups[i + 1][0].start : Math.max(totalTicks, ...g.map((x) => x.end));
+    const lastEnd = Math.max(...g.map((x) => x.end));
+    return {
+      id: `seg-${i}`, // re-labelled by compactSegments
+      index: i,
+      name: '',
+      startTick,
+      endTick: nextStart,
+      startBar: tempoMap.tickToBarBeat(startTick).bar,
+      endBar: tempoMap.tickToBarBeat(Math.max(startTick, lastEnd - 1)).bar,
+      noteCount: g.length,
       isCritical: false,
-      provenance: 'generated',
-    });
-
-    currentStartTick = chosenBoundaryTick;
-    currentStartBar = chosenEndBar;
-    segIndex++;
-
-    if (currentStartTick >= totalTicks) break;
-  }
-
+      provenance: 'generated' as const,
+    };
+  });
   return compactSegments(segments);
 }
 

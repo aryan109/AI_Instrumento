@@ -37,7 +37,7 @@ Press **Space** to play. Drop any `.mid` file onto the page to analyse it.
 
 ### Learn a song: http://localhost:3000/learn
 
-Pick a song, pick a **section** (built from the music's phrases, 2–3 bars each), then work through three modes:
+Pick a song, pick a **section** (built from the music's phrases), then work through three modes. **Section size** sets how many notes a section holds (Small ≈4–8, Medium ≈6–16, Large ≈10–28, or whole phrases). Switch to **Bracketed** to follow a build-up plan, 1 · 2 · 1–2 · 3 · 2–3 · 1–3 · 4 · 3–4 · 1–4 …, where each step (one section or a joined range) works in all three modes; untick "Join each new section to the one before" for 1 · 2 · 1–2 · 3 · 1–3 …
 
 | Mode | What happens |
 |---|---|
@@ -45,7 +45,7 @@ Pick a song, pick a **section** (built from the music's phrases, 2–3 bars each
 | **2 · Practise** | The music waits for you. Each note stops at the keys until you press the right key (it breathes on the keyboard). Wrong keys are counted; the music never skips ahead. |
 | **3 · Test** | No guide lights. After a 4-beat count-in you play from the sheet music in time. Light rises out of the keys you press (green for right, red for wrong), and a live timeline counts right, wrong and missed notes. |
 
-Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer keys: A–K are white keys, W E T Y U are black keys, and Space starts or stops. Results are saved on this device (IndexedDB) and show up as history and best-score badges per section.
+Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer keys: A–K are white keys, W E T Y U are black keys, and Space starts or stops. Results are saved on this device (IndexedDB) and show up as history and best-score badges per section or step. The sheet music is standard notation (Look → Sheet music switches to the time strip). On the first visit a banner shows while the piano sounds download.
 
 ### Export a video from the command line
 
