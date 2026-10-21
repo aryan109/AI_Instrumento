@@ -11,6 +11,12 @@
 3. **Rhythm Practice (5 min):** Switch to rhythm-only mode for complex syncopated segments.
 4. **Debrief & Survey (7 min):** Administer System Usability Scale (SUS) questionnaire and confidence self-assessment.
 
+## 2a. Running a session with the app (2026-10-18)
+- Use a fresh browser profile per participant, or after each one: Library → **Export all data** (JSON) → clear site data.
+- Plan: **Bracketed**, default pattern 1 · 2 · 1–2 · 3 · 2–3 · 1–3 · 4 · 3–4 · 1–4. Section size: the A/B arm.
+- The export contains every attempt (mode, tempo, accuracy, timing, offsets, missed notes), the position reached and every recommendation/tempo suggestion with accepted = true/false.
+- Full owner checklist: `docs/OWNER_TEST_GUIDE.md` Session E.
+
 ## 3. Quantitative Success Thresholds
 - Time to first passed segment: ≤ 10 minutes for ≥ 70% of participants.
 - System Usability Scale (SUS): Median score ≥ 70 / 100.

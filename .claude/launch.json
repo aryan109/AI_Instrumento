@@ -10,7 +10,7 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@instrumento/web"],
+      "runtimeArgs": ["run", "dev", "-w", "@keysutra/web"],
       "port": 3000
     }
   ]

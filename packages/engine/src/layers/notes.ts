@@ -19,6 +19,10 @@ export type { LabelMode };
 
 const HALO = 0.45;
 
+/** live judgement of a note (learning modes); 0 = not judged. Never set during export. */
+export const NOTE_STATE = { none: 0, correct: 1, early: 2, late: 3, missed: 4 } as const;
+export type NoteStateName = Exclude<keyof typeof NOTE_STATE, 'none'>;
+
 /**
  * Falling note blocks: one instanced quad per note (a single draw call). Geometry is computed in
  * the vertex shader from (start, end, uTime), so the layer is a pure function of time.
@@ -27,6 +31,9 @@ export class NotesLayer {
   readonly mesh: Mesh;
   readonly material: ShaderMaterial;
   private readonly atlas: Texture;
+  private readonly index = new Map<number, number>();
+  private readonly state: InstancedBufferAttribute;
+  private lastStates: ReadonlyMap<number, NoteStateName> | null = null;
 
   constructor(
     notes: TimelineNote[],
@@ -47,6 +54,7 @@ export class NotesLayer {
     const props = new Float32Array(n * 4); // velocity, label, seed, isBlackish
     const color = new Float32Array(n * 3);
     notes.forEach((note, i) => {
+      this.index.set(note.id, i);
       time.set([note.start, Math.max(note.end, note.start + 0.08)], i * 2);
       const v = note.velocity / 127;
       rect.set([keyX(note.pitch), noteWidth(note.pitch) * (0.9 + 0.1 * v)], i * 2);
@@ -59,6 +67,8 @@ export class NotesLayer {
     geo.setAttribute('aRect', new InstancedBufferAttribute(rect, 2));
     geo.setAttribute('aProps', new InstancedBufferAttribute(props, 4));
     geo.setAttribute('aColor', new InstancedBufferAttribute(color, 3));
+    this.state = new InstancedBufferAttribute(new Float32Array(n), 1);
+    geo.setAttribute('aState', this.state);
     geo.instanceCount = n;
 
     this.atlas = makeLabelAtlas();
@@ -75,13 +85,17 @@ export class NotesLayer {
         // world-space rect (x0, y0, x1, y1) where notes are dimmed so the title card stays legible
         uMaskRect: { value: new Vector4() },
         uMaskAmount: { value: 0 },
+        // 1 = draw only notes that already have a live judgement (test modes: no answers ahead)
+        uOnlyJudged: { value: 0 },
       },
       vertexShader: /* glsl */ `
         attribute vec2 aTime;
         attribute vec2 aRect;
         attribute vec4 aProps;
         attribute vec3 aColor;
-        uniform float uTime, uSpeed;
+        attribute float aState;
+        uniform float uTime, uSpeed, uOnlyJudged;
+        varying float vState;
         varying vec2 vLocal;
         varying vec2 vSize;
         varying vec3 vColor;
@@ -90,12 +104,25 @@ export class NotesLayer {
         varying float vWorldX;
         varying float vActive;
         varying float vSince;
+        varying float vHold;
         void main() {
           float y0 = (aTime.x - uTime) * uSpeed;
           float y1 = (aTime.y - uTime) * uSpeed;
+          // test modes: a judged note lingers at the key line and fades, so short notes stay readable
+          vHold = 1.0;
+          if (uOnlyJudged > 0.5 && aState > 0.5) {
+            float after = uTime - max(aTime.y, aTime.x + 0.12);
+            if (after > 0.0) {
+              if (after > 0.9) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+              vHold = 1.0 - after / 0.9;
+              y0 = min(y0, 0.0);
+              y1 = 0.4;
+            }
+          }
           vActive = step(y0, 0.0) * step(0.0, y1);
           vSince = uTime - aTime.x;
-          if (y1 <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          vState = aState;
+          if (y1 <= 0.0 || (uOnlyJudged > 0.5 && aState < 0.5)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
           float yb = max(y0, 0.0);
           vec2 size = vec2(aRect.y, max(y1 - yb, 0.001));
           vec2 local = position.xy * (size + 2.0 * ${HALO.toFixed(2)});
@@ -124,6 +151,8 @@ export class NotesLayer {
         varying float vWorldY;
         varying float vActive;
         varying float vSince;
+        varying float vState;
+        varying float vHold;
 
         void main() {
           float vel = vProps.x;
@@ -170,6 +199,17 @@ export class NotesLayer {
             }
           }
 
+          // live judgement: right = green, early = cyan, late = amber, missed = a dim red ghost
+          if (vState > 0.5) {
+            vec3 tint = vState < 1.5 ? vec3(0.29, 0.87, 0.5) : vState < 2.5 ? vec3(0.35, 0.85, 1.0) : vState < 3.5 ? vec3(0.98, 0.75, 0.14) : vec3(0.95, 0.27, 0.33);
+            float lum = max(max(col.r, col.g), col.b);
+            // body takes the judgement colour; the halo keeps a faint tint only
+            vec3 judged = tint * max(lum, 0.9) * (1.0 + 0.4 * innerEdge);
+            if (vState > 3.5) judged *= 0.3 + 0.35 * step(0.5, fract((vLocal.y - vLocal.x) * 4.0)); // missed: dim hatched ghost
+            col = mix(col, judged, 0.85 * inside) + tint * halo * 0.12 * (1.0 - inside);
+            col *= vHold;
+          }
+
           float fade = smoothstep(uFadeTop, uFadeTop - uFadeLen, vWorldY);
           if (uMaskAmount > 0.0) {
             vec2 q = vec2(vWorldX, vWorldY);
@@ -182,6 +222,25 @@ export class NotesLayer {
     this.mesh = new Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
+  }
+
+  /** live-only: colour notes by judgement; a new map instance means "changed" */
+  setStates(states: ReadonlyMap<number, NoteStateName> | null) {
+    if (states === this.lastStates) return;
+    this.lastStates = states;
+    const arr = this.state.array as Float32Array;
+    arr.fill(0);
+    if (states) for (const [id, s] of states) {
+      const i = this.index.get(id);
+      if (i !== undefined) arr[i] = NOTE_STATE[s];
+    }
+    this.state.needsUpdate = true;
+  }
+
+  /** for tests: the state value currently uploaded for a note */
+  stateOf(id: number): number {
+    const i = this.index.get(id);
+    return i === undefined ? -1 : (this.state.array as Float32Array)[i];
   }
 
   dispose() {

@@ -1,0 +1,248 @@
+# KeySutra — Owner Testing Guide
+
+This is the list of tests only **you** can do: tests that need your hands, ears, eyes, real hardware, other devices or other people. Everything a machine can check has already been automated and runs on this computer (summary in §0). Work through the sessions in order when you have time; each one says how long it takes and what you need.
+
+**How to record results.** Copy [`evidence/owner-tests/RESULTS_TEMPLATE.md`](../evidence/owner-tests/RESULTS_TEMPLATE.md) to `evidence/owner-tests/<YYYY-MM-DD>-results.md` and fill in each test ID as you go (PASS / FAIL / NOTES). Screenshots, videos and recordings go in `evidence/owner-tests/<YYYY-MM-DD>/`. When you're done, tell me the file name; I'll turn failures into fixes and update the gate reports.
+
+**Status words used below**
+
+| Word | Meaning |
+|---|---|
+| ✅ Ready | Built and auto-tested; needs your confirmation |
+| 🧰 Tool ready | A tool to run the measurement exists; you run it and record numbers |
+| ⏳ Not built yet | Do **not** test; listed so you know it is planned |
+
+---
+
+## 0. What has already been tested automatically
+
+Run any of these yourself at any time; all must pass before a gate.
+
+| Suite | Command | Result on 2026-10-18 |
+|---|---|---|
+| Python analyzer (incl. fixture and timeline drift checks) | `npm test` (first part) | 10 / 10 pass |
+| Type-check, 8 workspaces | `npm run typecheck` | clean |
+| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 161 / 161 pass (2026-10-21) |
+| TS ↔ Python parser parity on the 23-file MIDI fixture corpus, with time budgets | part of `test:unit` (`packages/music-core/src/parity.test.ts`) | all match within 1 ms |
+| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 25 / 25 pass, 3 runs in a row |
+| Golden frames + determinism on your RX 6700 XT | `npm run test:golden` | 4 / 4 pass (7 frames) |
+| S4 dense-passage render cost | `npm run export -- --file fixtures/midi/dense_bench_2000.mid --selection all --key-labels western --labels western --bench 10` | ≈ 450 fps at 1080p in all 4 views, 1 % low ≥ 345 fps; 4K 144 fps ([raw](../evidence/phase-0/s4-bench.jsonl)) |
+| S7 storage, 10 000 rows in real Chrome | part of the Playwright run (`tests/e2e/evidence.spec.ts`) | p95 write 0.2 ms, read-back after reload 187 ms ([raw](../evidence/phase-0/s7-storage.json)) |
+
+> Start `npm run dev` before the Playwright run. If Playwright has to start the web server itself, the first run compiles every page while 9 browsers wait, and a few timing-sensitive journeys can fail; a second run (warm server) passes.
+>
+> Note for PowerShell: set the browser channel with `$env:PW_CHANNEL="chrome"` before `npx playwright test` (the bundled Playwright browser on this machine is out of date).
+
+---
+
+## 1. One-time setup (10 min)
+
+1. **Pick the reference MIDI keyboard.** USB class-compliant, 61+ keys, velocity-sensitive. Write the exact make and model in [`docs/test-protocols/hardware.md`](test-protocols/hardware.md) §1. Every hardware result below is tied to it.
+2. **Start the app:** `npm run dev` in the repo folder. Wait for both `analyzer` (port 8000) and `web` (port 3000) to say they are ready.
+3. Open **http://localhost:3000/learn** in **Chrome or Edge** (Firefox and Safari have no Web MIDI).
+4. Pages you will use:
+
+| Page | URL | What it is |
+|---|---|---|
+| Learn | `/learn` | The lesson page: sections, bracketed plan, 4 modes, coach, calibration |
+| Library | `/library` | Your songs, progress rings, Continue, import, export |
+| Results | `/results?song=…` (link on Learn) | Mastery per section, timing histogram, history, export |
+| Inspector | `/debug/timeline?song=…` (link "Inspect" on Learn) | Piano roll, bar/beat grid, tempo lane, sections, note table |
+| Lab | `/lab` | Hardware test bench for S1 / S2 / S3 |
+| Studio | `/` | Visual player and video export |
+
+---
+
+## Session A — The learning loop, no keyboard needed (≈ 45 min)
+
+Use the on-screen piano or the computer keys (**A–K** = white keys, **W E T Y U** = black keys, **Space** = start/stop).
+
+### A1 Learn mode ✅
+1. On `/learn`, Section 1, mode **1 · Learn**, repeats **3×**, tempo as suggested.
+2. Press ▶. **Expect:** the section plays 3 times with guide strips and keys lighting by themselves; "Pass 1 of 3 … 3 of 3", then "Done". The sheet music cursor follows the notes.
+3. Record: does it feel like a clear demonstration? Is the suggested start tempo (50 % for Jan Gan Man) comfortable?
+
+### A2 Practise mode ✅
+1. Mode **2 · Practise**, 1×. Press ▶.
+2. **Expect:** the music stops at every note until you press the glowing key. A wrong key flashes red, is counted, and never skips the note. The callout says "Play F4" etc.
+3. Deliberately press wrong keys a few times. **Expect:** "Wrong keys" count goes up; "First try" goes down.
+
+### A3 Test mode — deliberately right, wrong, early, late, missed ✅ (L3 gate item)
+1. Mode **3 · Test**, metronome on, tempo 75 %. Press ▶; count-in 4-3-2-1.
+2. Play most notes on time, then deliberately: one **wrong** key, one note **early** (≈ ¼ beat), one **late**, and **skip** one.
+3. **Expect, live:** light rises from the keys you press (green right / red wrong); a marker says "On time" / "60 ms early" / "80 ms late"; once judged, each note appears on the stage in green (on time), cyan/amber (early/late) or as a dim red striped ghost (missed); the score line counts right / wrong / missed; the sheet colours each note and puts ✗ where you pressed a wrong key.
+4. **Expect, after:** the result card; the coach panel shows the stage (Learning / Passed n of 3) and, if not passed, *exactly* what is missing ("on time 84 % of 90 %", "1 key note missed").
+5. Record: is the feedback **correct** (matches what you did) and **specific** enough to know what to fix?
+
+### A4 Rhythm mode ✅ (L3 gate item: one rhythm-only session)
+1. Mode **4 · Rhythm**. Any key or the big **Tap** pad counts; pitch is ignored; chords count once.
+2. Tap along, rushing on purpose for a few notes, then dragging.
+3. **Expect:** "on beat / early-late / missed / extra" counts; the pad shows "Rushing by … ms" / "Dragging by … ms".
+
+### A5 Mastery and the coach ✅
+1. On one section, pass **Test** three times in a row (≥ 95 % right, ≥ 90 % on time, no missed key notes). Lower the tempo if needed.
+2. **Expect:** stage goes Learning → Passed (1 of 3) → Passed (2 of 3) → **Mastered** ★ in the section list; the coach then suggests "Speed up to …%" (if below 100 %) or "Move on to the next step".
+3. Fail two tests in a row at the same tempo. **Expect:** a suggestion to slow down by 10 %, with the reason.
+4. Press **Not now** on a suggestion. **Expect:** it disappears (the choice is logged).
+5. Record: are the thresholds (95 / 90 / 3 in a row) right for a beginner? Too strict? Too easy?
+
+### A6 Bracketed plan and section size ✅
+1. Switch the left panel to **Bracketed**. **Expect:** steps 1 · 2 · 1–2 · 3 · 2–3 · 1–3 · 4 · 3–4 · 1–4 …
+2. Untick "Join each new section to the one before". **Expect:** 1 · 2 · 1–2 · 3 · 1–3 …
+3. Pick a joined step (e.g. "Build up · Sections 1–3") and run Learn, Practise and Test on it. **Expect:** all three work on the whole range; the sheet wraps onto more lines; "Next step: …" appears after a run.
+4. Change **Section size** (Small / Medium / Large / Whole phrases). **Expect:** more or fewer, shorter or longer sections; earlier scores still show on the same notes.
+5. Record: which default size and plan feel best?
+
+### A7 Section editing ✅ (L1 gate item)
+1. Plan **Sections** → **Edit sections**. Use **Split**, **Join next**, **◀ / ▶** (move a section's start one note).
+2. **Expect:** sections change immediately; the title says "(edited)"; every note stays in exactly one section.
+3. Reload the page. **Expect:** your edits are still there. **Reset to automatic** restores the original.
+4. Open **Inspect**. **Expect:** edited sections are amber bands, automatic ones blue.
+
+### A8 Sheet music ✅
+1. Compare the standard notation for sections 1–3 with a real score of Jan Gan Man, if you have one.
+2. **Expect:** key signature 5 flats (D♭ major, written instead of 7-sharp C♯), 4/4, correct bar numbers, beams by beat, ties across bar lines, readable rhythm.
+3. Look → Sheet music → **Time strip** shows the older proportional view.
+4. Record: any wrong rhythm or pitch spelling (bar number + what you expected).
+
+### A9 Steady tempo ✅ (L2 gate item: "simplified tempo is clearly labelled")
+1. Tempo mode → **Steady tempo (simplified)**. **Expect:** an amber label "Simplified: steady … BPM" and "(steady)" in the title.
+2. Import `fixtures/midi/tempo_change_mid_song.mid` (Library → Import MIDI) and compare the two tempo modes on it: original speeds up at bar 5; steady does not.
+
+### A10 Resume, library, results, export ✅ (L3 gate item: resume after a browser restart)
+1. Practise somewhere in the middle (e.g. bracketed step 6, Practise, 65 %). **Close the browser completely**, reopen `/library`.
+2. **Expect:** "Continue where you left off" shows that step, mode and tempo; **Continue →** takes you back there.
+3. Open **Results**. **Expect:** mastery table, timing histogram with early/late bias, accuracy chart, attempts list, recommended next step.
+4. **Export data (JSON)** downloads a file with your attempts (used for the beginner study).
+
+### A11 Import your own songs ✅ (L1 gate item: 5 songs you know)
+1. Import 5 MIDI files you know well (Library → Import MIDI). Include at least one with a tempo change and one not in 4/4 if you have them.
+2. For each, open **Inspect** and check: **bar numbers** match the score/your ear; **sections** are sensible practice chunks; the **tempo lane** changes where the music does.
+3. Import the same file twice. **Expect:** only one copy.
+4. Stop the analyzer (close its terminal) and import a new file. **Expect:** it still imports — lessons are built on the device; only the example list needs the analyzer.
+4. Record per song: title, bars OK?, sections OK?, tempo OK?, notes.
+
+### A12 First-visit loading banner ✅
+1. In Chrome: DevTools → Application → Clear site data, then reload `/learn`.
+2. **Expect:** "Loading piano sounds…" until the samples arrive; pressing a key meanwhile says it is being scored.
+
+---
+
+## Session B — Your MIDI keyboard (≈ 60–90 min; keyboard + phone that films 240 fps)
+
+### B1 = Spike S1: Web MIDI on Windows ✅ / 🧰
+1. Plug in the reference keyboard **before** opening Chrome. Open `/lab` → **S1 · MIDI monitor**. Allow MIDI if asked.
+2. **Expect:** your keyboard's name; note-on/off events with velocities and timestamps; "Timestamps monotonic: yes".
+3. **Hot-plug:** unplug the cable → the log says "devices: none"; plug it back → the name returns, **without reloading**.
+4. Repeat 1–3 in **Edge**.
+5. On `/learn`: the input line shows "MIDI ready: <name>"; play a Practise run with the real keyboard.
+6. Record: browser + version, keyboard model, PASS/FAIL for detect / monotonic / hot-plug / notes scored. Screenshot the lab page.
+
+### B2 Latency calibration on the Learn page ✅ (L2.6)
+1. `/learn` → right panel **Input delay** → **Calibrate**. Listen to 4 clicks, then tap any key on the next 8 clicks **on the MIDI keyboard**.
+2. **Expect:** "Your MIDI keyboard taps land N ms after the click (spread ±M ms)". Press **Save**.
+3. Repeat with the computer keys (they are calibrated separately).
+4. Then do a Test run. Record: N and M for both, and whether Test-mode "early/late" now feels fair.
+
+### B3 = Spike S2: input-to-visual and input-to-sound latency 🧰 (L2 gate)
+Method from [`hardware.md`](test-protocols/hardware.md) §2:
+1. `/lab` → **S2 · Latency flash**. The panel flashes white on every key-down.
+2. Put the phone (240 fps slow-motion) so it sees **the key and the panel** at the same time.
+3. Film **30 presses** (10 soft, 10 medium, 10 hard). For each press count frames from *key reaching the bottom* to *panel turning white*: `latency ms = frames × 4.17`.
+4. Tick "also click on each press" and repeat with a microphone/oscilloscope app for **input-to-sound** (or film the waveform of a phone recording app).
+5. Repeat for the **on-screen piano** (tap the screen key; film finger + panel) — needs a touchscreen; otherwise skip.
+6. Record the 30 numbers per path in `evidence/phase-0/latency/<path>.csv` (one number per line). Targets *(hypotheses)*: input-to-visual < 50 ms, virtual-key input-to-sound < 60 ms. Report median and p95 (I can compute them from the CSV).
+
+### B4 = Spike S3: audio scheduling jitter 🧰
+1. Set Windows to record the computer's own output: a loopback cable (headphone out → line in), or Sound settings → Recording → enable **Stereo Mix**.
+2. Start recording in Audacity (or Windows Voice Recorder), 48 kHz.
+3. `/lab` → **S3 · Click generator** → **Start clicks** (1 000 clicks, about 4 min 10 s). Stop the recording at the end and export **WAV**.
+4. Run `node scripts/analyze-clicks.mjs your.wav --out evidence/phase-0/s3-jitter.json`.
+5. **Pass:** p95 < 3 ms. Record the printed p50 / p95 / max and the drift.
+
+### B5 = Spike S4 on screen ✅ / 🧰
+1. Import `fixtures/midi/dense_bench_2000.mid` (2 000 notes, 30 notes/s, 10-note chords).
+2. In Chrome DevTools → ⋮ → More tools → **Rendering** → tick **Frame Rendering Stats**.
+3. Play it in Learn mode in each view (Look → View: Classic, Runway, Top-down) with key and note names on.
+4. **Expect:** smooth at your monitor's refresh rate; record the FPS meter and any visible stutter.
+
+### B6 Learn a whole song with the MIDI keyboard ✅ (L3 gate item)
+1. Pick a song you **don't** know. Use the bracketed plan from step 1 to the full song, any tempo.
+2. Record: total time, steps that were hard, any wrong feedback, anything confusing, whether the coach suggestions were useful.
+
+### B7 Learn one song on the on-screen piano ✅ (L3 gate item)
+Same as B6 with the on-screen piano / computer keys. Record the same things.
+
+### B8 Unplug mid-session ✅ (L2.7)
+During a Practise run, unplug the keyboard and plug it back in. **Expect:** the input line shows "(no keyboard connected)", then the name again; you can keep playing without reloading.
+
+### B9 Metronome at 40 / 60 / 100 % 🧰 (L2 gate)
+Test mode with the metronome at 40 %, 60 % and 100 % tempo. **Expect:** the beat feels steady, the count-in is clear, the accented downbeat is audible.
+
+---
+
+## Session C — Other devices on your network (≈ 30 min; phone and/or tablet)
+
+1. Keep `npm run dev` running on the desktop. On the phone/tablet (same Wi-Fi) open **http://192.168.50.110:3000/learn** (your desktop's address today; check with `ipconfig` if it changes). If it does not load, allow **Node.js** on *Private* networks in Windows Firewall.
+2. **C1 Touch piano** ✅: play Practise on the on-screen piano with your fingers, including a two-note chord. **Expect:** no stuck notes, keys large enough, sound after the first tap (phones need one tap before audio).
+3. **C2 Phone width layout** ✅: the page stacks into one column; nothing is cut off.
+4. **C3 Storage per device** ✅: progress on the phone is separate from the desktop (no sync yet — planned in Track X).
+5. **C4 MIDI on another device** 🧰: Web MIDI only works on `https://` or `localhost`. Stop the dev server and run **`npm run dev:https`** once. The first run downloads **mkcert** and asks to install a local certificate on this PC. On the tablet open **https://192.168.50.110:3000/learn** and accept the certificate warning. Then connect a USB-MIDI keyboard to an **Android** tablet with Chrome. iPad/iPhone Safari has **no Web MIDI** — that needs the native app (spike S6).
+6. **C5 Away from home (optional):** if `100.86.129.91` is your Tailscale address, the same URLs work from your Tailscale devices.
+
+---
+
+## Session D — Visual and video checks (≈ 30 min)
+
+1. **D1 Studio export** ✅ (F0.2 manual): `/` → load Jan Gan Man → export 1080p60. Compare with an earlier export: same look, in sync, no glitches.
+2. **D2 Command-line 4K** ✅: `npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 4k --fps 60`. Check the bitrate with `ffprobe` (≈ 50 Mbps) and play it fully.
+3. **D3 Views and labels** ✅: export a short 9:16 cinematic clip with sargam labels (`--view cinematic --aspect 9:16 --labels sargam --seconds 20`). Record: anything ugly or hard to read.
+4. **D4 Learning visuals** ✅: during Test mode, are the judged-note colours (green / cyan / amber / red ghost) readable in Classic, Runway and Top-down? Which view would you make the default lesson view (plan L3.7)?
+
+---
+
+## Session E — Studies with other people (plan the dates; each needs recruiting)
+
+| ID | Study | Who | What | Protocol | App support |
+|---|---|---|---|---|---|
+| E1 | **Beginner study** (L3.10 → L3 gate) | 6–10 complete beginners; half on a MIDI keyboard, half on the virtual piano | Learn the first 4 sections of a simple song in 30 minutes | [`docs/test-protocols/beginner-learning.md`](test-protocols/beginner-learning.md) | ✅ Bracketed plan, rhythm mode, mastery, recommendations, per-device results with **Export data (JSON)** after each participant (then *Remove* the song or clear site data before the next person) |
+| E2 | A/B inside E1 | same | wait mode (Practise) vs. no wait (Test); Classic vs. Top-down view; small vs. medium sections | same | ✅ all switchable in the UI |
+| E3 | **Creator feedback** (P4 gate) | 3–5 creators / YouTubers | Watch and use the video export; would they use it, pay, or what instead? | write-up in `evidence/phase-P4/` | ✅ Studio + export ready; Performance Mode ⏳ |
+| E4 | Second beginner round (P5 gate, retention) | E1 people after a week | Return visit, measure retention and recommendation follow-through | — | ⏳ after P5 |
+| E5 | Teacher pilot (C6.1) | 2–3 teachers | Build a lesson for a real student | — | ⏳ custom lessons not built |
+
+Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass section 1 within 10 minutes; median SUS ≥ 70; no participant blocked by a bug. Measure per participant: time to first pass, sections mastered, retries, tempo reached, SUS, confidence before/after, which recommendations they accepted (in the JSON export: `events`), comments.
+
+---
+
+## Session F — Decisions only you can make
+
+| ID | Decision | Where to write it |
+|---|---|---|
+| F1 | Reference MIDI keyboard model | `docs/test-protocols/hardware.md` §1 |
+| F2 | Read every ADR (`docs/adr/001…009`) and accept or amend | in each ADR's "Status" line |
+| F3 | Desktop shell (Tauri or fallback) and mobile strategy, after S5/S6 | `docs/gates/phase-F0.md` "Decision" |
+| F4 | Mastery thresholds, timing windows, default section size and plan (after A5, A6, E1) | tell me; I update the defaults and the gate report |
+| F5 | Default lesson view (Classic vs. Top-down), after D4 and E2 | tell me |
+| F6 | Sign the F0 gate (Master Doc §19 requires your own test) | `docs/gates/phase-F0.md` "Owner sign-off" |
+
+---
+
+## Not built yet — please don't test these
+
+| Plan item | What | Why not yet |
+|---|---|---|
+| S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
+| S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
+| L3.6 | Hand selection (left/right), "follow-me" test variant, hint escalation | open items in the plan |
+| P4 | Performance Mode effect modules, live performance mode, stream overlay | Track P, after this round |
+| P5 / C6 / X3–X7 | Sutra AI coach beyond the rules, analysis service, custom lessons, lyrics, cloud, sync, teacher studio | later phases |
+
+---
+
+## Gate checklist (what your results unlock)
+
+- **F0 gate:** S1 (B1), S2 (B3), S3 (B4), S4 on screen (B5) recorded; F1, F2, F3 decided; F6 signed. CI on GitHub never runs while nothing is pushed — your call whether to push later.
+- **L1 gate:** A7 + A11 on 5 songs you know; known limitations noted (pickup bars, swing/rubato MIDI, files without a time signature).
+- **L2 gate:** B1, B2, B3 (latency report), B8 (hot-plug), B9 (metronome), A9 (steady tempo label).
+- **L3 gate:** A3 (feedback correctness), A4 (rhythm), A10 (resume after restart), B6 + B7 (whole songs), E1 (beginner study).

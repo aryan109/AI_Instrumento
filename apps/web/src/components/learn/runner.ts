@@ -9,13 +9,16 @@ import * as Tone from 'tone';
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
 import type { PerformancePlayer, PianoChain } from '@keysutra/audio';
 import { midiToFreq, velocityGain } from '@keysutra/audio';
-import type { LiveOverlay, LivePulse } from '@keysutra/engine';
+import type { LiveOverlay, LivePulse, NoteStateName } from '@keysutra/engine';
 import {
   LiveTestSession,
+  LiveRhythmSession,
   SectionLooper,
   WaitModeSession,
   groupOnsets,
+  criticalNoteIds,
   type LearnSection,
+  type LiveRhythmCounts,
   type LiveTestCounts,
   type LoopCount,
   type NoteOutcome,
@@ -45,9 +48,18 @@ export interface RunnerUi {
   timing?: number;
   outcomes?: Map<number, NoteOutcome>;
   wrongPresses?: { time: number; pitch: number }[];
+  /** rhythm */
+  rhythm?: LiveRhythmCounts;
+  meanOffsetMs?: number;
   /** last press feedback, for flashing */
   lastFeedback?: { pitch: number; ok: boolean; at: number };
+  /** test / rhythm: timing of the last matched press, for the hit marker */
+  lastHit?: { kind: 'correct' | 'early' | 'late'; offsetMs: number; at: number };
 }
+
+const timedMode = (m: LearnMode) => m === 'test' || m === 'rhythm';
+/** real seconds after a note's window closes before it is marked missed */
+const SWEEP_GRACE_SEC = 0.3;
 
 export interface RunnerDeps {
   timeline: Timeline;
@@ -80,6 +92,10 @@ export class ModeRunner {
   /** exposed read-only for dev tooling and tests */
   wait: WaitModeSession | null = null;
   private test: LiveTestSession | null = null;
+  private rhythm: LiveRhythmSession | null = null;
+  private offsetsMs: number[] = [];
+  private lastHit: RunnerUi['lastHit'];
+  private readonly critical: Set<number>;
   private lastNow = 0;
   private t0Host = 0;
   private t0Song = 0;
@@ -95,6 +111,7 @@ export class ModeRunner {
 
   constructor(private readonly d: RunnerDeps) {
     this.firstNote = d.section.firstNote;
+    this.critical = criticalNoteIds(d.timeline, d.notes);
   }
 
   get running() {
@@ -112,6 +129,8 @@ export class ModeRunner {
     this.startedAt = now;
     this.pass = 1;
     this.lastFeedback = undefined;
+    this.lastHit = undefined;
+    this.offsetsMs = [];
     const { mode, section, player, tempo } = this.d;
     if (mode === 'learn') {
       this.looper = new SectionLooper(section.start, section.end, this.d.loops);
@@ -124,8 +143,9 @@ export class ModeRunner {
       this.lastNow = now;
       this.state = 'running';
     } else {
-      this.test = new LiveTestSession(this.d.notes, tempo);
       const beat = 60 / (this.d.timeline.meta.bpm || 120);
+      if (mode === 'test') this.test = new LiveTestSession(this.d.notes, tempo);
+      else this.rhythm = new LiveRhythmSession(groupOnsets(this.d.notes), tempo, beat);
       // count-in: four beats before the first note (shortened if the song starts sooner)
       this.t0Song = Math.max(this.d.timeline.meta.trimStart + 0.8, this.firstNote - 4 * beat);
       this.t0Host = now + 120;
@@ -183,13 +203,22 @@ export class ModeRunner {
   // ------------------------------------------------------------------ input
 
   press(pitch: number, hostMs: number, velocity = 100) {
-    // score first: correctness must never depend on audio (samples may still be loading)
-    if (this.running) this.advance(Math.max(hostMs, performance.now() - 1));
+    // score first: correctness must never depend on audio (samples may still be loading).
+    // Bring the session up to the event's own timestamp, not to "now": if the page stalled (GC,
+    // a busy main thread), a press that was on time must still be scored as on time.
+    if (this.running) this.advance(hostMs);
     let ok = true;
     if (this.d.mode === 'practise' && this.wait && this.state === 'running') {
       ok = this.wait.press(pitch) !== 'wrong';
     } else if (this.d.mode === 'test' && this.test && this.state === 'running') {
-      ok = this.test.press(pitch, this.songTimeAt(hostMs)).kind !== 'wrong';
+      const r = this.test.press(pitch, this.songTimeAt(hostMs));
+      ok = r.kind !== 'wrong';
+      if (r.kind !== 'wrong' && r.offset !== undefined) this.hit(r.kind, (r.offset / this.d.tempo) * 1000, hostMs);
+    } else if (this.d.mode === 'rhythm' && this.rhythm && this.state === 'running') {
+      const r = this.rhythm.tap(this.songTimeAt(hostMs));
+      if (r.kind === 'collapsed') return; // part of the same tap (a mashed chord)
+      ok = r.kind !== 'extra';
+      if (r.kind !== 'extra' && r.offsetMs !== undefined) this.hit(r.kind, r.offsetMs, hostMs);
     }
     this.pressed.set(pitch, ok);
     this.pulses.push({ pitch, t0: hostMs / 1000, ok });
@@ -197,6 +226,11 @@ export class ModeRunner {
     this.lastFeedback = { pitch, ok, at: hostMs };
     this.emit(hostMs, true);
     this.sound(() => this.d.chain?.sampler.triggerAttack(midiToFreq(pitch), Tone.now(), velocityGain(velocity)));
+  }
+
+  private hit(kind: 'correct' | 'early' | 'late', offsetMs: number, at: number) {
+    this.offsetsMs.push(Math.round(offsetMs));
+    this.lastHit = { kind, offsetMs, at };
   }
 
   /** play a sound if the piano is ready; never let audio errors break input handling */
@@ -222,7 +256,23 @@ export class ModeRunner {
     const t = this.advance(now);
     this.emit(now, false, t);
     const hints = this.d.mode === 'practise' && this.wait ? this.wait.awaiting : [];
-    return { t, live: { now: now / 1000, pressed: this.pressed, hints, pulses: this.pulses } };
+    return { t, live: { now: now / 1000, pressed: this.pressed, hints, pulses: this.pulses, noteStates: this.noteStates() } };
+  }
+
+  private statesCache: { sig: string; map: Map<number, NoteStateName> } | null = null;
+  /** per-note judgement for the 3D notes; a new Map only when something changed */
+  private noteStates(): Map<number, NoteStateName> | undefined {
+    const entries: [number, NoteStateName][] = [];
+    if (this.test) for (const [id, o] of this.test.outcome) entries.push([id, o]);
+    else if (this.rhythm) this.rhythm.groups.forEach((g, i) => this.rhythm!.outcome[i] && g.noteIds.forEach((id) => entries.push([id, this.rhythm!.outcome[i]])));
+    else if (this.wait) this.wait.groups.forEach((g, i) => {
+      const r = this.wait!.groupResult[i];
+      if (r !== 'pending') g.noteIds.forEach((id) => entries.push([id, r === 'clean' ? 'correct' : 'late']));
+    });
+    if (!entries.length) return undefined;
+    const sig = entries.map(([id, s]) => `${id}${s[0]}`).join();
+    if (this.statesCache?.sig !== sig) this.statesCache = { sig, map: new Map(entries) };
+    return this.statesCache.map;
   }
 
   private advance(now: number): number {
@@ -258,15 +308,18 @@ export class ModeRunner {
       }
       return this.wait.time;
     }
-    // test
-    if (!this.test) return this.idleTime;
+    // test / rhythm
+    const session = this.test ?? this.rhythm;
+    if (!session) return this.idleTime;
     if (this.state === 'idle') return this.idleTime;
     if (this.state === 'finished') return Math.min(this.songTimeAt(now), section.end);
     const st = this.songTimeAt(now);
     if (this.state === 'countIn' && st >= this.firstNote - 0.25 * this.d.tempo) this.state = 'running';
     if (this.state === 'running') {
-      this.test.sweep(st);
-      if (this.test.isFinished(st) && st >= section.end) this.finish(now);
+      // a note counts as missed only a little after its window closes, so input events that were
+      // delayed by a stalled page (their timestamps are still right) can still match it
+      session.sweep(st - SWEEP_GRACE_SEC * this.d.tempo);
+      if (session.isFinished(st - SWEEP_GRACE_SEC * this.d.tempo) && st >= section.end) this.finish(now);
     }
     return Math.max(this.t0Song, st);
   }
@@ -280,7 +333,25 @@ export class ModeRunner {
     if (this.d.mode === 'test' && this.test) {
       this.test.sweep(Infinity);
       const c = this.test.counts;
-      this.d.onFinish({ ...base, total: c.total, correct: c.correct, early: c.early, late: c.late, missed: c.missed, wrong: c.wrong, accuracy: this.test.accuracy, timing: this.test.timing });
+      const missedIds = [...this.test.outcome].filter(([, o]) => o === 'missed').map(([id]) => id);
+      this.d.onFinish({
+        ...base,
+        total: c.total,
+        correct: c.correct,
+        early: c.early,
+        late: c.late,
+        missed: c.missed,
+        wrong: c.wrong,
+        accuracy: this.test.accuracy,
+        timing: this.test.timing,
+        missedIds,
+        criticalMissed: missedIds.filter((id) => this.critical.has(id)).length,
+        offsetsMs: this.offsetsMs,
+      });
+    } else if (this.d.mode === 'rhythm' && this.rhythm) {
+      this.rhythm.sweep(Infinity);
+      const c = this.rhythm.counts;
+      this.d.onFinish({ ...base, total: c.total, correct: c.correct, early: c.early, late: c.late, missed: c.missed, extra: c.extra, accuracy: this.rhythm.accuracy, timing: this.rhythm.timing, offsetsMs: this.offsetsMs });
     } else if (this.d.mode === 'practise' && this.wait) {
       const s = this.wait.stats;
       this.d.onFinish({ ...base, groupsTotal: s.groupsTotal, cleanGroups: s.cleanGroups, wrongPresses: s.wrongPresses, loops: this.pass });
@@ -296,16 +367,17 @@ export class ModeRunner {
     if (!force && now - this.lastUi < 90) return;
     this.lastUi = now;
     const { mode } = this.d;
-    const t = time ?? (mode === 'practise' ? this.wait?.time : mode === 'test' ? this.songTimeAt(now) : this.d.player.time) ?? this.idleTime;
+    const t = time ?? (mode === 'practise' ? this.wait?.time : timedMode(mode) ? this.songTimeAt(now) : this.d.player.time) ?? this.idleTime;
     const ui: RunnerUi = {
       state: this.state,
       mode,
       pass: this.pass,
-      passes: mode === 'test' ? 1 : this.d.loops === 'infinite' ? null : this.d.loops,
+      passes: timedMode(mode) ? 1 : this.d.loops === 'infinite' ? null : this.d.loops,
       callout: '',
       time: t,
       awaiting: [],
       lastFeedback: this.lastFeedback,
+      lastHit: this.lastHit,
     };
     if (mode === 'practise' && this.wait) {
       ui.awaiting = this.wait.awaiting;
@@ -319,6 +391,19 @@ export class ModeRunner {
       ui.timing = this.test.timing;
       ui.outcomes = new Map(this.test.outcome);
       ui.wrongPresses = [...this.test.wrongPresses];
+    }
+    if (mode === 'rhythm' && this.rhythm) {
+      const r = this.rhythm;
+      ui.rhythm = r.counts;
+      ui.accuracy = r.accuracy;
+      ui.timing = r.timing;
+      ui.meanOffsetMs = r.meanOffsetMs;
+      const outcomes = new Map<number, NoteOutcome>();
+      r.groups.forEach((g, i) => r.outcome[i] && g.noteIds.forEach((id) => outcomes.set(id, r.outcome[i])));
+      ui.outcomes = outcomes;
+      ui.wrongPresses = [];
+    }
+    if (timedMode(mode) && (this.test || this.rhythm)) {
       if (this.state === 'countIn') {
         const beat = 60 / (this.d.timeline.meta.bpm || 120);
         const left = Math.ceil((this.firstNote - this.songTimeAt(now)) / beat);

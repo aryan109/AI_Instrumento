@@ -36,6 +36,8 @@ export interface SectionOptions {
   size: SectionSize;
   /** lead-in before the first note, in beats */
   leadInBeats: number;
+  /** manual boundary edits on top of the automatic sections */
+  edits?: SectionEdits;
 }
 
 export const DEFAULT_SECTION_OPTIONS: SectionOptions = { size: 'medium', leadInBeats: 2 };
@@ -80,8 +82,9 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
   if (!timeline.notes.length) return [];
   const beatSec = 60 / (timeline.meta.bpm || 120);
   const items = timeline.notes.map((n) => ({ id: n.id, start: n.start, end: n.end, phrase: n.phraseId, note: n }));
-  const groups = planSections(items, sizeOptions(opts.size, beatSec));
-  return groups.map((g, i) => makeSection(timeline, g.map((x) => x.note), i, i, opts.leadInBeats));
+  const auto = planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
+  const groups = opts.edits ? applySectionEdits(timeline, auto, opts.edits) : auto;
+  return groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
 }
 
 /** one practice unit spanning sections from..to (inclusive), e.g. "Sections 1–3" */
@@ -94,4 +97,103 @@ export function joinSections(timeline: Timeline, sections: LearnSection[], from:
 export function sectionNotes(timeline: Timeline, section: LearnSection): TimelineNote[] {
   const ids = new Set(section.noteIds);
   return timeline.notes.filter((n) => ids.has(n.id)).sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+}
+
+// ------------------------------------------------------------------------------------ manual edits
+
+/**
+ * Learner/teacher edits on top of the automatic sections (plan L1.5). Stored as overrides, never as
+ * a rewrite: `add` / `remove` are note ids where a section starts. Boundaries always fall on an
+ * onset (a chord is never split), so every note stays in exactly one section and none is empty.
+ */
+export interface SectionEdits {
+  add: number[];
+  remove: number[];
+}
+
+export const NO_EDITS: SectionEdits = { add: [], remove: [] };
+
+/** notes in time order, grouped by onset (chords together) */
+function onsets(timeline: Timeline): TimelineNote[][] {
+  const sorted = [...timeline.notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  const out: TimelineNote[][] = [];
+  for (const n of sorted) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(n.start - last[0].start) < 1e-6) last.push(n);
+    else out.push([n]);
+  }
+  return out;
+}
+
+export function applySectionEdits(timeline: Timeline, groups: TimelineNote[][], edits: SectionEdits): TimelineNote[][] {
+  if (!edits.add.length && !edits.remove.length) return groups;
+  const ons = onsets(timeline);
+  const onsetOf = new Map<number, number>();
+  ons.forEach((g, i) => g.forEach((n) => onsetOf.set(n.id, i)));
+  const starts = new Set<number>();
+  for (const g of groups.slice(1)) {
+    const first = Math.min(...g.map((n) => onsetOf.get(n.id) ?? Infinity));
+    if (Number.isFinite(first)) starts.add(first);
+  }
+  for (const id of edits.remove) {
+    const i = onsetOf.get(id);
+    if (i !== undefined) starts.delete(i);
+  }
+  for (const id of edits.add) {
+    const i = onsetOf.get(id);
+    if (i !== undefined && i > 0) starts.add(i);
+  }
+  const out: TimelineNote[][] = [];
+  ons.forEach((g, i) => {
+    if (i === 0 || starts.has(i)) out.push([...g]);
+    else out[out.length - 1].push(...g);
+  });
+  return out;
+}
+
+const firstId = (s: LearnSection) => s.noteIds[0];
+const dedupe = (xs: number[]) => [...new Set(xs)];
+
+/** split a section in two at its widest gap between onsets (or in the middle) */
+export function splitSectionEdit(timeline: Timeline, sections: LearnSection[], index: number, edits: SectionEdits): SectionEdits {
+  const s = sections[index];
+  const ids = new Set(s.noteIds);
+  const ons = onsets(timeline).filter((g) => ids.has(g[0].id));
+  if (ons.length < 2) return edits;
+  let best = Math.floor(ons.length / 2);
+  let bestGap = -1;
+  for (let i = 1; i < ons.length; i++) {
+    const gap = ons[i][0].start - Math.max(...ons[i - 1].map((n) => n.end));
+    const balance = Math.min(i, ons.length - i) / ons.length; // avoid 1-note slivers
+    const score = gap + balance * 0.5;
+    if (score > bestGap) {
+      bestGap = score;
+      best = i;
+    }
+  }
+  const at = ons[best][0].id;
+  return { add: dedupe([...edits.add, at]), remove: edits.remove.filter((x) => x !== at) };
+}
+
+/** join a section with the one after it */
+export function mergeSectionEdit(sections: LearnSection[], index: number, edits: SectionEdits): SectionEdits {
+  const next = sections[index + 1];
+  if (!next) return edits;
+  const at = firstId(next);
+  return { add: edits.add.filter((x) => x !== at), remove: dedupe([...edits.remove, at]) };
+}
+
+/** move the start of section `index` (≥ 1) by one onset: -1 = earlier, +1 = later */
+export function moveBoundaryEdit(timeline: Timeline, sections: LearnSection[], index: number, delta: -1 | 1, edits: SectionEdits): SectionEdits {
+  if (index < 1 || !sections[index]) return edits;
+  const ons = onsets(timeline);
+  const pos = ons.findIndex((g) => g.some((n) => n.id === firstId(sections[index])));
+  const target = pos + delta;
+  const prevStart = ons.findIndex((g) => g.some((n) => n.id === firstId(sections[index - 1])));
+  const nextStart = sections[index + 1] ? ons.findIndex((g) => g.some((n) => n.id === firstId(sections[index + 1]))) : ons.length;
+  // keep both neighbours non-empty
+  if (target <= prevStart || target >= nextStart) return edits;
+  const from = ons[pos][0].id;
+  const to = ons[target][0].id;
+  return { add: dedupe([...edits.add.filter((x) => x !== from), to]), remove: dedupe([...edits.remove.filter((x) => x !== to), from]) };
 }

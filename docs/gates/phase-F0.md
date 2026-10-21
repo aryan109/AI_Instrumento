@@ -33,7 +33,7 @@
 | F0.2 | `@keysutra/*` rename, package split, audio package | **PASS** | All workspaces build. Studio, practice lab and exporter verified working. ESLint/Prettier not added. |
 | F0.3 | ADRs 001–009 | **PASS (drafts)** | All 9 exist. Owner review and acceptance pending. |
 | F0.4 | Capability matrix and workload register | **PASS (corrected)** | Matrix rewritten 2026-10-18 to remove unsupported ✅ claims. |
-| F0.5 | Spikes S1–S9 | **BLOCKED** | S9 PASS (with KI-001). S1, S7, S8 PARTIAL. S2–S4 NOT RUN. S5 NOT STARTED. S6 NOT STARTED/BLOCKED (hardware). See `evidence/phase-0/spikes.md`. |
+| F0.5 | Spikes S1–S9 | **BLOCKED** (owner hardware) | Updated 2026-10-18: S4 PASS (render cost; on-screen check pending), S7 PASS (web), S8 PASS (web), S9 PASS (KI-001). S1 PARTIAL (mock + code; real keyboard pending). S2, S3: tools ready (`/lab`, `scripts/analyze-clicks.mjs`), owner runs them. S5/S6 not started (Mac/iPad/Android). See `evidence/phase-0/spikes.md` and `docs/OWNER_TEST_GUIDE.md` Session B. |
 | F0.6 | Evidence folder, protocols, risk register, validation plan | **PARTIAL** | Folders and protocols exist. No reference keyboard chosen. No market-validation plan or beta form yet. |
 
 ## 4. Hardware
@@ -47,9 +47,9 @@ See `docs/known-issues.md`. The ones that matter for F0 are KI-001, KI-007, KI-0
 ## 6. Decision and remediation
 **BLOCKED.** To reach PASS:
 1. Choose the reference MIDI keyboard. Run **S1** on real hardware, then **S2** (30 filmed presses per path) and commit the raw data.
-2. Write the **S3** jitter script and the **S4** dense-MIDI generator and FPS logger. Commit the scripts and results.
+2. ~~Write the S3 jitter script and the S4 dense-MIDI generator and FPS logger.~~ Done 2026-10-18 (S4 measured; S3 needs the owner's loopback recording).
 3. Run **S5** (Tauri on Windows; macOS when a Mac is available) and **S6** (when an iPad or Android device is available). Without the devices, mark them BLOCKED with a date to revisit.
-4. Implement the IndexedDB adapter (S7) and the on-device import path (S8).
+4. ~~Implement the IndexedDB adapter (S7) and the on-device import path (S8).~~ Done 2026-10-18.
 5. Push to a private remote (owner's decision) so CI runs once, and add the Playwright step.
 6. Owner reviews the ADRs and signs this report.
 

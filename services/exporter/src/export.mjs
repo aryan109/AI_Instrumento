@@ -36,6 +36,8 @@ const { values: opt } = parseArgs({
     still: { type: 'string' },
     'still-dir': { type: 'string' },
     'overlay-demo': { type: 'string' },
+    bench: { type: 'string' },
+    'bench-out': { type: 'string' },
     browser: { type: 'string' },
     bitrate: { type: 'string' },
     'no-audio': { type: 'boolean', default: false },
@@ -58,6 +60,8 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --still-dir <dir>      where stills are written (default out/stills)
   --overlay-demo practise|test   QA: draw the learning overlay with canned key presses on stills
+  --bench N              frame-time benchmark: render N seconds of the densest passage, report fps (S4)
+  --bench-out <file>     append the benchmark result (JSON line) to this file
   --out <file.mp4>       output path (default out/<name>.mp4)`);
   process.exit(opt.help ? 0 : 1);
 }
@@ -201,7 +205,27 @@ try {
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
   await page.setViewport({ width: 800, height: 450 });
 
-  if (opt.still) {
+  if (opt.bench) {
+    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title };
+    const { frameMs, gpu, notes } = await page.evaluate((c, s) => window.__bench(c, s), cfg, Number(opt.bench));
+    const sorted = [...frameMs].sort((a, b) => a - b);
+    const avg = frameMs.reduce((a, b) => a + b, 0) / frameMs.length;
+    const p = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+    const worst1 = sorted.slice(Math.floor(sorted.length * 0.99));
+    const low1 = 1000 / (worst1.reduce((a, b) => a + b, 0) / worst1.length);
+    const result = {
+      at: new Date().toISOString(), file: path.basename(opt.file ?? opt.timeline), notes, view: opt.view, theme: opt.theme, res: opt.res, aspect: opt.aspect,
+      keyLabels: opt['key-labels'], frames: frameMs.length, avgMs: +avg.toFixed(2), p50Ms: +p(0.5).toFixed(2), p99Ms: +p(0.99).toFixed(2), maxMs: +sorted[sorted.length - 1].toFixed(2),
+      avgFps: +(1000 / avg).toFixed(1), low1Fps: +low1.toFixed(1), gpu,
+    };
+    progress({ stage: 'bench', message: `${opt.view} ${opt.res}: avg ${result.avgFps} fps, 1% low ${result.low1Fps} fps, p99 ${result.p99Ms} ms on ${gpu}` });
+    if (opt['bench-out']) {
+      const { appendFileSync } = await import('node:fs');
+      appendFileSync(path.resolve(opt['bench-out']), JSON.stringify(result) + '\n');
+    }
+    ok = true;
+    process.exitCode = 0;
+  } else if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
     const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'] };

@@ -1,0 +1,180 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import * as Tone from 'tone';
+import { WebMidiAdapter, type InputEvent, type MidiDevice } from '@keysutra/learning-engine';
+
+type Tab = 's1' | 's2' | 's3';
+
+/**
+ * Hardware test bench for the F0 spikes the owner runs by hand (docs/OWNER_TEST_GUIDE.md):
+ *   S1  MIDI monitor: devices, hot-plug log, note events with their timestamps
+ *   S2  latency flash: the screen flashes on every key-down, to film at 240 fps
+ *   S3  click generator: 1,000 clicks scheduled on the audio clock, for a loopback recording
+ */
+export default function Lab() {
+  const [tab, setTab] = useState<Tab>('s1');
+  const [devices, setDevices] = useState<MidiDevice[]>([]);
+  const [midiOk, setMidiOk] = useState<boolean | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [events, setEvents] = useState<InputEvent[]>([]);
+  const [flash, setFlash] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [clicks, setClicks] = useState<{ state: 'idle' | 'running' | 'done'; done: number }>({ state: 'idle', done: 0 });
+  const synth = useRef<Tone.Synth | null>(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
+
+  useEffect(() => {
+    const a = new WebMidiAdapter();
+    const stamp = () => new Date().toLocaleTimeString();
+    const off = a.onDevicesChanged((d) => {
+      setDevices(d);
+      setLog((l) => [`${stamp()}  devices: ${d.map((x) => x.name).join(', ') || 'none'}`, ...l].slice(0, 50));
+    });
+    a.addListener((e) => {
+      setEvents((ev) => [e, ...ev].slice(0, 200));
+      if (e.kind === 'on') {
+        if (tabRef.current === 's2') setFlash((f) => f + 1);
+        if (soundRef.current) {
+          synth.current ??= new Tone.Synth({ envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.02 } }).toDestination();
+          synth.current.triggerAttackRelease('C6', 0.05, Tone.now());
+        }
+      }
+    });
+    void a.init().then(setMidiOk);
+    const key = (ev: KeyboardEvent) => {
+      if (tabRef.current === 's2' && !ev.repeat) setFlash((f) => f + 1);
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      off();
+      window.removeEventListener('keydown', key);
+    };
+  }, []);
+
+  // monotonic timestamps check for S1 (newest first in the list)
+  const ons = events.slice().reverse();
+  const monotonic = ons.every((e, i) => i === 0 || e.hostTime >= ons[i - 1].hostTime);
+  const gaps = ons.slice(1).map((e, i) => e.hostTime - ons[i].hostTime);
+
+  const runClicks = async () => {
+    await Tone.start();
+    const s = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0, release: 0.005 } }).toDestination();
+    s.volume.value = -6;
+    const N = 1000;
+    const interval = 0.25;
+    const t0 = Tone.now() + 1;
+    for (let i = 0; i < N; i++) s.triggerAttackRelease('A5', 0.01, t0 + i * interval);
+    setClicks({ state: 'running', done: 0 });
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const done = Math.min(N, Math.floor((performance.now() - started - 1000) / (interval * 1000)) + 1);
+      setClicks({ state: done >= N ? 'done' : 'running', done: Math.max(0, done) });
+      if (done >= N) {
+        clearInterval(timer);
+        setTimeout(() => s.dispose(), 1000);
+      }
+    }, 250);
+  };
+
+  return (
+    <div className="lab">
+      <header className="learn-top">
+        <nav className="learn-nav">
+          <Link href="/learn" className="ghost">
+            ← Learn
+          </Link>
+        </nav>
+        <div className="learn-title">
+          <strong>Hardware test bench</strong>
+          <span>F0 spikes S1–S3 · see docs/OWNER_TEST_GUIDE.md</span>
+        </div>
+      </header>
+      <div className="mode-tabs lab-tabs" role="tablist">
+        {(['s1', 's2', 's3'] as Tab[]).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            {t === 's1' ? 'S1 · MIDI monitor' : t === 's2' ? 'S2 · Latency flash' : 'S3 · Click generator'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 's1' && (
+        <main className="lab-main">
+          <section className="card">
+            <h3>Web MIDI</h3>
+            <p data-testid="lab-midi">
+              {midiOk === null ? 'Asking for MIDI access…' : midiOk ? `MIDI access granted · ${devices.length} input${devices.length === 1 ? '' : 's'}: ${devices.map((d) => d.name).join(', ') || 'none'}` : window.isSecureContext ? 'No MIDI access (browser without Web MIDI, or permission denied)' : 'Web MIDI needs https or localhost'}
+            </p>
+            <p>
+              Timestamps monotonic: <b data-testid="lab-monotonic">{events.length < 2 ? '–' : monotonic ? 'yes' : 'NO'}</b> · events: {events.length}
+              {gaps.length ? ` · smallest gap ${Math.min(...gaps).toFixed(2)} ms` : ''}
+            </p>
+          </section>
+          <section className="card">
+            <h3>Hot-plug log</h3>
+            <ul className="lab-log">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          </section>
+          <section className="card">
+            <h3>Note events (newest first)</h3>
+            <table className="attempts">
+              <thead>
+                <tr>
+                  <th>kind</th>
+                  <th>pitch</th>
+                  <th>velocity</th>
+                  <th>timeStamp (ms)</th>
+                  <th>device</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.slice(0, 40).map((e, i) => (
+                  <tr key={i}>
+                    <td>{e.kind}</td>
+                    <td>{e.pitch}</td>
+                    <td>{e.velocity}</td>
+                    <td>{e.hostTime.toFixed(2)}</td>
+                    <td>{devices.find((d) => d.id === e.deviceId)?.name ?? e.deviceId}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </main>
+      )}
+
+      {tab === 's2' && (
+        <main className="lab-main">
+          <p className="hint">
+            Film the keyboard and this panel together at 240 fps. Each key-down (MIDI keyboard, or a computer key for the keyboard path) flashes the panel for exactly one frame
+            change. Count frames from the key reaching the bottom to the panel turning white. <label className="check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> also click on each press (input-to-sound path)</label>
+          </p>
+          <div key={flash} className={`flash-panel ${flash ? 'hit' : ''}`} data-testid="flash-panel">
+            <span>{flash} presses</span>
+          </div>
+        </main>
+      )}
+
+      {tab === 's3' && (
+        <main className="lab-main">
+          <section className="card">
+            <h3>1,000 clicks, every 250 ms (≈ 4 min 10 s)</h3>
+            <p>
+              Scheduled on the Web Audio clock exactly like the metronome and count-in. Record the computer&apos;s own output with a loopback cable or &quot;Stereo Mix&quot;, save it as WAV, then run{' '}
+              <code>node scripts/analyze-clicks.mjs recording.wav --out evidence/phase-0/s3-jitter.json</code>.
+            </p>
+            <div className="row-btns">
+              <button className="primary" onClick={() => void runClicks()} disabled={clicks.state === 'running'}>
+                {clicks.state === 'running' ? 'Playing…' : 'Start clicks'}
+              </button>
+            </div>
+            <p data-testid="lab-clicks">{clicks.state === 'idle' ? 'Start recording first, then press Start.' : `${clicks.done} / 1000 clicks${clicks.state === 'done' ? ' · done, stop the recording' : ''}`}</p>
+          </section>
+        </main>
+      )}
+    </div>
+  );
+}

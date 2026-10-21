@@ -222,3 +222,18 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
 - **Standard rhythm notation** (KI-013): new quantiser `music-core/notate`, engraved with VexFlow 5.0.0 (new dependency of apps/web, MIT, font embedded).
 - **"Loading piano sounds…" banner** (KI-012), one shared piano chain; a key press before the samples arrive also unlocks audio.
 - **Tests:** Vitest learning-engine 28, music-core 19; Playwright 9/9. Nothing pushed.
+
+### [2026-10-18] - L1–L3 completion pass, owner testing guide (owner request)
+- **New:** rhythm-only mode (4 · Rhythm), mastery stages + critical notes, tempo suggestions (+5 % / −10 %), rule-based coach with reasons, library (`/library`), results (`/results`), timeline inspector (`/debug/timeline`), hardware lab (`/lab`), input-delay calibration, MIDI device names + hot-plug, steady (simplified) tempo, section editing (split/join/move) stored as overrides, resume where you left off, imports kept on the device (SHA-256 dedupe), JSON export, judged-note colours on the 3D stage, hit-timing marker.
+- **Storage:** IndexedDB schema v3 (results, songs, positions, events, overrides) with migration test.
+- **Parser:** 23-file MIDI fixture corpus + TS↔Python parity; fixed dangling notes becoming C4, tick-based minimum length, last-wins track name, silent truncated files (KI-015).
+- **Scoring robustness:** stalled pages no longer turn on-time notes into misses (KI-016).
+- **Evidence:** S4 ≈ 450 fps at 1080p on the dense file (1 % low ≥ 345), 4K 144 fps; S7 10k rows p95 0.2 ms/write. S3 tool (`/lab` + `scripts/analyze-clicks.mjs`) ready for the owner.
+- **Owner guide:** `docs/OWNER_TEST_GUIDE.md` + `evidence/owner-tests/RESULTS_TEMPLATE.md`.
+- **Tests:** unit 121, pytest 9, Playwright 24, golden 4. Nothing pushed.
+
+### [2026-10-21] - L1.4 on-device lesson builder (KI-004 resolved)
+- Ported the analyzer's lead-part scorer and Performance Timeline builder to TypeScript (`music-core/performance-timeline.ts`): part grouping, skyline/monophony/register/density scoring with name priors and confidence, phrases, beats across meter changes, dynamics, camera path, cues, trim, CRC-32 seed. `classifyTracks` (v2) uses the same scorer; the keyword classifier is gone.
+- Fixture generator now records the analyzer's full timelines (lead + all); parity test: 40/40 cases identical (incl. the drums-only "all" case failing on both sides); pytest checks the recordings stay current. One subtlety found: Python's `round` resolves exact ties to even (avg pitch 66.25 → 66.2).
+- Imports build the lesson in the browser; the analyzer is only a fallback (`SavedSong.builder`). E2E proves an import works with the analyzer upload blocked.
+- Tests: unit 161, pytest 10, Playwright 25 (3 consecutive runs), golden 4. Nothing pushed.

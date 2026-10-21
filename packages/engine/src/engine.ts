@@ -19,7 +19,7 @@ import { keyX, noteWidth, pitchToX } from './layout';
 import { THEMES, samplePalette, type Theme, type ThemeId } from './themes';
 import { TimelineIndex } from './timeline-index';
 import { WallLayer, MAX_ACTIVE, MAX_BEATS } from './layers/wall';
-import { NotesLayer, type LabelMode } from './layers/notes';
+import { NotesLayer, type LabelMode , type NoteStateName } from './layers/notes';
 import { HorizonLayer, MAX_SHOCKS } from './layers/horizon';
 import { ParticleLayer } from './layers/particles';
 import { KeyboardLayer, type KeyState } from './layers/keyboard';
@@ -39,6 +39,8 @@ export interface GuideOptions {
   autoKeys: boolean;
   /** intro title card (studio/export); learning pages hide it */
   title: boolean;
+  /** with notes hidden, still show notes once judged (test feedback); never reveals upcoming notes */
+  revealJudged?: boolean;
 }
 
 /** Live learner input drawn on top of the timeline (live-only, never part of deterministic export). */
@@ -51,6 +53,8 @@ export interface LiveOverlay {
   hints: number[];
   /** light beams leaving pressed keys */
   pulses: LivePulse[];
+  /** live judgement per note id (pass a new Map when it changes) */
+  noteStates?: ReadonlyMap<number, NoteStateName>;
 }
 
 export type { LivePulse };
@@ -454,7 +458,9 @@ export class Engine {
     nu.uFadeTop.value = rig.fade;
     nu.uFadeLen.value = rig.fadeLen;
     this.particles.material.uniforms.uTime.value = t;
-    this.notes.mesh.visible = this.guides.notesVisible;
+    this.notes.mesh.visible = this.guides.notesVisible || !!this.guides.revealJudged;
+    nu.uOnlyJudged.value = this.guides.notesVisible ? 0 : 1;
+    this.notes.setStates(this.live?.noteStates ?? null);
     // timeline sparks would give the answer away when guidance is off
     this.particles.mesh.visible = this.guides.notesVisible && this.guides.autoKeys;
 

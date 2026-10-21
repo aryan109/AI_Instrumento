@@ -12,3 +12,6 @@ export * from './mastery';
 export * from './coach';
 export * from './sections';
 export * from './modes';
+export * from './progress';
+export * from './calibration';
+export * from './tempo';

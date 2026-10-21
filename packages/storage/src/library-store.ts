@@ -1,0 +1,230 @@
+/**
+ * Imported songs, "continue where you left off" and learner choices, on this device (plan L1.6,
+ * L3.5, L3.8). Imports keep the original file bytes untouched and are deduplicated by content hash.
+ */
+import { openDb, req, hasIndexedDb } from './db';
+
+export interface SavedSong<T = unknown> {
+  /** "upload:<hash>" */
+  id: string;
+  title: string;
+  sourceName: string;
+  /** content hash of the original file (SHA-256 hex when available, else FNV-1a) */
+  hash: string;
+  size: number;
+  addedAt: number;
+  /** the analysed performance timeline */
+  timeline: T;
+  /** the original file, untouched */
+  bytes?: ArrayBuffer;
+  /** who built the timeline: the on-device builder, or the analyzer service (fallback) */
+  builder?: 'device' | 'analyzer';
+}
+
+export interface Position {
+  songId: string;
+  songTitle: string;
+  plan: 'single' | 'bracket';
+  size: string;
+  sectionIndex: number;
+  stepIndex: number;
+  mode: string;
+  tempo: number;
+  /** summary for the library: units mastered / total in the saved plan */
+  mastered: number;
+  total: number;
+  at: number;
+}
+
+export interface LearnerEvent {
+  id: string;
+  songId: string;
+  at: number;
+  kind: 'tempoSuggestion' | 'recommendation';
+  accepted: boolean;
+  detail: Record<string, unknown>;
+}
+
+/** manual section boundaries (note ids that start a section), on top of the automatic ones */
+export interface SectionOverride {
+  key: string;
+  songId: string;
+  size: string;
+  add: number[];
+  remove: number[];
+  updatedAt: number;
+}
+
+const overrideKey = (songId: string, size: string) => `${songId}|${size}`;
+
+export interface LibraryStore {
+  saveSong<T>(song: SavedSong<T>): Promise<SavedSong<T>>;
+  getSong<T>(id: string): Promise<SavedSong<T> | undefined>;
+  findByHash<T>(hash: string): Promise<SavedSong<T> | undefined>;
+  listSongs<T>(): Promise<SavedSong<T>[]>;
+  /** removes the song, its position, its events and (via the results store) nothing else */
+  deleteSong(id: string): Promise<void>;
+  setPosition(p: Position): Promise<void>;
+  getPosition(songId: string): Promise<Position | undefined>;
+  listPositions(): Promise<Position[]>;
+  logEvent(e: Omit<LearnerEvent, 'id'>): Promise<LearnerEvent>;
+  listEvents(songId: string): Promise<LearnerEvent[]>;
+  getOverride(songId: string, size: string): Promise<SectionOverride | undefined>;
+  /** empty add/remove deletes the override (back to automatic) */
+  setOverride(songId: string, size: string, edits: { add: number[]; remove: number[] }): Promise<void>;
+}
+
+const newId = () => `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+export class MemoryLibraryStore implements LibraryStore {
+  private songs = new Map<string, SavedSong>();
+  private positions = new Map<string, Position>();
+  private events: LearnerEvent[] = [];
+  private overrides = new Map<string, SectionOverride>();
+  async saveSong<T>(song: SavedSong<T>) {
+    this.songs.set(song.id, song as SavedSong);
+    return song;
+  }
+  async getSong<T>(id: string) {
+    return this.songs.get(id) as SavedSong<T> | undefined;
+  }
+  async findByHash<T>(hash: string) {
+    return [...this.songs.values()].find((s) => s.hash === hash) as SavedSong<T> | undefined;
+  }
+  async listSongs<T>() {
+    return [...this.songs.values()].sort((a, b) => b.addedAt - a.addedAt) as SavedSong<T>[];
+  }
+  async deleteSong(id: string) {
+    this.songs.delete(id);
+    this.positions.delete(id);
+    this.events = this.events.filter((e) => e.songId !== id);
+    for (const [k, o] of this.overrides) if (o.songId === id) this.overrides.delete(k);
+  }
+  async getOverride(songId: string, size: string) {
+    return this.overrides.get(overrideKey(songId, size));
+  }
+  async setOverride(songId: string, size: string, edits: { add: number[]; remove: number[] }) {
+    const key = overrideKey(songId, size);
+    if (!edits.add.length && !edits.remove.length) this.overrides.delete(key);
+    else this.overrides.set(key, { key, songId, size, add: [...edits.add], remove: [...edits.remove], updatedAt: Date.now() });
+  }
+  async setPosition(p: Position) {
+    this.positions.set(p.songId, p);
+  }
+  async getPosition(songId: string) {
+    return this.positions.get(songId);
+  }
+  async listPositions() {
+    return [...this.positions.values()].sort((a, b) => b.at - a.at);
+  }
+  async logEvent(e: Omit<LearnerEvent, 'id'>) {
+    const row = { ...e, id: newId() };
+    this.events.push(row);
+    return row;
+  }
+  async listEvents(songId: string) {
+    return this.events.filter((e) => e.songId === songId).sort((a, b) => a.at - b.at);
+  }
+}
+
+export class IndexedDbLibraryStore implements LibraryStore {
+  private db: Promise<IDBDatabase>;
+  constructor(idb: IDBFactory = indexedDB) {
+    this.db = openDb(idb);
+  }
+  private async store(name: string, mode: IDBTransactionMode) {
+    return (await this.db).transaction(name, mode).objectStore(name);
+  }
+  async saveSong<T>(song: SavedSong<T>) {
+    await req((await this.store('songs', 'readwrite')).put(song));
+    return song;
+  }
+  async getSong<T>(id: string) {
+    return (await req((await this.store('songs', 'readonly')).get(id))) as SavedSong<T> | undefined;
+  }
+  async findByHash<T>(hash: string) {
+    const rows = await req((await this.store('songs', 'readonly')).index('hash').getAll(hash));
+    return rows[0] as SavedSong<T> | undefined;
+  }
+  async listSongs<T>() {
+    const rows = (await req((await this.store('songs', 'readonly')).getAll())) as SavedSong<T>[];
+    return rows.sort((a, b) => b.addedAt - a.addedAt);
+  }
+  async deleteSong(id: string) {
+    const db = await this.db;
+    const tx = db.transaction(['songs', 'positions', 'events', 'overrides'], 'readwrite');
+    tx.objectStore('songs').delete(id);
+    tx.objectStore('positions').delete(id);
+    const ev = tx.objectStore('events');
+    const keys = await req(ev.index('songId').getAllKeys(id));
+    for (const k of keys) ev.delete(k);
+    const ov = tx.objectStore('overrides');
+    for (const k of await req(ov.index('songId').getAllKeys(id))) ov.delete(k);
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async setPosition(p: Position) {
+    await req((await this.store('positions', 'readwrite')).put(p));
+  }
+  async getPosition(songId: string) {
+    return (await req((await this.store('positions', 'readonly')).get(songId))) as Position | undefined;
+  }
+  async listPositions() {
+    const rows = (await req((await this.store('positions', 'readonly')).getAll())) as Position[];
+    return rows.sort((a, b) => b.at - a.at);
+  }
+  async logEvent(e: Omit<LearnerEvent, 'id'>) {
+    const row = { ...e, id: newId() };
+    await req((await this.store('events', 'readwrite')).put(row));
+    return row;
+  }
+  async getOverride(songId: string, size: string) {
+    return (await req((await this.store('overrides', 'readonly')).get(overrideKey(songId, size)))) as SectionOverride | undefined;
+  }
+  async setOverride(songId: string, size: string, edits: { add: number[]; remove: number[] }) {
+    const store = await this.store('overrides', 'readwrite');
+    const key = overrideKey(songId, size);
+    if (!edits.add.length && !edits.remove.length) await req(store.delete(key));
+    else await req(store.put({ key, songId, size, add: [...edits.add], remove: [...edits.remove], updatedAt: Date.now() }));
+  }
+  async listEvents(songId: string) {
+    const rows = (await req((await this.store('events', 'readonly')).index('songId').getAll(songId))) as LearnerEvent[];
+    return rows.sort((a, b) => a.at - b.at);
+  }
+}
+
+export function openLibraryStore(): LibraryStore {
+  try {
+    if (hasIndexedDb()) return new IndexedDbLibraryStore();
+  } catch {
+    /* blocked storage */
+  }
+  return new MemoryLibraryStore();
+}
+
+/** FNV-1a 64-bit (as hex), used when SubtleCrypto is unavailable (plain-http LAN pages) */
+export function fnv1a64(bytes: Uint8Array): string {
+  let h = 0xcbf29ce484222325n;
+  const p = 0x100000001b3n;
+  for (const b of bytes) {
+    h ^= BigInt(b);
+    h = (h * p) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, '0');
+}
+
+/** SHA-256 hex via SubtleCrypto (secure contexts), else FNV-1a */
+export async function contentHash(buf: ArrayBuffer): Promise<string> {
+  const subtle = (globalThis.crypto as Crypto | undefined)?.subtle;
+  if (subtle) {
+    try {
+      const d = new Uint8Array(await subtle.digest('SHA-256', buf));
+      return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch {
+      /* fall through */
+    }
+  }
+  return `fnv-${fnv1a64(new Uint8Array(buf))}`;
+}

@@ -11,6 +11,12 @@ export interface RawMidiNote {
   keyUpTick: number;
   trackIndex: number;
   channel: number;
+  /** tick of the note-off as written (before any minimum-length rule) */
+  offTick: number;
+  /** sustain pedal: tick the pedal released it (or a re-strike / end of track cut it) */
+  releaseTick?: number;
+  /** no note-off before the end of the track */
+  dangling?: boolean;
 }
 
 export interface RawTrack {
@@ -19,6 +25,8 @@ export interface RawTrack {
   program: number | null;
   channels: Set<number>;
   notes: RawMidiNote[];
+  /** tick of the track's last event */
+  endTick: number;
 }
 
 export interface ParsedSmf {
@@ -111,6 +119,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
     const chunkType = readString(4);
     const chunkLen = readUint32();
     const trackEnd = offset + chunkLen;
+    if (trackEnd > bytes.length) throw new SmfParseError(`Track ${tIdx} runs past the end of the file (truncated?)`);
 
     if (chunkType !== 'MTrk') {
       // Skip unknown chunk
@@ -124,7 +133,9 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
       program: null,
       channels: new Set(),
       notes: [],
+      endTick: 0,
     };
+    let named = false;
 
     let tick = 0;
     let runningStatus: number | null = null;
@@ -166,7 +177,11 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
           // Track Name
           let name = '';
           for (let i = 0; i < metaData.length; i++) name += String.fromCharCode(metaData[i]);
-          trackData.name = name.trim() || trackData.name;
+          // the first name wins (later 0x03 events are usually instrument labels)
+          if (!named) {
+            trackData.name = name.trim() || trackData.name;
+            named = true;
+          }
         } else if (metaType === 0x51 && metaLen === 3) {
           // Set Tempo: µs per quarter note
           const usPerBeat = (metaData[0] << 16) | (metaData[1] << 8) | metaData[2];
@@ -192,6 +207,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
         // Sysex Event
         const sysexLen = readVarLen();
         offset += sysexLen;
+        trackData.channels.add(0); // as the reference parser does (mido gives sysex no channel)
       } else {
         // Standard Channel Events
         trackData.channels.add(channel);
@@ -213,6 +229,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
               keyUpTick,
               trackIndex: tIdx,
               channel,
+              offTick: tick,
             };
             trackData.notes.push(n);
             if (pedalDown.get(channel)) {
@@ -232,6 +249,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
             for (const n of sustained) {
               if (n.pitch === note) {
                 n.endTick = Math.max(n.keyUpTick, tick);
+                n.releaseTick = tick;
               }
             }
             sustainedNotes.set(
@@ -255,6 +273,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
               const notes = sustainedNotes.get(channel) || [];
               for (const n of notes) {
                 n.endTick = Math.max(n.keyUpTick, tick);
+                n.releaseTick = tick;
               }
               sustainedNotes.delete(channel);
             }
@@ -274,19 +293,23 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
       }
     }
 
-    // Handle dangling notes
+    trackData.endTick = tick;
+    // Dangling notes (no note-off): keep their real pitch and channel
     const danglingDur = Math.round(ticksPerBeat * 0.5);
-    for (const [, queue] of openNotes.entries()) {
+    for (const [key, queue] of openNotes.entries()) {
+      const [chStr, pitchStr] = key.split(':');
       for (const open of queue) {
-        const keyUpTick = open.startTick + danglingDur;
+        const keyUpTick = Math.max(open.startTick + danglingDur, Math.min(tick, open.startTick + ticksPerBeat * 8));
         trackData.notes.push({
-          pitch: 60,
+          pitch: Number(pitchStr),
           velocity: open.velocity,
           startTick: open.startTick,
           endTick: keyUpTick,
           keyUpTick,
           trackIndex: tIdx,
-          channel: 0,
+          channel: Number(chStr),
+          offTick: keyUpTick,
+          dangling: true,
         });
       }
     }
@@ -295,6 +318,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
     for (const notes of sustainedNotes.values()) {
       for (const n of notes) {
         n.endTick = Math.max(n.keyUpTick, tick);
+        n.releaseTick = tick;
       }
     }
 
@@ -316,4 +340,82 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
     keySignatures,
     totalTicks: maxTick,
   };
+}
+
+// ------------------------------------------------------------------------------------ seconds
+
+/** reference timing rules (services/analyzer midi_parse.py): kept identical for parity */
+export const MIN_NOTE_SEC = 0.05;
+export const DANGLING_SEC = 0.25;
+export const DANGLING_MAX_SEC = 4;
+const DEFAULT_US_PER_BEAT = 500_000;
+
+export interface TimedNote {
+  pitch: number;
+  velocity: number;
+  channel: number;
+  trackIndex: number;
+  startTick: number;
+  start: number;
+  /** finger released */
+  keyUp: number;
+  /** sounding end (sustain pedal) */
+  end: number;
+}
+
+export interface TimedSmf {
+  tracks: { index: number; name: string; channels: Set<number>; program: number | null; notes: TimedNote[] }[];
+  timeSignatures: { tick: number; sec: number; numerator: number; denominator: number }[];
+  key: string | null;
+  durationSec: number;
+  noteCount: number;
+  tickToSec: (tick: number) => number;
+}
+
+/**
+ * Seconds for every note under the file's tempo map, with the same rules as the Python analyzer:
+ * minimum length 50 ms, dangling notes 0.25–4 s, the sustain pedal extending the sounding end.
+ */
+export function smfToSeconds(smf: ParsedSmf): TimedSmf {
+  const events = new Map(smf.tempoEvents);
+  if (!events.has(0)) events.set(0, DEFAULT_US_PER_BEAT);
+  const ticks = [...events.keys()].sort((a, b) => a - b);
+  const tempos = ticks.map((t) => events.get(t)!);
+  const secs = [0];
+  for (let i = 1; i < ticks.length; i++) secs.push(secs[i - 1] + ((ticks[i] - ticks[i - 1]) * tempos[i - 1]) / 1e6 / smf.ticksPerBeat);
+  const tickToSec = (tick: number) => {
+    let lo = 0;
+    let hi = ticks.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (ticks[mid] <= tick) lo = mid;
+      else hi = mid - 1;
+    }
+    return secs[lo] + ((tick - ticks[lo]) * tempos[lo]) / 1e6 / smf.ticksPerBeat;
+  };
+
+  let duration = 0;
+  let count = 0;
+  const tracks = smf.tracks.map((t) => {
+    const endOfTrack = tickToSec(t.endTick);
+    const notes = t.notes.map((n): TimedNote => {
+      const start = tickToSec(n.startTick);
+      let keyUp: number;
+      let end: number;
+      if (n.dangling) {
+        keyUp = Math.max(start + DANGLING_SEC, Math.min(endOfTrack, start + DANGLING_MAX_SEC));
+        end = keyUp;
+      } else {
+        keyUp = Math.max(start + MIN_NOTE_SEC, tickToSec(n.offTick));
+        end = n.releaseTick !== undefined ? Math.max(keyUp, tickToSec(n.releaseTick)) : keyUp;
+      }
+      duration = Math.max(duration, end);
+      return { pitch: n.pitch, velocity: n.velocity, channel: n.channel, trackIndex: n.trackIndex, startTick: n.startTick, start, keyUp, end };
+    });
+    notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+    count += notes.length;
+    return { index: t.index, name: t.name, channels: t.channels, program: t.program, notes };
+  });
+  const timeSignatures = smf.timeSignatures.map((ts) => ({ ...ts, sec: tickToSec(ts.tick) })).sort((a, b) => a.sec - b.sec);
+  return { tracks, timeSignatures, key: smf.keySignatures[0]?.key ?? null, durationSec: duration, noteCount: count, tickToSec };
 }

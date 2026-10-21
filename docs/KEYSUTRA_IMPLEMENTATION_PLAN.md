@@ -225,7 +225,7 @@ In `packages/timeline-schema`, define zod schemas for:
 - **Derived (not persisted):** `TimedNote` = CanonicalNote + `startSec`/`endSec` under a given `TempoTransform` (original tempo map × scale, or simplified fixed BPM).
 - **[AUTO]** Schema round-trip tests (parse ↔ serialize). Migration test from timeline v1 to v2 (the current `score.json` loads through an adapter).
 
-### L1.2 TypeScript SMF parser (`packages/music-core`) (L)
+### L1.2 TypeScript SMF parser (`packages/music-core`) (L) ✅ *parity-tested 2026-10-18 (§7b)*
 Port `midi_parse.py` to TypeScript. Use a small SMF reader (own implementation or a vetted library) that handles:
 - format 0/1
 - running status
@@ -239,7 +239,7 @@ Port `midi_parse.py` to TypeScript. Use a small SMF reader (own implementation o
 - **[AUTO]** Unit tests per feature, with hand-built byte arrays.
 - **[AUTO]** **Parity tests:** for every file in `fixtures/midi/`, TS output == Python analyzer output (note count, pitches, ticks, seconds ±1 ms).
 
-### L1.3 MIDI fixture corpus (M)
+### L1.3 MIDI fixture corpus (M) ✅ *built 2026-10-18 (§7b)*
 Build `fixtures/midi/` with 15–25 files, each with `expected.json`. Must include:
 - jan gan man (lead and full)
 - a type-0 file
@@ -256,11 +256,11 @@ Build `fixtures/midi/` with 15–25 files, each with `expected.json`. Must inclu
 - a fast passage (16ths at 160 BPM)
 - **[AUTO]** All fixtures parse within budget: < 200 ms for typical files, < 2 s for the long file, measured on desktop.
 
-### L1.4 Lead detection, phrases and dynamics in TS (M)
+### L1.4 Lead detection, phrases and dynamics in TS (M) ✅ *built 2026-10-21 (§7b)*
 Port `lead.py` and the phrase/dynamics parts of `timeline.py` so the device can build a lesson-ready timeline offline. Keep the Python versions as the reference for parity.
 - **[AUTO]** Parity on the fixtures. The lead part chosen is identical. Phrase boundaries match within one note.
 
-### L1.5 Segmentation v1 (L)
+### L1.5 Segmentation v1 (L) ✅ *built 2026-10-18 (§7b; motif matching open)*
 Implement the Master Doc §4.3 priority order:
 1. phrase boundaries
 2. rests ≥ X beats
@@ -277,7 +277,7 @@ Implement the Master Doc §4.3 priority order:
   - Segment count is within the expected range for each fixture.
   - Property test: random edits keep these invariants.
 
-### L1.6 Local project repository (`packages/storage`) (M)
+### L1.6 Local project repository (`packages/storage`) (M) ✅ *web built 2026-10-18 (§7b)*
 - Interface: `ProjectRepo`, `SourceRepo`, `LessonRepo`, `ProgressRepo`, `PresetRepo`, `ExportRepo`.
 - Web adapter: IndexedDB via Dexie, with schema migrations.
 - Import flow: file → sha256 → store source bytes → parse → store timeline → derive segments.
@@ -287,7 +287,7 @@ Implement the Master Doc §4.3 priority order:
   - Migration test.
   - Deleting a project removes all its rows.
 
-### L1.7 Timeline inspector (debug view) (M)
+### L1.7 Timeline inspector (debug view) (M) ✅ *built 2026-10-18 (§7b)*
 A `/debug/timeline/:projectId` page showing:
 - piano roll with bar/beat grid and tempo-map lane
 - segment bands, colour-coded by source (derived or edited)
@@ -312,7 +312,7 @@ A `/debug/timeline/:projectId` page showing:
 
 *Master Doc Phase 2.*
 
-### L2.1 Normalized input events (M)
+### L2.1 Normalized input events (M) ✅ *built 2026-10-18 (§7b)*
 - Define `InputEvent { source: 'midi'|'virtual'|'computerKeys', deviceId, pitch, velocity, kind: 'on'|'off', hostTime }`. `hostTime` is in milliseconds in the `performance.now()` domain.
 - Web MIDI adapter: device list, hot-plug, note-on with velocity 0 treated as note-off, sustain passthrough, uses `event.timeStamp`.
 - Computer-keyboard adapter: an optional QWERTY two-row mapping for people without a piano, timestamped at `keydown`.
@@ -344,7 +344,7 @@ A `/debug/timeline/:projectId` page showing:
   - Range fits the lesson.
 - **[MANUAL]** Usable on a laptop trackpad, a touchscreen laptop or tablet in a browser, and a phone-width browser.
 
-### L2.4 Tempo control (M)
+### L2.4 Tempo control (M) ✅ *mostly built 2026-10-18 (§7b)*
 - BPM control UI (slider and ± buttons) that shows both the percentage and the actual BPM.
 - `TempoTransform` modes:
   - `original` (tempo map × scale, the default)
@@ -362,7 +362,7 @@ A `/debug/timeline/:projectId` page showing:
 - Follows the tempo map and the simplified mode.
 - **[AUTO]** Offline render: click onsets fall within 1 ms of the beat grid across a tempo change.
 
-### L2.6 Latency calibration and measurement (M)
+### L2.6 Latency calibration and measurement (M) ✅ *calibration built; measurement is owner HW (§7b)*
 - **Output calibration:** play clicks, the user taps along on the keyboard, and the median offset gives `inputLatencyOffset`. Store it per device.
 - **Latency report tool**, using the 240 fps camera method from S2. Measure input-to-visual and input-to-sound for both the MIDI keyboard and the virtual keyboard, and write `evidence/phase-L2/latency.md`.
 - **Targets *(hypotheses)*:**
@@ -371,7 +371,7 @@ A `/debug/timeline/:projectId` page showing:
   - virtual-key input-to-sound < 60 ms (desktop browser)
 - **[HW]** 30-press measurements per path, reporting median and p95.
 
-### L2.7 Device management UI (S)
+### L2.7 Device management UI (S) ✅ *built 2026-10-18 (§7b)*
 Covers:
 - device picker
 - "press a key to test" with a last-note readout
@@ -421,7 +421,7 @@ Covers:
     - random extra presses never reduce the count of correct matches
   - Performance: score 10,000 events in < 50 ms.
 
-### L3.2 Rhythm-only mode (M)
+### L3.2 Rhythm-only mode (M) ✅ *built 2026-10-18 (§7b)*
 - Target onsets are the expected onset **clusters**: a chord counts as one target. Pitch is ignored and any key counts.
 - One press satisfies at most one target. Presses closer together than 30 ms collapse into one press, so a mashed chord counts once.
 - Tolerance is 15% of a beat *(hypothesis)*, capped at [40 ms, 150 ms], with Relaxed/Normal/Strict presets.
@@ -445,7 +445,7 @@ Covers:
   - Invariants: every segment is learned before any join containing it, and every segment appears in a full review.
   - Schedule length grows ~linearly, not quadratically, with segment count (to avoid excessive repetition).
 
-### L3.4 Mastery model (M)
+### L3.4 Mastery model (M) ✅ *built 2026-10-18 (§7b)*
 - Defaults *(hypotheses, configurable per lesson)*:
   - pitch ≥ 95%
   - timing ≥ 90%
@@ -461,7 +461,7 @@ Covers:
   - Any missed critical note blocks mastery.
   - Skipping never corrupts the state.
 
-### L3.5 Tempo progression (S)
+### L3.5 Tempo progression (S) ✅ *built 2026-10-18 (§7b)*
 - After N passing attempts at the current tempo, suggest +5% *(hypothesis)*, up to 100% or the user's target.
 - After repeated failures, suggest −10%.
 - Suggestions are never forced: the user accepts or ignores them, and the choice is logged.
@@ -500,14 +500,37 @@ Covers:
 - **[AUTO]** `schedule.test.ts` (6, incl. property), `sections.test.ts` (6), `notation.test.ts` (9, incl. property). Playwright: section size, bracketed plan + Test on a joined range, loading indicator, standard sheet (9 journeys total).
 - **Not covered:** compound meters (6/8) and tuplets are not notated specially; one clef per section (no grand staff in standard notation).
 
-### L3.7 Learning-mode feedback visuals (M)
+### 7b. Status of L1–L3 after the 2026-10-18 build (what exists, where, how it is tested)
+*Owner request (2026-10-18): "continue with the remaining things based on our implementation plan … conduct as many tests as possible". Everything below runs locally; the manual/hardware/human parts are in [`docs/OWNER_TEST_GUIDE.md`](OWNER_TEST_GUIDE.md).*
+
+| Item | Built | Tests |
+|---|---|---|
+| L1.2 parser parity | TS parser fixed to the analyzer's rules (`smfToSeconds`: 50 ms minimum, dangling notes keep their pitch/channel — they used to become C4 —, sustain ends, first track name, typed error on truncated files) | `parity.test.ts`: 23 fixtures, every note within 1 ms; time budgets (< 200 ms, 12-min file < 2 s) |
+| L1.3 fixture corpus | `fixtures/midi/` (23 files incl. type 0, tempo ramp/change, 4/4→3/4→6/8, pickup, sustain, overlap, chords, two hands ×2, drums, running status, dangling, no tempo, minor key, 12-min, 16ths at 160, S4 dense, 2 malformed, both Jan Gan Man files), generated by `npm run fixtures:midi` with Python expectations | pytest drift check `test_fixtures.py` |
+| L1.4 on-device lesson builder | `music-core/performance-timeline.ts`: `analyseParts` (the Python lead scorer: track groups, skyline, monophony, register, density, name prior, confidence) and `buildPerformanceTimeline` (phrases, beats across meter changes, dynamics, camera path, cues, trim, CRC-32 seed). `classifyTracks` (v2) now uses the same scorer. Imports build the lesson in the browser; the analyzer is only a fallback (`SavedSong.builder`) | `timeline-parity.test.ts`: 20 fixtures × lead/all = 40 cases identical to the analyzer (ids, roles, notes, phrases, beats, cues, seed; times ≤ 0.2 ms); pytest drift check on the recorded timelines; e2e import with the analyzer upload blocked |
+| L1.5 edits | split / join / move-boundary as overrides (`applySectionEdits`), never mutating the automatic sections; stored per song and size (IndexedDB v3 `overrides`) | property test (random edit sequences keep every note in one non-empty section); e2e incl. reload and reset |
+| L1.6 storage | IndexedDB schema v3: results, songs (original bytes + timeline, SHA-256 dedupe), positions, events, overrides; v1→v2 migration test; delete removes all rows of a song | unit (fake-indexeddb) + real-Chrome 10k-row benchmark (S7) |
+| L1.7 inspector | `/debug/timeline?song=…`: piano roll, bar/beat grid, tempo lane, section bands (automatic / edited), note table, play-from-note, original/steady tempo | e2e: renders example + 3 fixtures, note click shows bar 9 beat 1 |
+| L2.1 / L2.7 | `WebMidiAdapter` device list + hot-plug (`onDevicesChanged`); Learn page names the keyboard, says when none is connected, explains https/permission problems | unit (mock plug/unplug), e2e with a mocked keyboard |
+| L2.4 | `simplifyTempo` / tempo mode "Steady tempo (simplified)" with a clear label; suggested start tempo from note density (60/50/40 %, ≥ 40 BPM). Tempo changes apply between attempts (stricter than the bar-line rule; the slider is locked while playing) | unit (ritardando removed, every note keeps its bar position), e2e label |
+| L2.6 | in-app calibration (12 clicks, tap the last 8, median + MAD outlier rejection), saved per input kind (MIDI vs. screen/computer keys) and subtracted before scoring | `estimateLatency` unit tests |
+| L3.2 | `LiveRhythmSession`: onset clusters, any key, 15 % of a beat clamped 40–150 ms, mashed chords collapse, rushing/dragging meter, tap pad | unit incl. 40/200 BPM caps and properties; e2e 100 % run |
+| L3.4 / L3.5 | `stageFor` (notStarted → learning → passed → mastered; 95 % / 90 % / 3 in a row / 0 critical misses; never lost once reached), `criticalNoteIds` (phrase ends, downbeats, ≥ 1 beat), `tempoSuggestion` (+5 % after 2 passes, −10 % after 2 fails, ≥ 40 %), choices logged | unit incl. "2 passes + 1 fail + 3 passes", property; e2e mastery journey |
+| L3.7 | live per-note judgement in the engine (`aState` attribute; green / cyan / amber / red hatched ghost), judged notes linger 0.9 s at the key line; in Test/Rhythm only judged notes are drawn (`revealJudged`), never upcoming ones; hit marker "60 ms early" | golden frame (runway, test overlay) |
+| L3.8 | Library (`/library`: progress rings, Continue, import, remove, export all), Results (`/results`: mastery table, timing histogram + bias, accuracy chart, attempts, next step, JSON export), lesson = `/learn`, rhythm = mode 4 | e2e journeys, no console errors |
+| L3.9 | `recommend()`: watch → practise → test; rhythm mode when keys are right but timing is not; smaller sections / slower when the same notes are missed; speed up or move on when mastered; never blocking; every suggestion carries its reason | unit with synthetic histories + property (always a reason) |
+| Robustness found by testing | a press is scored at its own timestamp, and a "missed" note can still be claimed by a press whose timestamp was inside the window — a busy page (GC) can no longer turn on-time MIDI notes into "missed + wrong" | unit + e2e with a 600 ms main-thread stall |
+
+Still open in L1–L3: the example songs are still listed and served by the analyzer (imports no longer need it); L1.5 motif matching; L2.2 single `PracticeClock` object (the runner maps host ↔ song time itself); L2.4 bar-line application during playback, offline pitch-invariance FFT test; L2.5 offline metronome-accuracy test; L3.6 hand selection, follow-me test, hint escalation; L3.10 and every [MANUAL]/[HW]/[HUMAN] item (owner guide).
+
+### L3.7 Learning-mode feedback visuals (M) ✅ *built 2026-10-18 (§7b)*
 - Engine support for per-note **dynamic state**: an attribute for upcoming, hit-perfect, hit-early, hit-late, wrong or missed. This is live-only and does not affect deterministic export.
 - Note colouring, a key flash in green or red, a hit marker showing the timing offset, and a "missed" ghost.
 - A segment highlight band on the highway and the scrubber.
 - Default lesson view: `classic` or `topdown` *(choose via L3.10 testing)*.
 - **[AUTO]** Engine unit test: state changes update the attribute buffer. Golden frames for each feedback state, with a fixed scripted state.
 
-### L3.8 The four MVP screens (`apps/web`) (L)
+### L3.8 The four MVP screens (`apps/web`) (L) ✅ *built 2026-10-18 (§7b)*
 1. **Song library:** imported songs and examples, progress ring per song, import button, "continue where you left off".
 2. **Interactive lesson:**
    - schedule step list
@@ -527,7 +550,7 @@ Covers:
   - the four screens render with no console errors
   - accessibility check (axe) shows no critical violations
 
-### L3.9 Basic rule-based recommendations (S)
+### L3.9 Basic rule-based recommendations (S) ✅ *built 2026-10-18 (§7b)*
 The minimal subset of Sutra AI needed for the MVP's "recommend the next practice step". Rules are based on attempt evidence:
 - low timing with high pitch → suggest rhythm-only practice
 - repeated misses on the same notes → shorten the segment or lower the tempo

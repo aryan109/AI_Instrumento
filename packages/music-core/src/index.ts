@@ -11,3 +11,4 @@ export * from './timeline-builder';
 export * from './sections';
 export * from './migrate';
 export * from './notation';
+export * from './performance-timeline';

@@ -14,7 +14,7 @@ export function buildCanonicalTimeline(
   projectId = `project-${source.id}`,
 ): CanonicalTimeline {
   const tempoMapCore = new TempoMapCore(smf.ticksPerBeat, smf.tempoEvents, smf.timeSignatures);
-  const parts = classifyTracks(smf.tracks);
+  const parts = classifyTracks(smf);
 
   const notes: CanonicalNote[] = [];
   let noteIndex = 0;

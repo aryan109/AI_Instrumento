@@ -21,8 +21,18 @@ interface MIDIMessageEventLike {
 
 interface MIDIInputLike {
   id: string;
+  name?: string | null;
+  manufacturer?: string | null;
+  state?: 'connected' | 'disconnected';
   onmidimessage: ((e: MIDIMessageEventLike) => void) | null;
 }
+
+export interface MidiDevice {
+  id: string;
+  name: string;
+}
+
+export type DevicesListener = (devices: MidiDevice[]) => void;
 
 interface MIDIAccessLike {
   inputs: Map<string, MIDIInputLike>;
@@ -32,6 +42,8 @@ interface MIDIAccessLike {
 export class WebMidiAdapter {
   private midiAccess: MIDIAccessLike | null = null;
   private listeners = new Set<InputEventListener>();
+  private deviceListeners = new Set<DevicesListener>();
+  private known: MidiDevice[] = [];
 
   async init(): Promise<boolean> {
     if (typeof navigator === 'undefined' || !(navigator as any).requestMIDIAccess) {
@@ -41,6 +53,7 @@ export class WebMidiAdapter {
       this.midiAccess = await (navigator as any).requestMIDIAccess();
       this.attachInputs();
       if (this.midiAccess) {
+        // hot-plug: re-attach and tell the page which keyboards are connected now
         this.midiAccess.onstatechange = () => this.attachInputs();
       }
       return true;
@@ -57,8 +70,26 @@ export class WebMidiAdapter {
     this.listeners.delete(listener);
   }
 
+  /** connected input devices, now and whenever one is plugged in or out; returns an unsubscribe */
+  onDevicesChanged(listener: DevicesListener): () => void {
+    this.deviceListeners.add(listener);
+    listener(this.known);
+    return () => this.deviceListeners.delete(listener);
+  }
+
+  get devices(): MidiDevice[] {
+    return this.known;
+  }
+
   private attachInputs() {
     if (!this.midiAccess) return;
+    const devices: MidiDevice[] = [];
+    this.midiAccess.inputs.forEach((input: MIDIInputLike) => {
+      if (input.state !== 'disconnected') devices.push({ id: input.id, name: input.name || input.manufacturer || 'MIDI keyboard' });
+    });
+    const changed = devices.map((d) => d.id).join('|') !== this.known.map((d) => d.id).join('|');
+    this.known = devices;
+    if (changed) for (const l of this.deviceListeners) l(devices);
     this.midiAccess.inputs.forEach((input: MIDIInputLike) => {
       input.onmidimessage = (e: MIDIMessageEventLike) => {
         if (!e.data || e.data.length < 2) return;

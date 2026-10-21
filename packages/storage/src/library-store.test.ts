@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { IndexedDbLibraryStore, MemoryLibraryStore, contentHash, fnv1a64, type LibraryStore, type Position } from './library-store';
+import { IndexedDbResultsStore } from './results-store';
+import { DB_NAME } from './db';
+
+const song = (id: string, hash: string, addedAt: number) => ({
+  id,
+  title: `Song ${id}`,
+  sourceName: `${id}.mid`,
+  hash,
+  size: 4,
+  addedAt,
+  timeline: { notes: [1, 2, 3] },
+  bytes: new Uint8Array([77, 84, 104, 100]).buffer,
+});
+const pos = (songId: string, at: number): Position => ({ songId, songTitle: songId, plan: 'bracket', size: 'medium', sectionIndex: 0, stepIndex: 5, mode: 'test', tempo: 0.8, mastered: 2, total: 9, at });
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  describe(`library store (${name})`, () => {
+    it('saves songs with their original bytes, finds by hash, lists newest first', async () => {
+      const s = make();
+      await s.saveSong(song('upload:a', 'h1', 1));
+      await s.saveSong(song('upload:b', 'h2', 2));
+      expect((await s.listSongs()).map((x) => x.id)).toEqual(['upload:b', 'upload:a']);
+      expect((await s.findByHash('h1'))?.id).toBe('upload:a');
+      const got = await s.getSong<{ notes: number[] }>('upload:a');
+      expect(got?.timeline.notes).toEqual([1, 2, 3]);
+      expect(new Uint8Array(got!.bytes!)).toEqual(new Uint8Array([77, 84, 104, 100]));
+    });
+
+    it('positions and events; deleting a song removes all its rows', async () => {
+      const s = make();
+      await s.saveSong(song('upload:a', 'h1', 1));
+      await s.setPosition(pos('upload:a', 5));
+      await s.setPosition(pos('example:x', 9));
+      await s.logEvent({ songId: 'upload:a', at: 1, kind: 'tempoSuggestion', accepted: true, detail: { from: 0.75, to: 0.8 } });
+      expect((await s.listPositions()).map((p) => p.songId)).toEqual(['example:x', 'upload:a']);
+      expect(await s.listEvents('upload:a')).toHaveLength(1);
+      await s.deleteSong('upload:a');
+      expect(await s.getSong('upload:a')).toBeUndefined();
+      expect(await s.getPosition('upload:a')).toBeUndefined();
+      expect(await s.listEvents('upload:a')).toEqual([]);
+      expect(await s.getPosition('example:x')).toBeDefined();
+    });
+
+    it('section overrides per song and size; empty edits mean automatic again', async () => {
+      const s = make();
+      await s.setOverride('upload:a', 'medium', { add: [12], remove: [30] });
+      expect(await s.getOverride('upload:a', 'medium')).toMatchObject({ add: [12], remove: [30] });
+      expect(await s.getOverride('upload:a', 'small')).toBeUndefined();
+      await s.setOverride('upload:a', 'medium', { add: [], remove: [] });
+      expect(await s.getOverride('upload:a', 'medium')).toBeUndefined();
+      await s.setOverride('upload:a', 'large', { add: [5], remove: [] });
+      await s.deleteSong('upload:a');
+      expect(await s.getOverride('upload:a', 'large')).toBeUndefined();
+    });
+  });
+}
+
+it('import → reload → identical project (IndexedDB reopened)', async () => {
+  const factory = new IDBFactory();
+  await new IndexedDbLibraryStore(factory).saveSong(song('upload:z', 'hz', 3));
+  const again = await new IndexedDbLibraryStore(factory).getSong('upload:z');
+  expect(again).toMatchObject({ id: 'upload:z', hash: 'hz', title: 'Song upload:z' });
+});
+
+it('migration: a v1 database with results keeps them after the v2 upgrade', async () => {
+  const factory = new IDBFactory();
+  // build a v1 database the way the previous release did
+  await new Promise<void>((resolve, reject) => {
+    const open = factory.open(DB_NAME, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('results', { keyPath: 'id' }).createIndex('songId', 'songId');
+    open.onsuccess = () => {
+      const tx = open.result.transaction('results', 'readwrite');
+      tx.objectStore('results').put({ id: 'r-old', songId: 's', sectionIndex: 0, mode: 'test', at: 1, tempo: 1, durationSec: 1, songTitle: 'S' });
+      tx.oncomplete = () => {
+        open.result.close();
+        resolve();
+      };
+    };
+    open.onerror = () => reject(open.error);
+  });
+  const results = await new IndexedDbResultsStore(factory).list('s');
+  expect(results.map((r) => r.id)).toEqual(['r-old']);
+  const lib = new IndexedDbLibraryStore(factory);
+  await lib.setPosition(pos('s', 1));
+  expect(await lib.getPosition('s')).toBeDefined();
+});
+
+it('content hash: SHA-256 hex, FNV fallback is stable', async () => {
+  const buf = new TextEncoder().encode('abc').buffer;
+  expect(await contentHash(buf)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  expect(fnv1a64(new TextEncoder().encode('abc'))).toBe('e71fa2190541574b');
+});

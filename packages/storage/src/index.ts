@@ -6,3 +6,5 @@
 export * from './interfaces';
 export * from './memory-repo';
 export * from './results-store';
+export * from './library-store';
+export * from './db';

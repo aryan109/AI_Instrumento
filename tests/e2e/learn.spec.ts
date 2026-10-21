@@ -13,11 +13,15 @@ async function openLearn(page: Page) {
   await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
 }
 
+async function setTempo(page: Page, value: number) {
+  await page.locator('.tempo input').fill(String(value));
+}
+
 async function chooseMode(page: Page, name: RegExp) {
   await page.locator('.mode-tabs button', { hasText: name }).click();
 }
 
-test('lists practice-sized sections for the example and the three modes', async ({ page }) => {
+test('lists practice-sized sections for the example and the four modes', async ({ page }) => {
   await openLearn(page);
   const sections = page.locator('.learn-sections li');
   expect(await sections.count()).toBeGreaterThanOrEqual(8);
@@ -25,7 +29,7 @@ test('lists practice-sized sections for the example and the three modes', async 
     const notes = Number(/(\d+) notes/.exec(text)?.[1]);
     expect(notes).toBeGreaterThan(0); // no empty sections (KI-003)
   }
-  await expect(page.locator('.mode-tabs button')).toHaveText(['1 · Learn', '2 · Practise', '3 · Test']);
+  await expect(page.locator('.mode-tabs button')).toHaveText(['1 · Learn', '2 · Practise', '3 · Test', '4 · Rhythm']);
   // standard notation by default (VexFlow), the proportional time strip on request
   await expect(page.locator('.rhythm-sheet svg .vf-stavenote').first()).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Sheet music style').selectOption('strip');
@@ -66,6 +70,7 @@ test('bracketed plan: 1, 2, 1–2, 3, 2–3, 1–3 … and Test works on a joine
   // play "Sections 1–3" in Test mode, every note on time
   await page.locator('.steps button', { hasText: 'Build up · Sections 1–3' }).click();
   await chooseMode(page, /Test/);
+  await setTempo(page, 1);
   const total = await page.evaluate(() => (window as any).__learnRunner.d.notes.length as number);
   expect(total).toBeGreaterThan(20);
   await page.locator('.learn-controls .play').click();

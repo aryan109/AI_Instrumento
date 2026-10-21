@@ -10,13 +10,13 @@ Legend:
 
 | Capability | Web (Chrome/Edge, Windows) | Web (Chrome, macOS) | Web (Safari) | Windows (Tauri) | macOS (Tauri) | iPad (Expo) | Android (Expo) | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| **MIDI in (USB/BLE)** | ⚠️ Adapter + mock test only; real keyboard not yet tested | ⏳ | ⛔ (no Web MIDI in Safari) | ⏳ (WebView2 has Web MIDI, untested) | ⏳ (needs native `midir` bridge) | ⏳ | ⏳ | spikes S1/S5/S6 |
+| **MIDI in (USB/BLE)** | ⚠️ Adapter with device list + hot-plug, unit- and e2e-tested with a mock; real keyboard pending (owner guide B1) | ⏳ | ⛔ (no Web MIDI in Safari) | ⏳ (WebView2 has Web MIDI, untested) | ⏳ (needs native `midir` bridge) | ⏳ | ⏳ | spikes S1/S5/S6 |
 | **Audio playback (sampler)** | ✅ Live studio and offline render, verified on reference PC | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | exporter audio checks; `npm run export` |
 | **Audio latency < 50 ms** | ⏳ Not measured | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S2/S3 (not run) |
-| **Virtual keyboard (mouse/touch)** | ⚠️ Mouse click verified at desktop width (2026-10-18, C4 → pitch 60). No automated test; touch not tested; layout collapses below ~800 px (KI-006) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | `packages/ui/src/VirtualPiano.tsx` |
-| **Live visuals 60 fps** | ⚠️ ~140 fps observed in the studio on the reference PC (typical song); dense-passage stress not run | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S4 (not run) |
-| **Offline storage** | ⏳ In-memory only (no IndexedDB adapter) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S7 |
-| **Local file import** | ⚠️ Upload to the local analyzer verified; no on-device import | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S8 |
+| **Virtual keyboard (mouse/touch)** | ⚠️ Mouse + computer keys covered by e2e journeys; responsive layout (KI-006 resolved); touch on phone/tablet pending (owner guide C1) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | `packages/ui/src/VirtualPiano.tsx` |
+| **Live visuals 60 fps** | ✅ Render cost on the dense S4 file: ≈ 450 fps at 1080p in all views (1 % low ≥ 345), 4K 144 fps ([s4-bench.jsonl](../../evidence/phase-0/s4-bench.jsonl)); on-screen check pending (owner guide B5) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S4 |
+| **Offline storage** | ✅ IndexedDB schema v3 (results, songs, positions, events, overrides); 10k rows p95 0.2 ms/write, reload-tested ([s7-storage.json](../../evidence/phase-0/s7-storage.json)) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S7 |
+| **Local file import** | ✅ Import builds the lesson on the device (no service needed; analyzer only as fallback), keeps original bytes + timeline, SHA-256 dedupe, reopens after reload (e2e); parser and full-timeline parity with the analyzer on all fixtures | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S8 |
 | **Video export (deterministic)** | ✅ Local exporter (headless Chrome + WebCodecs + FFmpeg) up to 4K60; golden/determinism suite | n/a (local CLI) | n/a | ⏳ | ⏳ | ⏳ (likely cloud) | ⏳ (likely cloud) | `tests/golden/render.golden.test.ts`, KI-001 |
 | **OBS stream overlay** | ⏳ No `/overlay` page yet (plan P4.7) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — |
 | **Cross-device sync** | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ADR-005 |

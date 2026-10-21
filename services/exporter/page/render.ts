@@ -38,6 +38,7 @@ declare global {
     __export(cfg: ExportConfig): Promise<{ mode: string; codec: string; frames: number; gpu: string }>;
     __renderAudio(): Promise<{ seconds: number }>;
     __stills(cfg: ExportConfig, times: number[]): Promise<{ images: string[]; gpu: string }>;
+    __bench(cfg: ExportConfig, seconds: number): Promise<{ frameMs: number[]; gpu: string; notes: number }>;
   }
 }
 
@@ -186,9 +187,14 @@ function applyOverlayDemo(engine: ReturnType<typeof createEngine>, mode: 'practi
     engine.setLiveOverlay({ now, pressed: new Map([[last, true]]), hints: [next], pulses: [{ pitch: last, t0: now - 0.18, ok: true }] });
   } else {
     const wrong = last + 5;
-    engine.setGuides({ notesVisible: false, autoKeys: false, title: false });
+    // judged notes show up even with guidance off: right, early, late, and a missed ghost
+    const judged = new Map<number, 'correct' | 'early' | 'late' | 'missed'>();
+    const order = ['missed', 'late', 'correct', 'early', 'correct'] as const;
+    played.slice(0, 5).forEach((n, i) => judged.set(n.id, order[i]));
+    engine.setGuides({ notesVisible: false, autoKeys: false, title: false, revealJudged: true });
     engine.setLiveOverlay({
       now,
+      noteStates: judged,
       pressed: new Map([[last, true], [wrong, false]]),
       hints: [],
       pulses: [
@@ -227,6 +233,39 @@ window.__stills = async (cfg, times) => {
   }
   engine.dispose();
   return { images: out, gpu: gpuName(canvas) };
+};
+
+/**
+ * Frame-time benchmark (spike S4): render consecutive frames at cfg.fps through the live engine,
+ * forcing the GPU to finish each one (1-pixel readback), and report per-frame milliseconds.
+ * Starts at the densest second of the song.
+ */
+window.__bench = async (cfg, seconds) => {
+  const tl = await loadTimeline(cfg.title);
+  const canvas = document.getElementById('stage') as HTMLCanvasElement;
+  canvas.width = cfg.width;
+  canvas.height = cfg.height;
+  const engine = createEngine(canvas, { width: cfg.width, height: cfg.height, pixelRatio: 1, theme: cfg.theme, labels: cfg.labels, keyLabels: cfg.keyLabels, view: cfg.view, quality: 'high' });
+  engine.load(tl);
+  const gl = canvas.getContext('webgl2') as WebGL2RenderingContext;
+  const px = new Uint8Array(4);
+  // densest window: the second with the most onsets
+  const counts = new Map<number, number>();
+  for (const n of tl.notes) counts.set(Math.floor(n.start), (counts.get(Math.floor(n.start)) ?? 0) + 1);
+  const peak = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? tl.meta.trimStart;
+  const start = Math.max(tl.meta.trimStart, peak - seconds / 2);
+  for (let i = 0; i < 30; i++) engine.render(start + i / cfg.fps); // warm-up (shader compile)
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const frameMs: number[] = [];
+  const frames = Math.round(seconds * cfg.fps);
+  for (let f = 0; f < frames; f++) {
+    const t0 = performance.now();
+    engine.render(start + f / cfg.fps);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    frameMs.push(performance.now() - t0);
+  }
+  engine.dispose();
+  return { frameMs, gpu: gpuName(canvas), notes: tl.notes.length };
 };
 
 window.__renderAudio = async () => {

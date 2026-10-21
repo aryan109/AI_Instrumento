@@ -1,0 +1,55 @@
+{
+ "ticksPerBeat": 480,
+ "tempo": [
+  [
+   0,
+   500000
+  ]
+ ],
+ "timeSignatures": [
+  [
+   0.0,
+   4,
+   4
+  ]
+ ],
+ "key": null,
+ "durationSec": 1.25,
+ "noteCount": 3,
+ "tracks": [
+  {
+   "index": 0,
+   "name": "Piano",
+   "channels": [
+    0
+   ],
+   "program": null,
+   "notes": [
+    [
+     60,
+     0.0,
+     0.5,
+     0.5,
+     80,
+     0
+    ],
+    [
+     60,
+     0.25,
+     0.75,
+     0.75,
+     100,
+     0
+    ],
+    [
+     62,
+     1.0,
+     1.25,
+     1.25,
+     90,
+     0
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,218 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
+import type { PerformancePlayer } from '@keysutra/audio';
+import { BeatClock } from '@keysutra/music-core';
+import { applyTempoMode, buildSections, NO_EDITS, type SectionEdits, type SectionSize, type TempoMode } from '@keysutra/learning-engine';
+import { openLibraryStore } from '@keysutra/storage';
+import { loadSong, type Song } from '../learn/songs';
+import { noteName } from '../learn/runner';
+
+const PX_PER_SEC = 90;
+const ROW = 9;
+
+/** bar.beat of a song time from the beat grid (extrapolated outside it) */
+export function barBeat(tl: Timeline, t: number): { bar: number; beat: number } {
+  const clock = new BeatClock(tl.beats, tl.meta.bpm);
+  const b = clock.toBeats(t);
+  const i = Math.floor(b + 1e-9);
+  const frac = b - i;
+  const per = tl.meta.timeSig[0] || 4;
+  const first = tl.beats[0];
+  if (!first) return { bar: 1 + Math.floor(b / per), beat: 1 + (b % per) };
+  if (i >= 0 && i < tl.beats.length) return { bar: tl.beats[i].bar, beat: tl.beats[i].beat + frac };
+  const abs = (first.bar - 1) * per + (first.beat - 1) + b;
+  return { bar: 1 + Math.floor(abs / per), beat: 1 + (abs % per) };
+}
+
+/**
+ * Timeline inspector (plan L1.7): piano roll with bar/beat grid and a tempo lane, section bands
+ * (automatic vs. edited), a note table with bar.beat / seconds / pitch / velocity / part, "play
+ * from here", and original vs. steady tempo.
+ */
+export default function TimelineInspector() {
+  const [song, setSong] = useState<Song | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<TempoMode>('original');
+  const [size, setSize] = useState<SectionSize>('medium');
+  const [edits, setEdits] = useState<SectionEdits>(NO_EDITS);
+  const [selected, setSelected] = useState<TimelineNote | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const player = useRef<PerformancePlayer | null>(null);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('song');
+    if (!id) return setError('Add ?song=<id> (open it from the Learn page footer link, or e.g. ?song=example:jan%20gan%20man_piano_lead.mid).');
+    const lib = openLibraryStore();
+    void (async () => {
+      try {
+        const [s, pos] = await Promise.all([loadSong(id, lib), lib.getPosition(id)]);
+        const sz = (pos?.size as SectionSize) ?? 'medium';
+        const o = await lib.getOverride(id, sz);
+        setSize(sz);
+        if (o) setEdits({ add: o.add, remove: o.remove });
+        setSong(s);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    })();
+    void import('@keysutra/audio').then(({ PerformancePlayer }) => (player.current = new PerformancePlayer()));
+    return () => player.current?.dispose();
+  }, []);
+
+  const tl = useMemo(() => (song ? applyTempoMode(song.timeline, mode) : null), [song, mode]);
+  useEffect(() => {
+    if (tl) player.current?.load(tl);
+  }, [tl]);
+  const sections = useMemo(() => (tl ? buildSections(tl, { size, edits }) : []), [tl, size, edits]);
+  const auto = useMemo(() => (tl ? buildSections(tl, { size }) : []), [tl, size]);
+  const autoStarts = useMemo(() => new Set(auto.map((s) => s.noteIds[0])), [auto]);
+
+  if (error) return <p className="toast error">{error}</p>;
+  if (!tl || !song) return <p className="hint" style={{ padding: 20 }}>Loading timeline…</p>;
+
+  const notes = [...tl.notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  const t0 = Math.max(0, tl.meta.trimStart);
+  const t1 = tl.meta.trimEnd;
+  const W = Math.ceil((t1 - t0) * PX_PER_SEC) + 40;
+  const lo = tl.meta.pitchMin - 1;
+  const hi = tl.meta.pitchMax + 1;
+  const rollH = (hi - lo + 1) * ROW;
+  const TEMPO_H = 46;
+  const BAND_H = 18;
+  const x = (t: number) => 20 + (t - t0) * PX_PER_SEC;
+  const y = (p: number) => TEMPO_H + BAND_H + (hi - p) * ROW;
+  const beats = tl.beats.filter((b) => b.t >= t0 - 1 && b.t <= t1 + 1);
+  const bpms = beats.slice(1).map((b, i) => ({ t: (b.t + beats[i].t) / 2, bpm: 60 / (b.t - beats[i].t) }));
+  const bpmMin = Math.min(...bpms.map((b) => b.bpm), tl.meta.bpm) - 5;
+  const bpmMax = Math.max(...bpms.map((b) => b.bpm), tl.meta.bpm) + 5;
+  const ty = (bpm: number) => 6 + (1 - (bpm - bpmMin) / (bpmMax - bpmMin)) * (TEMPO_H - 14);
+  const sel = selected ? barBeat(tl, selected.start) : null;
+
+  const playFrom = async (t: number) => {
+    const p = player.current;
+    if (!p) return;
+    p.seek(t);
+    await p.play();
+    setPlaying(true);
+  };
+
+  return (
+    <div className="inspector">
+      <header className="learn-top">
+        <nav className="learn-nav">
+          <Link href={`/learn?song=${encodeURIComponent(song.id)}`} className="ghost">
+            ← Learn
+          </Link>
+        </nav>
+        <div className="learn-title">
+          <strong>Timeline inspector · {song.title}</strong>
+          <span>
+            {tl.notes.length} notes · {tl.meta.timeSig.join('/')} · {Math.round(tl.meta.bpm)} BPM · {sections.length} sections ({size}) · {edits.add.length + edits.remove.length ? 'edited' : 'automatic'}
+          </span>
+        </div>
+        <select value={mode} onChange={(e) => setMode(e.target.value as TempoMode)} aria-label="Tempo">
+          <option value="original">Original tempo</option>
+          <option value="simplifiedFixed">Steady tempo (simplified)</option>
+        </select>
+        <button className="ghost" onClick={() => (playing ? (player.current?.pause(), setPlaying(false)) : void playFrom(selected?.start ?? t0))}>
+          {playing ? 'Stop' : selected ? 'Play from selected note' : 'Play'}
+        </button>
+      </header>
+
+      <div className="roll-scroll">
+        <svg width={W} height={TEMPO_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
+          {/* tempo lane */}
+          <text x={4} y={12} className="lane-label">
+            tempo
+          </text>
+          <polyline className="tempo-line" points={bpms.map((b) => `${x(b.t)},${ty(b.bpm)}`).join(' ')} />
+          {/* grid */}
+          {beats.map((b, i) => (
+            <g key={i}>
+              <line x1={x(b.t)} x2={x(b.t)} y1={TEMPO_H} y2={TEMPO_H + BAND_H + rollH} className={b.beat === 1 ? 'bar-line' : 'beat-line'} />
+              {b.beat === 1 && (
+                <text x={x(b.t) + 2} y={TEMPO_H + BAND_H + rollH + 8} className="bar-no">
+                  {b.bar}
+                </text>
+              )}
+            </g>
+          ))}
+          {/* section bands */}
+          {sections.map((s) => {
+            const editedBand = !autoStarts.has(s.noteIds[0]) || (s.index + 1 < sections.length && !autoStarts.has(sections[s.index + 1].noteIds[0]));
+            return (
+              <g key={s.key} data-testid="section-band">
+                <rect x={x(s.firstNote)} y={TEMPO_H} width={Math.max(2, x(s.lastNote) - x(s.firstNote))} height={BAND_H - 3} className={editedBand ? 'band edited' : 'band'} rx={4} />
+                <text x={x(s.firstNote) + 4} y={TEMPO_H + 11} className="band-label">
+                  {s.index + 1}
+                </text>
+              </g>
+            );
+          })}
+          {/* notes */}
+          {notes.map((n) => (
+            <rect
+              key={n.id}
+              data-note-id={n.id}
+              x={x(n.start)}
+              y={y(n.pitch) + 1}
+              width={Math.max(2, (n.end - n.start) * PX_PER_SEC)}
+              height={ROW - 2}
+              rx={2}
+              className={selected?.id === n.id ? 'roll-note on' : 'roll-note'}
+              onClick={() => setSelected(n)}
+            />
+          ))}
+        </svg>
+      </div>
+
+      {selected && sel && (
+        <p className="inspector-sel" data-testid="selected-note">
+          Note {selected.id}: {noteName(selected.pitch, tl.meta.keyTonicPc ?? undefined)} · bar {sel.bar} · beat {sel.beat.toFixed(2)} · {selected.start.toFixed(3)} s · velocity {selected.velocity}
+        </p>
+      )}
+
+      <div className="note-table-wrap">
+        <table className="attempts note-table" data-testid="note-table">
+          <thead>
+            <tr>
+              <th>id</th>
+              <th>bar.beat</th>
+              <th>start (s)</th>
+              <th>length (s)</th>
+              <th>pitch</th>
+              <th>velocity</th>
+              <th>section</th>
+              <th>part</th>
+            </tr>
+          </thead>
+          <tbody>
+            {notes.map((n) => {
+              const bb = barBeat(tl, n.start);
+              const sec = sections.find((s) => s.noteIds.includes(n.id));
+              return (
+                <tr key={n.id} className={selected?.id === n.id ? 'on' : ''} onClick={() => setSelected(n)}>
+                  <td>{n.id}</td>
+                  <td>
+                    {bb.bar}.{bb.beat.toFixed(2)}
+                  </td>
+                  <td>{n.start.toFixed(3)}</td>
+                  <td>{(n.end - n.start).toFixed(3)}</td>
+                  <td>
+                    {noteName(n.pitch, tl.meta.keyTonicPc ?? undefined)} ({n.pitch})
+                  </td>
+                  <td>{n.velocity}</td>
+                  <td>{sec ? sec.index + 1 : '–'}</td>
+                  <td>{n.part.split('|')[0]}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

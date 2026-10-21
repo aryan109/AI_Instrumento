@@ -47,6 +47,14 @@ Pick a song, pick a **section** (built from the music's phrases), then work thro
 
 Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer keys: A–K are white keys, W E T Y U are black keys, and Space starts or stops. Results are saved on this device (IndexedDB) and show up as history and best-score badges per section or step. The sheet music is standard notation (Look → Sheet music switches to the time strip). On the first visit a banner shows while the piano sounds download.
 
+### Library, results, inspector and lab
+- **http://localhost:3000/library**: your songs (examples and imports kept on this device), progress per song, *Continue where you left off*, export of all learning data (JSON).
+- **Results** (link on the Learn page): mastery per section, timing histogram with early/late bias, accuracy over time, attempts, the recommended next step.
+- **Inspect** (link on the Learn page): piano roll with bar/beat grid, tempo lane, sections (automatic vs. edited) and a note table.
+- **http://localhost:3000/lab**: hardware test bench (MIDI monitor, latency flash, click generator) for the owner tests in [`docs/OWNER_TEST_GUIDE.md`](docs/OWNER_TEST_GUIDE.md).
+
+The Learn page also has **4 · Rhythm** (timing only, any key), mastery stages with a coach that suggests the next step (with its reason), tempo suggestions, a steady-tempo option, section editing (split / join / move) and input-delay calibration.
+
 ### Export a video from the command line
 
 ```bash

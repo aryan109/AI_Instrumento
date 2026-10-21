@@ -1,0 +1,48 @@
+/**
+ * The one on-device database ("keysutra", IndexedDB). Every store is created here so all adapters
+ * agree on the schema version; upgrades only ever add stores or indexes (no data loss).
+ *
+ *   v1  results            learning attempts (index: songId)
+ *   v2  songs              imported songs: timeline + original file bytes (index: hash)
+ *       positions          where the learner left off, one row per song
+ *       events             learner choices, e.g. accepting a tempo suggestion (index: songId)
+ *   v3  overrides          manual section-boundary edits per song and section size (key: songId|size)
+ */
+export const DB_NAME = 'keysutra';
+export const DB_VERSION = 3;
+
+export function req<T>(r: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+export function openDb(idb: IDBFactory): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const open = idb.open(DB_NAME, DB_VERSION);
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains('results')) db.createObjectStore('results', { keyPath: 'id' }).createIndex('songId', 'songId');
+      if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' }).createIndex('hash', 'hash');
+      if (!db.objectStoreNames.contains('positions')) db.createObjectStore('positions', { keyPath: 'songId' });
+      if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: 'id' }).createIndex('songId', 'songId');
+      if (!db.objectStoreNames.contains('overrides')) db.createObjectStore('overrides', { keyPath: 'key' }).createIndex('songId', 'songId');
+    };
+    open.onsuccess = () => {
+      // an older tab must not block a newer schema: let go when another tab upgrades
+      open.result.onversionchange = () => open.result.close();
+      resolve(open.result);
+    };
+    open.onerror = () => reject(open.error);
+    open.onblocked = () => reject(new Error('Database upgrade blocked by another open tab'));
+  });
+}
+
+export const hasIndexedDb = () => {
+  try {
+    return typeof indexedDB !== 'undefined';
+  } catch {
+    return false;
+  }
+};

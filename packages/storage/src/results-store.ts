@@ -2,8 +2,9 @@
  * Learning results, stored on this device (IndexedDB in browsers, in-memory elsewhere).
  * Local-first per Master Doc §10–11: nothing here touches the network.
  */
+import { openDb, req, hasIndexedDb } from './db';
 
-export type LearnMode = 'learn' | 'practise' | 'test';
+export type LearnMode = 'learn' | 'practise' | 'test' | 'rhythm';
 
 export interface LearnResult {
   id: string;
@@ -32,6 +33,14 @@ export interface LearnResult {
   wrong?: number;
   accuracy?: number;
   timing?: number;
+  /** test: missed notes that were critical (phrase ends, downbeats, long notes) */
+  criticalMissed?: number;
+  /** test: ids of missed notes, to spot notes missed again and again */
+  missedIds?: number[];
+  /** test / rhythm: real-time offsets (ms, negative = early) of the matched presses */
+  offsetsMs?: number[];
+  /** rhythm mode: taps that matched no onset */
+  extra?: number;
   // practise mode
   groupsTotal?: number;
   cleanGroups?: number;
@@ -63,33 +72,13 @@ export class MemoryResultsStore implements ResultsStore {
   }
 }
 
-const DB = 'keysutra';
 const STORE = 'results';
-const VERSION = 1;
-
-function req<T>(r: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-}
 
 export class IndexedDbResultsStore implements ResultsStore {
   private db: Promise<IDBDatabase>;
 
   constructor(private readonly idb: IDBFactory = indexedDB) {
-    this.db = new Promise((resolve, reject) => {
-      const open = this.idb.open(DB, VERSION);
-      open.onupgradeneeded = () => {
-        const db = open.result;
-        if (!db.objectStoreNames.contains(STORE)) {
-          const store = db.createObjectStore(STORE, { keyPath: 'id' });
-          store.createIndex('songId', 'songId');
-        }
-      };
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
+    this.db = openDb(this.idb);
   }
 
   private async tx(mode: IDBTransactionMode) {
@@ -117,7 +106,7 @@ export class IndexedDbResultsStore implements ResultsStore {
 /** IndexedDB when available (browsers), otherwise in-memory (tests, SSR). */
 export function openResultsStore(): ResultsStore {
   try {
-    if (typeof indexedDB !== 'undefined') return new IndexedDbResultsStore();
+    if (hasIndexedDb()) return new IndexedDbResultsStore();
   } catch {
     /* private mode / blocked storage */
   }

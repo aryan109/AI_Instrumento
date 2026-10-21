@@ -220,7 +220,10 @@ export class LiveTestSession {
     let bestDelta = Infinity;
     for (const n of this.notes) {
       if (n.start > songTime + this.accept) break;
-      if (n.pitch !== pitch || this.outcome.has(n.id)) continue;
+      // "missed" is provisional: a press whose own timestamp is inside the window still claims the
+      // note even if it is processed late (the sweep may have run first on a busy page)
+      const o = this.outcome.get(n.id);
+      if (n.pitch !== pitch || (o !== undefined && o !== 'missed')) continue;
       const d = Math.abs(songTime - n.start);
       if (d <= this.accept && d < bestDelta) {
         best = n;
@@ -277,5 +280,132 @@ export class LiveTestSession {
   isFinished(songTime: number): boolean {
     const last = this.notes[this.notes.length - 1];
     return !last || songTime > last.start + this.accept;
+  }
+}
+
+// ---------------------------------------------------------------------------------------- Rhythm
+
+export interface LiveRhythmOptions {
+  /** accept window as a share of a beat (real time), clamped to [minSec, maxSec] */
+  beatShare: number;
+  minSec: number;
+  maxSec: number;
+  /** presses closer than this (real seconds) are one tap, so a mashed chord counts once */
+  collapseSec: number;
+}
+
+export const DEFAULT_LIVE_RHYTHM: LiveRhythmOptions = { beatShare: 0.15, minSec: 0.04, maxSec: 0.15, collapseSec: 0.03 };
+
+export interface LiveRhythmCounts {
+  total: number;
+  correct: number;
+  early: number;
+  late: number;
+  missed: number;
+  extra: number;
+  pending: number;
+}
+
+/**
+ * Rhythm-only test (plan L3.2): the targets are onset groups (a chord is one target), pitch is
+ * ignored, any key counts. The accept window is 15% of a beat at the played tempo, between 40 and
+ * 150 ms; inside half of it is on time.
+ */
+export class LiveRhythmSession {
+  readonly outcome: NoteOutcome[];
+  /** real-time offsets (ms, negative = early) of matched taps */
+  readonly offsetsMs: number[] = [];
+  readonly extras: number[] = [];
+  private lastTapSong = -Infinity;
+  /** accept window in real seconds */
+  readonly windowSec: number;
+
+  constructor(
+    readonly groups: OnsetGroup[],
+    /** tempo scale; song seconds = real seconds × rate */
+    readonly rate: number,
+    beatSec: number,
+    readonly opts: LiveRhythmOptions = DEFAULT_LIVE_RHYTHM,
+  ) {
+    this.outcome = groups.map(() => undefined as unknown as NoteOutcome);
+    const realBeat = beatSec / rate;
+    this.windowSec = Math.min(opts.maxSec, Math.max(opts.minSec, realBeat * opts.beatShare));
+  }
+
+  /** matched already ("missed" stays claimable by a tap whose timestamp is inside the window) */
+  private done(i: number) {
+    return this.outcome[i] !== undefined && this.outcome[i] !== 'missed';
+  }
+
+  /** a tap at song time t (any key) */
+  tap(songTime: number): { kind: 'correct' | 'early' | 'late' | 'extra' | 'collapsed'; group?: number; offsetMs?: number } {
+    if (songTime - this.lastTapSong < this.opts.collapseSec * this.rate) return { kind: 'collapsed' };
+    this.lastTapSong = songTime;
+    const accept = this.windowSec * this.rate;
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < this.groups.length; i++) {
+      const g = this.groups[i];
+      if (g.time > songTime + accept) break;
+      if (this.done(i)) continue;
+      const d = Math.abs(songTime - g.time);
+      if (d <= accept && d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+    if (best < 0) {
+      this.extras.push(songTime);
+      return { kind: 'extra' };
+    }
+    const offsetMs = ((songTime - this.groups[best].time) / this.rate) * 1000;
+    const kind: NoteOutcome = Math.abs(offsetMs) <= (this.windowSec * 1000) / 2 ? 'correct' : offsetMs < 0 ? 'early' : 'late';
+    this.outcome[best] = kind;
+    this.offsetsMs.push(offsetMs);
+    return { kind, group: best, offsetMs };
+  }
+
+  sweep(songTime: number): number[] {
+    const accept = this.windowSec * this.rate;
+    const missed: number[] = [];
+    this.groups.forEach((g, i) => {
+      if (this.outcome[i] === undefined && g.time + accept < songTime) {
+        this.outcome[i] = 'missed';
+        missed.push(i);
+      }
+    });
+    return missed;
+  }
+
+  get counts(): LiveRhythmCounts {
+    const c: LiveRhythmCounts = { total: this.groups.length, correct: 0, early: 0, late: 0, missed: 0, extra: this.extras.length, pending: 0 };
+    for (const o of this.outcome) {
+      if (o === undefined) c.pending += 1;
+      else c[o] += 1;
+    }
+    return c;
+  }
+
+  /** targets hit (early/late included) / (targets + extra taps) */
+  get accuracy(): number {
+    const c = this.counts;
+    const hit = c.correct + c.early + c.late;
+    return c.total + c.extra === 0 ? 0 : hit / (c.total + c.extra);
+  }
+
+  get timing(): number {
+    const c = this.counts;
+    const hit = c.correct + c.early + c.late;
+    return hit === 0 ? 0 : c.correct / hit;
+  }
+
+  /** mean offset of matched taps (ms): negative = rushing, positive = dragging */
+  get meanOffsetMs(): number {
+    return this.offsetsMs.length ? this.offsetsMs.reduce((a, b) => a + b, 0) / this.offsetsMs.length : 0;
+  }
+
+  isFinished(songTime: number): boolean {
+    const last = this.groups[this.groups.length - 1];
+    return !last || songTime > last.time + this.windowSec * this.rate;
   }
 }

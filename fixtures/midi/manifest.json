@@ -1,0 +1,134 @@
+[
+ {
+  "name": "type0_scale",
+  "file": "type0_scale.mid",
+  "notes": 8,
+  "error": null
+ },
+ {
+  "name": "tempo_ramp",
+  "file": "tempo_ramp.mid",
+  "notes": 12,
+  "error": null
+ },
+ {
+  "name": "tempo_change_mid_song",
+  "file": "tempo_change_mid_song.mid",
+  "notes": 32,
+  "error": null
+ },
+ {
+  "name": "timesig_44_34_68",
+  "file": "timesig_44_34_68.mid",
+  "notes": 26,
+  "error": null
+ },
+ {
+  "name": "pickup_bar",
+  "file": "pickup_bar.mid",
+  "notes": 9,
+  "error": null
+ },
+ {
+  "name": "sustain_pedal",
+  "file": "sustain_pedal.mid",
+  "notes": 6,
+  "error": null
+ },
+ {
+  "name": "overlap_same_pitch",
+  "file": "overlap_same_pitch.mid",
+  "notes": 3,
+  "error": null
+ },
+ {
+  "name": "dense_chords",
+  "file": "dense_chords.mid",
+  "notes": 96,
+  "error": null
+ },
+ {
+  "name": "two_hands_one_track",
+  "file": "two_hands_one_track.mid",
+  "notes": 24,
+  "error": null
+ },
+ {
+  "name": "two_hands_two_tracks",
+  "file": "two_hands_two_tracks.mid",
+  "notes": 24,
+  "error": null
+ },
+ {
+  "name": "drums_only",
+  "file": "drums_only.mid",
+  "notes": 32,
+  "error": null
+ },
+ {
+  "name": "long_12min",
+  "file": "long_12min.mid",
+  "notes": 4320,
+  "error": null
+ },
+ {
+  "name": "fast_16ths_160",
+  "file": "fast_16ths_160.mid",
+  "notes": 256,
+  "error": null
+ },
+ {
+  "name": "dangling_notes",
+  "file": "dangling_notes.mid",
+  "notes": 2,
+  "error": null
+ },
+ {
+  "name": "no_tempo_no_timesig",
+  "file": "no_tempo_no_timesig.mid",
+  "notes": 8,
+  "error": null
+ },
+ {
+  "name": "key_e_minor",
+  "file": "key_e_minor.mid",
+  "notes": 4,
+  "error": null
+ },
+ {
+  "name": "running_status",
+  "file": "running_status.mid",
+  "notes": 5,
+  "error": null
+ },
+ {
+  "name": "dense_bench_2000",
+  "file": "dense_bench_2000.mid",
+  "notes": 2000,
+  "error": null
+ },
+ {
+  "name": "jan_gan_man_lead",
+  "file": "jan_gan_man_lead.mid",
+  "notes": 131,
+  "error": null
+ },
+ {
+  "name": "jan_gan_man_full",
+  "file": "jan_gan_man_full.mid",
+  "notes": 2173,
+  "error": null
+ },
+ {
+  "name": "malformed_truncated",
+  "file": "malformed_truncated.mid",
+  "notes": null,
+  "error": "EOFError"
+ },
+ {
+  "name": "malformed_not_midi",
+  "file": "malformed_not_midi.mid",
+  "notes": null,
+  "error": "OSError"
+ }
+]

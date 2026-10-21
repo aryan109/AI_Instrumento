@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import type { LabelMode, ThemeId, ViewMode, GuideOptions } from '@keysutra/engine';
 import type { PerformancePlayer, PianoChain } from '@keysutra/audio';
-import { assertTimeline, type Timeline, type TimelineNote } from '@keysutra/timeline-schema';
+import type { TimelineNote } from '@keysutra/timeline-schema';
 import {
   buildSections,
   joinSections,
@@ -14,34 +14,54 @@ import {
   bracketLabel,
   SECTION_SIZES,
   WebMidiAdapter,
+  stageFor,
+  recommend,
+  suggestedStartTempo,
+  applyTempoMode,
+  hasTempoChanges,
+  medianBpm,
+  splitSectionEdit,
+  mergeSectionEdit,
+  moveBoundaryEdit,
+  NO_EDITS,
+  type SectionEdits,
+  type TempoMode,
+  type Progress,
+  type Recommendation,
   type SectionSize,
   type LearnSection,
   type LoopCount,
   type InputEvent,
 } from '@keysutra/learning-engine';
-import { openResultsStore, type LearnMode, type LearnResult, type ResultsStore } from '@keysutra/storage';
+import { openResultsStore, openLibraryStore, type LearnMode, type LearnResult, type ResultsStore, type LibraryStore } from '@keysutra/storage';
 import { VirtualPiano, type KeyHighlightState } from '@keysutra/ui';
 import { ModeRunner, noteName, type RunnerUi } from './runner';
 import SheetStrip, { type SheetNoteState } from './SheetStrip';
 import ProgressTimeline from './ProgressTimeline';
 import RhythmSheet from './RhythmSheet';
 import type { Frame } from './LearnStage';
+import CoachPanel from './CoachPanel';
+import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
+import { listExamples, loadSong, importMidi, type Song } from './songs';
 
 const LearnStage = dynamic(() => import('./LearnStage'), { ssr: false });
-
-type Song = { id: string; title: string; timeline: Timeline };
 
 const MODES: { id: LearnMode; label: string; hint: string }[] = [
   { id: 'learn', label: '1 · Learn', hint: 'Watch and listen. The lights show which key to press, in order. You do not need to play.' },
   { id: 'practise', label: '2 · Practise', hint: 'The music waits for you. Press the glowing key to move to the next note.' },
   { id: 'test', label: '3 · Test', hint: 'No guide lights. Play from the sheet in time; every note is scored live.' },
+  { id: 'rhythm', label: '4 · Rhythm', hint: 'Rhythm only: pitch is ignored and any key counts. Tap in time on every note; chords count once.' },
 ];
 
 const GUIDES: Record<LearnMode, GuideOptions> = {
   learn: { notesVisible: true, autoKeys: true, title: false },
   practise: { notesVisible: true, autoKeys: false, title: false },
-  test: { notesVisible: false, autoKeys: false, title: false },
+  // test modes hide what is coming, but show each note once it has been judged
+  test: { notesVisible: false, autoKeys: false, title: false, revealJudged: true },
+  rhythm: { notesVisible: false, autoKeys: false, title: false, revealJudged: true },
 };
+const timed = (m: LearnMode) => m === 'test' || m === 'rhythm';
+const SIZE_ORDER: SectionSize[] = ['small', 'medium', 'large', 'phrase'];
 
 const LOOPS: LoopCount[] = [1, 3, 5, 'infinite'];
 // computer keyboard: home row = white keys, top row = black keys, starting on the lowest C shown
@@ -60,8 +80,9 @@ interface Prefs {
   joinPrevious: boolean;
   fromStart: boolean;
   sheet: SheetStyle;
+  tempoMode: TempoMode;
 }
-const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard' };
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original' };
 function loadPrefs(): Prefs {
   try {
     return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
@@ -76,6 +97,12 @@ const rangeKey = (sections: LearnSection[], from: number, to: number) =>
 
 export default function LearnApp() {
   const [examples, setExamples] = useState<string[]>([]);
+  const [savedSongs, setSavedSongs] = useState<{ id: string; title: string }[]>([]);
+  const [offsets, setOffsets] = useState<Offsets>({ midi: 0, screen: 0 });
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [midiDevices, setMidiDevices] = useState<string[]>([]);
+  const [edits, setEdits] = useState<SectionEdits>(NO_EDITS);
+  const [editing, setEditing] = useState(false);
   const [song, setSong] = useState<Song | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sectionIdx, setSectionIdx] = useState(0);
@@ -101,8 +128,14 @@ export default function LearnApp() {
   const chainRef = useRef<PianoChain | null>(null);
   const runnerRef = useRef<ModeRunner | null>(null);
   const storeRef = useRef<ResultsStore | null>(null);
+  const libraryRef = useRef<LibraryStore | null>(null);
+  const calibTap = useRef<((kind: InputKind, hostMs: number) => void) | null>(null);
+  const restoring = useRef(false);
 
-  useEffect(() => setPrefs(loadPrefs()), []);
+  useEffect(() => {
+    setPrefs(loadPrefs());
+    setOffsets(loadOffsets());
+  }, []);
   const updatePrefs = useCallback((p: Partial<Prefs>) => {
     setPrefs((old) => {
       const next = { ...old, ...p };
@@ -115,7 +148,29 @@ export default function LearnApp() {
     });
   }, []);
 
-  const sections = useMemo(() => (song ? buildSections(song.timeline, { size: prefs.size }) : []), [song, prefs.size]);
+  // the timeline actually practised: the song's own tempo, or one steady tempo (labelled in the UI)
+  const timeline = useMemo(() => (song ? applyTempoMode(song.timeline, prefs.tempoMode) : null), [song, prefs.tempoMode]);
+  const tempoVaries = useMemo(() => (song ? hasTempoChanges(song.timeline) : false), [song]);
+
+  // manual boundary edits for this song + section size (stored on the device)
+  useEffect(() => {
+    let live = true;
+    setEdits(NO_EDITS);
+    if (song) void libraryRef.current?.getOverride(song.id, prefs.size).then((o) => live && o && setEdits({ add: o.add, remove: o.remove }));
+    return () => {
+      live = false;
+    };
+  }, [song, prefs.size]);
+  const saveEdits = useCallback(
+    (next: SectionEdits) => {
+      setEdits(next);
+      if (song) void libraryRef.current?.setOverride(song.id, prefs.size, next);
+    },
+    [song, prefs.size],
+  );
+  const edited = edits.add.length + edits.remove.length > 0;
+
+  const sections = useMemo(() => (timeline ? buildSections(timeline, { size: prefs.size, edits }) : []), [timeline, prefs.size, edits]);
   const plan = useMemo(
     () => buildBracketPlan(sections.length, { joinPrevious: prefs.joinPrevious, window: prefs.fromStart ? Infinity : 4 }),
     [sections.length, prefs.joinPrevious, prefs.fromStart],
@@ -123,11 +178,11 @@ export default function LearnApp() {
   const step = plan[Math.min(stepIdx, Math.max(0, plan.length - 1))];
   // the practice unit: one section, or a bracketed range of sections played as one
   const section: LearnSection | undefined = useMemo(() => {
-    if (!song || !sections.length) return undefined;
-    if (prefs.plan === 'bracket' && step) return joinSections(song.timeline, sections, step.from, step.to);
+    if (!timeline || !sections.length) return undefined;
+    if (prefs.plan === 'bracket' && step) return joinSections(timeline, sections, step.from, step.to);
     return sections[Math.min(sectionIdx, sections.length - 1)];
-  }, [song, sections, prefs.plan, step, sectionIdx]);
-  const notes = useMemo(() => (song && section ? sectionNotes(song.timeline, section) : []), [song, section]);
+  }, [timeline, sections, prefs.plan, step, sectionIdx]);
+  const notes = useMemo(() => (timeline && section ? sectionNotes(timeline, section) : []), [timeline, section]);
   const tonicPc = song?.timeline.meta.keyTonicPc ?? 0;
   const range = useMemo(() => {
     if (!notes.length) return { lo: 60, hi: 72 };
@@ -152,15 +207,22 @@ export default function LearnApp() {
         () => !disposed && setPiano('failed'),
       );
     });
-    fetch('/api/analyzer/examples')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Analyzer is not running (port 8000). Start it with npm run dev.'))))
-      .then((list: { name: string }[]) => {
-        const names = list.map((e) => e.name);
+    libraryRef.current = openLibraryStore();
+    if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnStores: unknown }).__learnStores = { results: storeRef.current, library: libraryRef.current };
+    void refreshSaved();
+    // ?song=<id> opens a song (the library's "Continue"); otherwise the first example
+    const wanted = new URLSearchParams(window.location.search).get('song');
+    listExamples()
+      .then((names) => {
         setExamples(names);
         const first = names.find((n) => n.includes('piano_lead')) ?? names[0];
-        if (first) void loadExample(first);
+        if (wanted) void openSong(wanted);
+        else if (first) void openSong(`example:${first}`);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => {
+        setError(e.message);
+        if (wanted && !wanted.startsWith('example:')) void openSong(wanted);
+      });
     return () => {
       disposed = true;
       runnerRef.current?.dispose();
@@ -170,36 +232,59 @@ export default function LearnApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadExample = useCallback(async (name: string) => {
-    try {
-      const r = await fetch(`/api/analyzer/examples/${encodeURIComponent(name)}/timeline?selection=lead`);
-      if (!r.ok) throw new Error((await r.json()).detail ?? r.statusText);
-      const tl = assertTimeline(await r.json());
-      setSong({ id: `example:${name}`, title: tl.meta.title, timeline: tl });
-      setSectionIdx(0);
-      setStepIdx(0);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  const refreshSaved = useCallback(async () => {
+    const lib = libraryRef.current;
+    if (lib) setSavedSongs((await lib.listSongs()).map((x) => ({ id: x.id, title: x.title })));
   }, []);
 
-  const upload = useCallback(async (file: File) => {
-    const body = new FormData();
-    body.append('file', file);
-    try {
-      const r = await fetch('/api/analyzer/scores?selection=lead', { method: 'POST', body });
-      const json = await r.json();
-      if (!r.ok) throw new Error(json.detail ?? 'Upload failed');
-      const tl = assertTimeline(json.timeline);
-      setSong({ id: `upload:${json.id}`, title: tl.meta.title, timeline: tl });
-      setSectionIdx(0);
-      setStepIdx(0);
+  /** show a song, resuming where the learner left off (or at a comfortable tempo the first time) */
+  const showSong = useCallback(
+    async (next: Song) => {
+      const pos = await libraryRef.current?.getPosition(next.id);
+      restoring.current = true;
+      setSong(next);
       setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
+      if (pos) {
+        updatePrefs({ plan: pos.plan, size: pos.size as SectionSize });
+        setSectionIdx(pos.sectionIndex);
+        setStepIdx(pos.stepIndex);
+        setMode(pos.mode as LearnMode);
+        setTempo(pos.tempo);
+      } else {
+        setSectionIdx(0);
+        setStepIdx(0);
+        setMode('learn');
+        setTempo(suggestedStartTempo(next.timeline.notes, next.timeline.meta.bpm));
+      }
+      setTimeout(() => (restoring.current = false), 0);
+    },
+    [updatePrefs],
+  );
+
+  const openSong = useCallback(
+    async (id: string) => {
+      try {
+        await showSong(await loadSong(id, libraryRef.current ?? openLibraryStore()));
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [showSong],
+  );
+
+  const upload = useCallback(
+    async (file: File) => {
+      try {
+        const next = await importMidi(file, libraryRef.current ?? openLibraryStore());
+        await refreshSaved();
+        await showSong(next);
+        window.history.replaceState(null, '', `/learn?song=${encodeURIComponent(next.id)}`);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [refreshSaved, showSong],
+  );
 
   // history for this song
   const refreshHistory = useCallback(async () => {
@@ -211,15 +296,15 @@ export default function LearnApp() {
   }, [refreshHistory]);
 
   useEffect(() => {
-    if (song) playerRef.current?.load(song.timeline);
-  }, [song]);
+    if (timeline) playerRef.current?.load(timeline);
+  }, [timeline]);
 
   // ------------------------------------------------------------------ runner lifecycle
   const buildRunner = useCallback(() => {
-    if (!song || !section || !playerRef.current) return null;
+    if (!song || !timeline || !section || !playerRef.current) return null;
     runnerRef.current?.dispose();
     const runner = new ModeRunner({
-      timeline: song.timeline,
+      timeline,
       section,
       notes,
       mode,
@@ -240,7 +325,7 @@ export default function LearnApp() {
     runnerRef.current = runner;
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnRunner: ModeRunner }).__learnRunner = runner;
     return runner;
-  }, [song, section, notes, mode, loops, tempo, metronome, refreshHistory]);
+  }, [song, timeline, section, notes, mode, loops, tempo, metronome, refreshHistory]);
 
   // a fresh idle runner whenever the selection changes, so the stage shows the right section
   useEffect(() => {
@@ -262,8 +347,12 @@ export default function LearnApp() {
   }, [buildRunner]);
 
   // ------------------------------------------------------------------ input (MIDI, virtual, QWERTY)
-  const onPress = useCallback((pitch: number, hostTime: number, velocity = 100) => {
-    runnerRef.current?.press(pitch, hostTime, velocity);
+  const offsetsRef = useRef(offsets);
+  offsetsRef.current = offsets;
+  const onPress = useCallback((pitch: number, hostTime: number, velocity = 100, kind: InputKind = 'screen') => {
+    calibTap.current?.(kind, hostTime);
+    // the calibrated delay of this kind of input is taken off before scoring
+    runnerRef.current?.press(pitch, hostTime - offsetsRef.current[kind], velocity);
     if (!chainRef.current?.sampler.loaded) setSilentPress(true);
     setHeld((m) => new Map(m).set(pitch, true));
   }, []);
@@ -278,12 +367,22 @@ export default function LearnApp() {
 
   useEffect(() => {
     const adapter = new WebMidiAdapter();
-    const listener = (e: InputEvent) => (e.kind === 'on' ? onPress(e.pitch, e.hostTime, e.velocity) : onRelease(e.pitch));
+    const listener = (e: InputEvent) => (e.kind === 'on' ? onPress(e.pitch, e.hostTime, e.velocity, 'midi') : onRelease(e.pitch));
     adapter.addListener(listener);
-    void adapter.init().then((ok) => setMidiStatus(ok ? 'MIDI ready: play your keyboard' : 'No MIDI access (use the on-screen piano or keys A–K)'));
-    return () => adapter.removeListener(listener);
+    const offDevices = adapter.onDevicesChanged((list) => setMidiDevices(list.map((d) => d.name)));
+    void adapter.init().then((ok) =>
+      setMidiStatus(
+        ok ? 'MIDI ready' : window.isSecureContext ? 'No MIDI access (allow MIDI for this site, or use the on-screen piano / keys A–K)' : 'MIDI needs https or localhost; use the on-screen piano / keys A–K',
+      ),
+    );
+    return () => {
+      adapter.removeListener(listener);
+      offDevices();
+    };
   }, [onPress, onRelease]);
 
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.repeat || (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
@@ -295,6 +394,8 @@ export default function LearnApp() {
       }
       const off = QWERTY[e.key.toLowerCase()];
       if (off !== undefined) onPress(range.lo + off, performance.now());
+      // rhythm mode: any other letter or digit is a tap too
+      else if (modeRef.current === 'rhythm' && /^[a-z0-9]$/i.test(e.key)) onPress(range.lo, performance.now());
     };
     const up = (e: KeyboardEvent) => {
       const off = QWERTY[e.key.toLowerCase()];
@@ -318,7 +419,7 @@ export default function LearnApp() {
   const stateOf = useCallback(
     (n: TimelineNote): SheetNoteState => {
       if (!ui) return 'upcoming';
-      if (ui.mode === 'test') {
+      if (ui.mode === 'test' || ui.mode === 'rhythm') {
         const o = ui.outcomes?.get(n.id);
         if (o === 'correct') return 'correct';
         if (o === 'early' || o === 'late') return 'close';
@@ -351,38 +452,142 @@ export default function LearnApp() {
     return m;
   }, [history]);
   const practised = useMemo(() => new Set(history.filter((r) => r.mode === 'practise').map(keyOf)), [history]);
+  const byKey = useMemo(() => {
+    const m = new Map<string, LearnResult[]>();
+    for (const r of history) m.set(keyOf(r), [...(m.get(keyOf(r)) ?? []), r]);
+    return m;
+  }, [history]);
+  const progressOf = useCallback((key: string): Progress => stageFor(byKey.get(key) ?? []), [byKey]);
+  const unitKeys = useMemo(
+    () => (sections.length ? (prefs.plan === 'bracket' ? plan.map((p) => rangeKey(sections, p.from, p.to)) : sections.map((x) => x.key)) : []),
+    [sections, plan, prefs.plan],
+  );
+  const masteredCount = unitKeys.filter((k) => progressOf(k).stage === 'mastered').length;
+  const progress = progressOf(section?.key ?? '');
   const sectionHistory = history.filter((r) => keyOf(r) === section?.key).slice(-6).reverse();
   const hasNext = prefs.plan === 'bracket' ? stepIdx < plan.length - 1 : !!section && section.index < sections.length - 1;
   const goNext = () => (prefs.plan === 'bracket' ? setStepIdx((i) => Math.min(plan.length - 1, i + 1)) : section && setSectionIdx(section.index + 1));
-  const badges = (key: string) => (
-    <span className="sec-badges">
-      {practised.has(key) && <em className="badge ok" title="Practised">✓</em>}
-      {best.has(key) && <em className="badge">{pctLabel(best.get(key))}</em>}
-    </span>
+  const badges = (key: string) => {
+    const st = progressOf(key).stage;
+    return (
+      <span className="sec-badges">
+        {st === 'mastered' ? (
+          <em className="badge star" title="Mastered">★</em>
+        ) : st === 'passed' ? (
+          <em className="badge ok" title="Passed a test">✓✓</em>
+        ) : (
+          practised.has(key) && <em className="badge ok" title="Practised">✓</em>
+        )}
+        {best.has(key) && <em className="badge">{pctLabel(best.get(key))}</em>}
+      </span>
+    );
+  };
+  const unitAttempts = byKey.get(section?.key ?? '') ?? [];
+  const canShrink = SIZE_ORDER.indexOf(prefs.size) > 0;
+  const recommendations = useMemo(
+    () =>
+      section
+        ? recommend({ attempts: unitAttempts, tempo, hasNext, canShrink }).filter((x) => !dismissed.has(`${section.key}:${unitAttempts.length}:${x.id}`))
+        : [],
+    [section, unitAttempts, tempo, hasNext, canShrink, dismissed],
   );
+  const logChoice = (rec: Recommendation, accepted: boolean) => {
+    if (!song || !section) return;
+    void libraryRef.current?.logEvent({
+      songId: song.id,
+      at: Date.now(),
+      kind: rec.action.kind === 'tempo' ? 'tempoSuggestion' : 'recommendation',
+      accepted,
+      detail: { id: rec.id, unit: section.key, tempo, to: rec.action.kind === 'tempo' ? rec.action.to : undefined },
+    });
+  };
+  const actOn = (rec: Recommendation) => {
+    logChoice(rec, true);
+    const a = rec.action;
+    if (a.kind === 'mode') setMode(a.mode === 'learn' || a.mode === 'practise' || a.mode === 'test' || a.mode === 'rhythm' ? a.mode : 'test');
+    else if (a.kind === 'tempo') setTempo(a.to);
+    else if (a.kind === 'next') goNext();
+    else if (a.kind === 'review') setMode('test');
+    else if (a.kind === 'smaller' && canShrink) {
+      updatePrefs({ size: SIZE_ORDER[SIZE_ORDER.indexOf(prefs.size) - 1] });
+      setSectionIdx(0);
+      setStepIdx(0);
+    }
+  };
+  const dismiss = (rec: Recommendation) => {
+    logChoice(rec, false);
+    if (section) setDismissed((d) => new Set(d).add(`${section.key}:${unitAttempts.length}:${rec.id}`));
+  };
+
+  // remember where the learner is, for "continue where you left off"
+  useEffect(() => {
+    if (!song || !sections.length || restoring.current) return;
+    void libraryRef.current?.setPosition({
+      songId: song.id,
+      songTitle: song.title,
+      plan: prefs.plan,
+      size: prefs.size,
+      sectionIndex: sectionIdx,
+      stepIndex: stepIdx,
+      mode,
+      tempo,
+      mastered: masteredCount,
+      total: unitKeys.length,
+      at: Date.now(),
+    });
+  }, [song, sections.length, prefs.plan, prefs.size, sectionIdx, stepIdx, mode, tempo, masteredCount, unitKeys.length]);
   const running = ui?.state === 'running' || ui?.state === 'countIn';
   const modeInfo = MODES.find((m) => m.id === mode)!;
 
   return (
     <div className="learn">
       <header className="learn-top">
-        <Link href="/" className="ghost">← Studio</Link>
+        <nav className="learn-nav">
+          <Link href="/" className="ghost">← Studio</Link>
+          <Link href="/library" className="ghost">Library</Link>
+          {song && (
+            <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">
+              Results
+            </Link>
+          )}
+          {song && (
+            <Link href={`/debug/timeline?song=${encodeURIComponent(song.id)}`} className="ghost" title="Timeline inspector">
+              Inspect
+            </Link>
+          )}
+          <Link href="/lab" className="ghost" title="Hardware test bench">
+            Lab
+          </Link>
+        </nav>
         <div className="learn-title">
           <strong>{song?.title ?? 'KeySutra Learn'}</strong>
           {song && (
             <span>
-              {song.timeline.meta.noteCount} notes · {Math.round(song.timeline.meta.bpm)} BPM · {sections.length} sections
+              {song.timeline.meta.noteCount} notes · {Math.round(timeline?.meta.bpm ?? song.timeline.meta.bpm)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' (steady)' : ''} · {sections.length} sections{edited ? ' (edited)' : ''}
               {prefs.plan === 'bracket' ? ` · ${plan.length} steps` : ''}
             </span>
           )}
         </div>
-        <select value={song?.id.startsWith('example:') ? song.id.slice(8) : ''} onChange={(e) => void loadExample(e.target.value)} aria-label="Choose a song">
-          {song?.id.startsWith('upload:') && <option value="">{song.title}</option>}
-          {examples.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
+        <select value={song?.id ?? ''} onChange={(e) => void openSong(e.target.value)} aria-label="Choose a song">
+          {!song && <option value="">Loading…</option>}
+          {examples.length > 0 && (
+            <optgroup label="Examples">
+              {examples.map((n) => (
+                <option key={n} value={`example:${n}`}>
+                  {n}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {savedSongs.length > 0 && (
+            <optgroup label="Imported on this device">
+              {savedSongs.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         <label className="upload small">
           <input type="file" accept=".mid,.midi" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
@@ -432,6 +637,18 @@ export default function LearnApp() {
               ))}
             </select>
           </label>
+          {prefs.plan === 'single' && (
+            <div className="edit-row">
+              <button className={editing ? 'ghost on' : 'ghost'} onClick={() => setEditing((v) => !v)} disabled={running} aria-pressed={editing}>
+                {editing ? 'Done editing' : 'Edit sections'}
+              </button>
+              {edited && (
+                <button className="ghost" onClick={() => saveEdits(NO_EDITS)} disabled={running}>
+                  Reset to automatic
+                </button>
+              )}
+            </div>
+          )}
           {prefs.plan === 'single' ? (
             <ol>
               {sections.map((s) => (
@@ -443,6 +660,22 @@ export default function LearnApp() {
                     </span>
                     {badges(s.key)}
                   </button>
+                  {editing && timeline && (
+                    <div className="sec-edit" aria-label={`Edit ${s.name}`}>
+                      <button title="Start this section one note earlier" disabled={s.index === 0} onClick={() => saveEdits(moveBoundaryEdit(timeline, sections, s.index, -1, edits))}>
+                        ◀
+                      </button>
+                      <button title="Start this section one note later" disabled={s.index === 0} onClick={() => saveEdits(moveBoundaryEdit(timeline, sections, s.index, 1, edits))}>
+                        ▶
+                      </button>
+                      <button title="Split in two at the longest gap" disabled={s.noteCount < 2} onClick={() => saveEdits(splitSectionEdit(timeline, sections, s.index, edits))}>
+                        Split
+                      </button>
+                      <button title="Join with the next section" disabled={s.index >= sections.length - 1} onClick={() => saveEdits(mergeSectionEdit(sections, s.index, edits))}>
+                        Join next
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>
@@ -506,7 +739,7 @@ export default function LearnApp() {
             <button className="play" onClick={() => (running ? stop() : void start())} disabled={!section} aria-label={running ? 'Stop' : 'Start'}>
               {running ? '■' : '▶'}
             </button>
-            {mode !== 'test' && (
+            {!timed(mode) && (
               <div className="seg" aria-label="Repeat count">
                 {LOOPS.map((l) => (
                   <button key={String(l)} className={loops === l ? 'on' : ''} onClick={() => setLoops(l)} disabled={running}>
@@ -518,31 +751,72 @@ export default function LearnApp() {
             <label className="tempo">
               Tempo {Math.round(tempo * 100)}%
               <input type="range" min={0.25} max={1.25} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} disabled={running} />
-              <small>{Math.round((song?.timeline.meta.bpm ?? 120) * tempo)} BPM</small>
+              <small>
+                {Math.round((timeline?.meta.bpm ?? 120) * tempo)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' · steady' : ''}
+              </small>
             </label>
-            {mode === 'test' && (
+            <label className="tempo-mode">
+              <select value={prefs.tempoMode} onChange={(e) => updatePrefs({ tempoMode: e.target.value as TempoMode })} disabled={running} aria-label="Tempo mode">
+                <option value="original">Song's own tempo</option>
+                <option value="simplifiedFixed">Steady tempo (simplified)</option>
+              </select>
+            </label>
+            {prefs.tempoMode === 'simplifiedFixed' && (
+              <span className="steady-badge" data-testid="steady-badge" title="Every beat has the same length; the song's own tempo changes are smoothed out">
+                Simplified: steady {Math.round(medianBpm(song?.timeline ?? timeline!))} BPM{tempoVaries ? ' (the original speeds up and slows down)' : ''}
+              </span>
+            )}
+            {timed(mode) && (
               <label className="check">
                 <input type="checkbox" checked={metronome} onChange={(e) => setMetronome(e.target.checked)} disabled={running} /> Metronome
               </label>
             )}
             <span className="pass">
-              {ui && ui.mode !== 'test' && (ui.state === 'running' || ui.state === 'finished') ? `Pass ${ui.pass}${ui.passes ? ` of ${ui.passes}` : ''}` : ''}
+              {ui && !timed(ui.mode) && (ui.state === 'running' || ui.state === 'finished') ? `Pass ${ui.pass}${ui.passes ? ` of ${ui.passes}` : ''}` : ''}
             </span>
           </div>
 
           <div className="stage-box">
-            <LearnStage timeline={song?.timeline ?? null} theme={theme} view={view} noteLabels={mode === 'test' ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
+            <LearnStage timeline={timeline} theme={theme} view={view} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
             {ui?.callout && <div className={`callout ${ui.state === 'countIn' ? 'count' : ''}`}>{ui.callout}</div>}
             {mode === 'test' && ui?.test && (
               <div className="live-score" aria-live="polite">
                 <b className="ok">{ui.test.correct + ui.test.early + ui.test.late}</b> right · <b className="bad">{ui.test.wrong}</b> wrong · <b className="bad">{ui.test.missed}</b> missed
               </div>
             )}
+            {mode === 'rhythm' && ui?.rhythm && (
+              <div className="live-score" aria-live="polite">
+                <b className="ok">{ui.rhythm.correct}</b> on beat · <b>{ui.rhythm.early + ui.rhythm.late}</b> early/late · <b className="bad">{ui.rhythm.missed}</b> missed · <b className="bad">{ui.rhythm.extra}</b> extra
+              </div>
+            )}
+            {ui?.lastHit && ui.state === 'running' && performance.now() - ui.lastHit.at < 700 && (
+              <div key={ui.lastHit.at} className={`hit-marker ${ui.lastHit.kind}`} data-testid="hit-marker">
+                {ui.lastHit.kind === 'correct' ? 'On time' : `${Math.abs(Math.round(ui.lastHit.offsetMs))} ms ${ui.lastHit.kind}`}
+              </div>
+            )}
           </div>
+          {mode === 'rhythm' && (
+            <button
+              className="tap-pad"
+              data-testid="tap-pad"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onPress(range.lo, performance.now());
+              }}
+              onPointerUp={() => onRelease(range.lo)}
+            >
+              Tap in time · any key works
+              {ui?.rhythm && ui.meanOffsetMs !== undefined && (ui.rhythm.correct + ui.rhythm.early + ui.rhythm.late) > 0 && (
+                <small>
+                  {Math.abs(Math.round(ui.meanOffsetMs)) < 15 ? 'Right in the pocket' : ui.meanOffsetMs < 0 ? `Rushing by ${Math.round(-ui.meanOffsetMs)} ms` : `Dragging by ${Math.round(ui.meanOffsetMs)} ms`}
+                </small>
+              )}
+            </button>
+          )}
 
-          {song && prefs.sheet === 'standard' ? (
+          {timeline && prefs.sheet === 'standard' ? (
             <RhythmSheet
-              timeline={song.timeline}
+              timeline={timeline}
               notes={notes}
               time={ui?.time ?? section?.start ?? 0}
               stateOf={stateOf}
@@ -566,16 +840,34 @@ export default function LearnApp() {
               onNoteOn={(p, v) => onPress(p, performance.now(), v)}
               onNoteOff={onRelease}
             />
-            <p className="input-hint">
-              {midiStatus} · Computer keys: <kbd>A</kbd>–<kbd>K</kbd> = white keys from {noteName(range.lo, tonicPc)}, <kbd>W E T Y U</kbd> = black keys ·{' '}
+            <p className="input-hint" data-testid="input-hint">
+              {midiStatus}
+              {midiDevices.length ? `: ${midiDevices.join(', ')}` : midiStatus === 'MIDI ready' ? ' (no keyboard connected)' : ''} · Computer keys: <kbd>A</kbd>–<kbd>K</kbd> = white keys from {noteName(range.lo, tonicPc)}, <kbd>W E T Y U</kbd> = black keys ·{' '}
               <kbd>Space</kbd> start/stop
             </p>
           </div>
         </main>
 
         <aside className="learn-side">
+          {section && <CoachPanel unitName={section.name} progress={progress} recommendations={recommendations} disabled={running} onAct={actOn} onDismiss={dismiss} />}
           <section>
-            <h3>{mode === 'test' ? 'Score' : mode === 'practise' ? 'Practice' : 'Playback'}</h3>
+            <h3>{mode === 'test' ? 'Score' : mode === 'rhythm' ? 'Rhythm' : mode === 'practise' ? 'Practice' : 'Playback'}</h3>
+            {mode === 'rhythm' && (
+              <dl className="stats">
+                <dt>Hit</dt>
+                <dd>{pctLabel(ui?.accuracy)}</dd>
+                <dt>On beat</dt>
+                <dd>{pctLabel(ui?.timing)}</dd>
+                <dt>Early / late</dt>
+                <dd>
+                  {ui?.rhythm?.early ?? 0} / {ui?.rhythm?.late ?? 0}
+                </dd>
+                <dt>Missed / extra</dt>
+                <dd>
+                  {ui?.rhythm?.missed ?? 0} / {ui?.rhythm?.extra ?? 0}
+                </dd>
+              </dl>
+            )}
             {mode === 'test' && (
               <dl className="stats">
                 <dt>Accuracy</dt>
@@ -618,7 +910,7 @@ export default function LearnApp() {
             )}
             {lastResult && (
               <div className="result-card">
-                <strong>{lastResult.mode === 'test' ? `Test: ${pctLabel(lastResult.accuracy)}` : lastResult.mode === 'practise' ? `Practised ${lastResult.cleanGroups}/${lastResult.groupsTotal} first try` : `Watched ${lastResult.loops}×`}</strong>
+                <strong>{lastResult.mode === 'test' ? `Test: ${pctLabel(lastResult.accuracy)}` : lastResult.mode === 'rhythm' ? `Rhythm: ${pctLabel(lastResult.accuracy)} hit, ${pctLabel(lastResult.timing)} on beat` : lastResult.mode === 'practise' ? `Practised ${lastResult.cleanGroups}/${lastResult.groupsTotal} first try` : `Watched ${lastResult.loops}×`}</strong>
                 <span>Saved on this device.</span>
                 {hasNext && (
                   <button className="primary" onClick={goNext}>
@@ -638,7 +930,7 @@ export default function LearnApp() {
                 {sectionHistory.map((r) => (
                   <li key={r.id}>
                     <span>{r.mode}</span>
-                    <span>{r.mode === 'test' ? pctLabel(r.accuracy) : r.mode === 'practise' ? `${r.cleanGroups}/${r.groupsTotal}` : `${r.loops}×`}</span>
+                    <span>{timed(r.mode) ? pctLabel(r.accuracy) : r.mode === 'practise' ? `${r.cleanGroups}/${r.groupsTotal}` : `${r.loops}×`}</span>
                     <span>{Math.round(r.tempo * 100)}%</span>
                     <time>{new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
                   </li>
@@ -646,6 +938,8 @@ export default function LearnApp() {
               </ul>
             )}
           </section>
+
+          <Calibration offsets={offsets} onChange={setOffsets} register={(fn) => (calibTap.current = fn)} />
 
           <section>
             <h3>Look</h3>
