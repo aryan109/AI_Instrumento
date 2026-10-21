@@ -45,7 +45,7 @@
 | Performance Mode: outward energy (§6) | ⚠️ Partial | Effects are good, but all of them are learning-style (notes travel *toward* the keys). No live-input visuals, no suspense/release, no effect-module architecture. |
 | Cross-platform (§9) | ❌ Missing | Web only. No Expo or Tauri shells and no capability matrix. |
 | Cloud, sync, accounts (§10–11) | ❌ Missing | |
-| Analysis with confidence and correction (§7) | ⚠️ Minimal | Key signature is read from the file. No chord, section, motif or mood analysis, no confidence values. |
+| Analysis with confidence and correction (§7) | ✅ P5 (2026-10-21) | Key, metre, chords per bar, sections, motifs, mood and hedged raga influences, each with confidence; accept / edit / reject / revert; see §9b. Template/rule based, measured on a synthetic set. |
 | Teacher studio, lyrics, arrangements (§7–8) | ❌ Missing | Deliberately deferred. |
 | Test framework (§13) | ⚠️ Minimal | Python unit tests only. |
 
@@ -755,6 +755,18 @@ These run locally so they work offline:
 
 ### P5.5 Known-limitations document (S)
 - `docs/analysis-limitations.md`: what each analysis can and cannot infer, with the measured accuracy.
+
+### 9b. Status of P5 after the 2026-10-21 build
+| Item | Built | Tests / evidence |
+|---|---|---|
+| P5.1 | `music-core/analysis.ts` (`device-1`, offline): Krumhansl–Kessler key candidates with a confidence margin, duration × velocity pitch-class histogram, metre from the file flagged when missing, density and energy curves | unit: top-1 key **93.8 %** on the 32 labelled tonal songs (threshold 80 %), Jan Gan Man = D♭ major ([raw](../evidence/phase-P5/key-eval.json)) |
+| P5.2 | `services/analyzer/analysis.py` (`analysis-1`): key (with a melody-vs-arrangement conflict flag), bar grid, chord per bar (triad templates, bass-weighted, key prior, top 3), sections (repeated bar blocks on the self-similarity matrix + chord-loop edges, mirrored-edge check, A/B labels), repeated motifs (top voice, transposition-invariant), mood tags with evidence, raga *influences* (scale match, Sa from drone / low / tonic; always `candidate`, ≥ 2, ≤ 0.6); duplicate tracks vote once, drones only vote for Sa; async job API (`POST …/analysis`, `GET /analysis/jobs/{id}`), results cached per `sourceHash` + `analyzerVersion` | labelled set `fixtures/eval` (40 files): chords **100 %** by bar, boundary F **0.965** (±1 bar), labels pairwise F 0.974, motif recall 0.846, raga top-3 8/8, always flagged ([raw](../evidence/phase-P5/analysis-eval.json)); pytest: thresholds, API caching/force/errors, uploads, missing metre, duplicate tracks |
+| P5.3 | `music-core/analysis-review.ts`: decisions (accept / edit / reject) stored apart from the analysis (`analysis` store, DB v4), `applyReview`, revert, "changed since review" flag; inspector *Song analysis* panel + gold form lane; Studio summary; drops follow reviewed sections (`dropSchedule(…, sectionStarts)`, markers still win) and travel to the exporter (`--drops`); Learn *Song form* practice sections (`buildSections({ form })`, re-timed by bar for steady tempo) | unit (review, storage incl. v3→v4 upgrade, form sections, section drops); e2e: edit chord + split section → reload → re-analyse → still there → Learn song form → revert all |
+| P5.4 | `learning-engine/coach.ts`: evidence aggregator (per unit and per note misses, timing bias, tempo vs accuracy, repeat failures, session length, streaks, previous unit), 8 declarative rules (watch demo, rhythm only, split / shorten, BPM down, BPM up, review previous, combine, take a break — suggestion only) each with explanation, confidence and evidence, practice-flow steps fill the rest; specific encouragement; accept / dismiss logged as `coach` events; Learn coach panel shows *Why?* | unit: rule-by-rule synthetic histories, encouragement, property test over 400 generated histories against `BANNED_PHRASES`, wording snapshot; e2e: suggestion + evidence |
+| P5.5 | [`docs/analysis-limitations.md`](analysis-limitations.md): what each analysis can and cannot infer, measured accuracy, why the numbers are an upper bound | — |
+| Found by testing | (1) a float edge at exact beat positions made identical bars look different (fixed: epsilon on slot and overlap); (2) the full Jan Gan Man file has 13 copies of an E-minor guitar loop that outvoted the D♭ melody → duplicates vote once and a key conflict is reported; (3) the tanpura's Pa hid Malkauns → drone tracks only vote for Sa; (4) P4's drop markers never reached the Studio or the exported video → fixed with the section drops | as above |
+
+Still open in P5: your review of 5 songs (incl. an Indian song), the raga-wording check, section edits on 3 songs, the coach in practice, and the second beginner round — [`docs/OWNER_TEST_GUIDE.md`](OWNER_TEST_GUIDE.md) Session H and E4.
 
 ### Phase P5 gate
 - **[AUTO]** Evaluation metrics are reported and the thresholds met, or the gap is documented. Coach rule tests pass.

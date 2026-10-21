@@ -1,0 +1,7186 @@
+{
+ "tonal_00": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 0,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 4,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 6,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 8,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 5,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 27,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 28,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 31,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 32,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_01": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 1,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 2,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 4,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 6,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 8,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 12,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 16,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 18,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 19,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 20,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 22,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 24,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 28,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 31,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 32,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_02": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 2,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 4,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 5,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 6,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 7,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 8,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 9,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 10,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 11,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 13,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 15,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 17,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 18,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 19,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 20,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 21,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 22,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 23,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 24,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 25,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 26,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 27,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_03": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 3,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 4,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 5,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 7,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 8,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 9,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 10,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 14,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 18,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 19,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 27,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 28,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 29,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 31,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 32,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_04": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 4,
+   "mode": "major"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 2,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 3,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 6,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 10,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 11,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 13,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 14,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 15,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 17,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 18,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 19,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 21,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 22,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 23,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 25,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 26,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 27,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 29,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 30,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 31,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_05": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 5,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 7,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 11,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 15,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 19,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 23,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 27,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 31,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_06": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 6,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 7,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 10,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 14,
+    "root": 11,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 18,
+    "root": 11,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 26,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 27,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_07": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 7,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 10,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 14,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 18,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 19,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 20,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 22,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 24,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 27,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 31,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_08": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 8,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 3,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 7,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 10,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 11,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 14,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 15,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 18,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 19,
+    "root": 10,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 22,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 23,
+    "root": 10,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 26,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 27,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 28,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 5,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 30,
+    "root": 1,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 31,
+    "root": 8,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 32,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_09": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 9,
+   "mode": "minor"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 4,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 8,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 2,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 11,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 2,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 15,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 19,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 20,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 24,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 2,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 27,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 2,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 31,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 9,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_10": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 10,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 84,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 6,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 10,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 11,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 7,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 14,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 15,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 7,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 18,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 19,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 22,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 26,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 27,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 10,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_11": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 11,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 4,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 5,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 8,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 9,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 4,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 4,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 4,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 4,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 27,
+    "root": 2,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 28,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 29,
+    "root": 11,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 7,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 31,
+    "root": 2,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 32,
+    "root": 9,
+    "quality": "maj",
+    "roman": "VII"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_12": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 0,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 2,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 4,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 6,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 8,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 10,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 14,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 5,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 19,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 5,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 23,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 26,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 28,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 8,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 30,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 31,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 32,
+    "root": 0,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_13": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 1,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 3,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 10,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 11,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 14,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 15,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 26,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 27,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 28,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 10,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 30,
+    "root": 6,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 31,
+    "root": 1,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 32,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_14": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 2,
+   "mode": "minor"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 4,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 6,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 8,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 10,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 13,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 14,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 17,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 18,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 20,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 22,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 24,
+    "root": 10,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 26,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 2,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_15": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 3,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 8,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 2,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 3,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 6,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 11,
+    "root": 5,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 12,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 15,
+    "root": 5,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 16,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 18,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 19,
+    "root": 5,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 20,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 22,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 23,
+    "root": 5,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 24,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 26,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 27,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 29,
+    "root": 8,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 30,
+    "root": 3,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 31,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 0,
+    "quality": "min",
+    "roman": "vi"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_16": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 4,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 2,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 4,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 6,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 8,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 10,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 14,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 19,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 20,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 24,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 26,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 28,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 0,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 30,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 31,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 32,
+    "root": 4,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_17": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 5,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 10,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 2,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 3,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 10,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 6,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 11,
+    "root": 7,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 12,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 15,
+    "root": 7,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 16,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 10,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 10,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 27,
+    "root": 7,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 28,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 5,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 2,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 31,
+    "root": 7,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 32,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_18": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 6,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 4,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 5,
+    "root": 9,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 6,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 8,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 9,
+    "root": 9,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 10,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 11,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 13,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 14,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 11,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 17,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 18,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 20,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 21,
+    "root": 9,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 22,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 24,
+    "root": 2,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 25,
+    "root": 9,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 26,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 6,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_19": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 7,
+   "mode": "major"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 84,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 4,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 5,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 6,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 7,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 8,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 9,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 10,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 13,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 14,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 17,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 27,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 28,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 29,
+    "root": 7,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 31,
+    "root": 4,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 32,
+    "root": 0,
+    "quality": "maj",
+    "roman": "IV"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_20": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 8,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 11,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 12,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 15,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 16,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 1,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 18,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 1,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 22,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 23,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 28,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 8,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 31,
+    "root": 4,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 32,
+    "root": 3,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_21": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 9,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 2,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 3,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 6,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 6,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 7,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 6,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 11,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 13,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 15,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 17,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 6,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 6,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 27,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 29,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 2,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 31,
+    "root": 4,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 9,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_22": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 10,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 6,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 4,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 6,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 7,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 8,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 10,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 11,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 12,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 13,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 14,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 15,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 16,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 17,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 18,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 20,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 22,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 23,
+    "root": 3,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 24,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 26,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 27,
+    "root": 5,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 10,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_23": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 11,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 2,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 3,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 6,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 7,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 10,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 13,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 14,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 17,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 18,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 22,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 26,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 27,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 28,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 8,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 30,
+    "root": 4,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 31,
+    "root": 11,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 32,
+    "root": 6,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_24": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 0,
+   "mode": "major"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 108,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 4,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 6,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 8,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 13,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 17,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 18,
+    "root": 5,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 19,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 21,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 22,
+    "root": 5,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 23,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 25,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 27,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 28,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 0,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 9,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 31,
+    "root": 2,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 32,
+    "root": 7,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_25": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 1,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 132,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 3,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 7,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 11,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 15,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 18,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 23,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 27,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 6,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 31,
+    "root": 8,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 1,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_26": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 2,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 6,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 7,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 10,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 13,
+    "root": 4,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 14,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 17,
+    "root": 4,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 18,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 19,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 20,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 22,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 23,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 24,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 11,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 26,
+    "root": 7,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 27,
+    "root": 9,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 2,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_27": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 3,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 84,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 8,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 2,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 3,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 6,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 7,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 9,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 12,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 13,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 16,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 17,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 20,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 21,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 11,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 24,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 26,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 27,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 8,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 30,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 31,
+    "root": 10,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 3,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_28": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 4,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 4,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 5,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 6,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 7,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 8,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 9,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 10,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 11,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 12,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 13,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 14,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 15,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 16,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 17,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 18,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 19,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 20,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 21,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 22,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 23,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 24,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 25,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 26,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 27,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 28,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 29,
+    "root": 4,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 30,
+    "root": 11,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 31,
+    "root": 1,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 32,
+    "root": 9,
+    "quality": "maj",
+    "roman": "IV"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "A",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_29": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 5,
+   "mode": "minor"
+  },
+  "meter": [
+   3,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 3,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 5,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 7,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 9,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 10,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 11,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 14,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 15,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 18,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 19,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 21,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 23,
+    "root": 8,
+    "quality": "maj",
+    "roman": "III"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 25,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 27,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 29,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 10,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 31,
+    "root": 0,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 32,
+    "root": 5,
+    "quality": "min",
+    "roman": "i"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "A",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "B",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "tonal_30": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 6,
+   "mode": "major"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 96,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 2,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 3,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 4,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 5,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 6,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 7,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 8,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 9,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 10,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 11,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 12,
+    "root": 11,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 13,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 14,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 15,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 16,
+    "root": 11,
+    "quality": "maj",
+    "roman": "IV"
+   },
+   {
+    "bar": 17,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 18,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 19,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 20,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 21,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 22,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 23,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   },
+   {
+    "bar": 24,
+    "root": 3,
+    "quality": "min",
+    "roman": "vi"
+   },
+   {
+    "bar": 25,
+    "root": 8,
+    "quality": "min",
+    "roman": "ii"
+   },
+   {
+    "bar": 26,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 27,
+    "root": 1,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 28,
+    "root": 6,
+    "quality": "maj",
+    "roman": "I"
+   }
+  ],
+  "sections": [
+   {
+    "label": "I",
+    "startBar": 1,
+    "endBar": 2
+   },
+   {
+    "label": "A",
+    "startBar": 3,
+    "endBar": 10
+   },
+   {
+    "label": "B",
+    "startBar": 11,
+    "endBar": 18
+   },
+   {
+    "label": "A",
+    "startBar": 19,
+    "endBar": 26
+   },
+   {
+    "label": "O",
+    "startBar": 27,
+    "endBar": 28
+   }
+  ]
+ },
+ "tonal_31": {
+  "kind": "tonal",
+  "key": {
+   "tonicPc": 7,
+   "mode": "minor"
+  },
+  "meter": [
+   4,
+   4
+  ],
+  "bpm": 120,
+  "bars": [
+   {
+    "bar": 1,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 2,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 3,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 4,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 5,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 6,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 7,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 8,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 9,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 10,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 11,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 12,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 13,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 14,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 15,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 16,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 17,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 18,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 19,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 20,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 21,
+    "root": 0,
+    "quality": "min",
+    "roman": "iv"
+   },
+   {
+    "bar": 22,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 23,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 24,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 25,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 26,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 27,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 28,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   },
+   {
+    "bar": 29,
+    "root": 7,
+    "quality": "min",
+    "roman": "i"
+   },
+   {
+    "bar": 30,
+    "root": 5,
+    "quality": "maj",
+    "roman": "VII"
+   },
+   {
+    "bar": 31,
+    "root": 3,
+    "quality": "maj",
+    "roman": "VI"
+   },
+   {
+    "bar": 32,
+    "root": 2,
+    "quality": "maj",
+    "roman": "V"
+   }
+  ],
+  "sections": [
+   {
+    "label": "A",
+    "startBar": 1,
+    "endBar": 8
+   },
+   {
+    "label": "B",
+    "startBar": 9,
+    "endBar": 16
+   },
+   {
+    "label": "B",
+    "startBar": 17,
+    "endBar": 24
+   },
+   {
+    "label": "A",
+    "startBar": 25,
+    "endBar": 32
+   }
+  ]
+ },
+ "raga_yaman": {
+  "kind": "raga",
+  "raga": "Yaman",
+  "saPc": 1
+ },
+ "raga_bhairav": {
+  "kind": "raga",
+  "raga": "Bhairav",
+  "saPc": 1
+ },
+ "raga_kafi": {
+  "kind": "raga",
+  "raga": "Kafi",
+  "saPc": 1
+ },
+ "raga_bhupali": {
+  "kind": "raga",
+  "raga": "Bhupali",
+  "saPc": 1
+ },
+ "raga_malkauns": {
+  "kind": "raga",
+  "raga": "Malkauns",
+  "saPc": 1
+ },
+ "raga_bhairavi": {
+  "kind": "raga",
+  "raga": "Bhairavi",
+  "saPc": 1
+ },
+ "raga_khamaj": {
+  "kind": "raga",
+  "raga": "Khamaj",
+  "saPc": 1
+ },
+ "raga_todi": {
+  "kind": "raga",
+  "raga": "Todi",
+  "saPc": 1
+ }
+}

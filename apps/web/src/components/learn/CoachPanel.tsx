@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_MASTERY_RULES, type Progress, type Recommendation } from '@keysutra/learning-engine';
+import { DEFAULT_MASTERY_RULES, type CoachMessage, type CoachSuggestion, type Progress, type Recommendation } from '@keysutra/learning-engine';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const STAGE_LABEL: Record<Progress['stage'], string> = {
@@ -14,18 +14,34 @@ export const STAGE_LABEL: Record<Progress['stage'], string> = {
 interface Props {
   unitName: string;
   progress: Progress;
-  recommendations: Recommendation[];
+  recommendations: (Recommendation | CoachSuggestion)[];
+  /** specific, measured improvements (Sutra coach) */
+  encouragement?: CoachMessage[];
   disabled: boolean;
   onAct: (rec: Recommendation) => void;
   onDismiss: (rec: Recommendation) => void;
 }
 
+const ACT_LABEL: Record<Recommendation['action']['kind'], string> = {
+  mode: 'Switch',
+  tempo: 'Use this tempo',
+  next: 'Go',
+  smaller: 'Use smaller sections',
+  review: 'OK',
+  split: 'Split it',
+  previous: 'Go to it',
+  combine: 'Join them',
+  break: 'Pause here',
+};
+
 /**
- * Progress for the current section/step plus the next suggested step (plan L3.4, L3.9). Suggestions
- * always show their reason and are never forced: "Not now" hides one and is logged like an accept.
+ * Progress for the current section/step plus the Sutra coach's suggestion (plan L3.4, L3.9, P5.4).
+ * Suggestions always show their reason, how sure the coach is and the evidence it used, and are
+ * never forced: "Not now" hides one and is logged like an accept.
  */
-export default function CoachPanel({ unitName, progress, recommendations, disabled, onAct, onDismiss }: Props) {
+export default function CoachPanel({ unitName, progress, recommendations, encouragement = [], disabled, onAct, onDismiss }: Props) {
   const [showMore, setShowMore] = useState(false);
+  const [showWhy, setShowWhy] = useState(false);
   const [top, ...rest] = recommendations;
   const need = DEFAULT_MASTERY_RULES;
   return (
@@ -49,13 +65,34 @@ export default function CoachPanel({ unitName, progress, recommendations, disabl
           A test passes with {pct(need.minAccuracy)} right notes, {pct(need.minTiming)} on time and no missed key notes. {need.passesToMaster} passes in a row master it.
         </small>
       </div>
+      {encouragement.map((m) => (
+        <p key={m.id} className="encourage" data-testid="encouragement">
+          {m.text}
+        </p>
+      ))}
       {top && (
         <div className="rec" data-testid="recommendation">
           <strong>Suggested: {top.title}</strong>
           <p>{top.reason}</p>
+          {'evidence' in top && top.evidence.length > 0 && (
+            <>
+              <button className="link" onClick={() => setShowWhy((v) => !v)} data-testid="why">
+                {showWhy ? 'Hide the evidence' : `Why? (${Math.round(top.confidence * 100)}% sure)`}
+              </button>
+              {showWhy && (
+                <ul className="evidence" data-testid="evidence">
+                  {top.evidence.map((x) => (
+                    <li key={x.label}>
+                      <span>{x.label}</span> <b>{x.value}</b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
           <div className="rec-actions">
             <button className="primary" onClick={() => onAct(top)} disabled={disabled}>
-              {top.action.kind === 'mode' ? 'Switch' : top.action.kind === 'tempo' ? 'Use this tempo' : top.action.kind === 'next' ? 'Go' : top.action.kind === 'smaller' ? 'Use smaller sections' : 'OK'}
+              {ACT_LABEL[top.action.kind]}
             </button>
             <button className="ghost" onClick={() => onDismiss(top)} disabled={disabled}>
               Not now

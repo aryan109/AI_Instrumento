@@ -5,7 +5,7 @@ import {
   scoreRhythmAttempt,
   buildCumulativeSchedule,
   updateMasteryState,
-  generateCoachRecommendations,
+  coach,
   type InputEvent,
 } from './index';
 import type { TimedNote, Segment, PracticeAttempt, MasteryState } from '@keysutra/timeline-schema';
@@ -230,7 +230,17 @@ describe('Learning Engine Suite', () => {
       },
     ];
 
-    const recs = generateCoachRecommendations(attempts, null, 1.0);
-    expect(recs.some((r) => r.action === 'switch_to_rhythm_mode')).toBe(true);
+    // the Sutra coach (P5.4) reads the app's saved attempts; same evidence, same advice
+    const a = attempts[attempts.length - 1];
+    const out = coach({
+      unit: { key: 'seg-0', name: 'Section 1' },
+      attempts: [{ unit: 'seg-0', mode: 'test', tempo: a.tempoScale, at: a.timestamp, accuracy: a.pitchAccuracy, timing: a.timingAccuracy, criticalMissed: a.missedCriticalNotes }],
+      tempo: 1,
+      now: a.timestamp + 1000,
+      hasNext: true,
+      canShrink: true,
+      canSplit: true,
+    });
+    expect(out.suggestions.some((r) => r.action.kind === 'mode' && r.action.mode === 'rhythm')).toBe(true);
   });
 });

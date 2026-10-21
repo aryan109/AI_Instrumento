@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { LabelMode, Quality, ThemeId, ViewMode } from '@keysutra/engine';
 import type { PerformancePlayer } from '@keysutra/audio';
@@ -8,6 +8,9 @@ import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 import type { Aspect } from './Stage';
 import ExportPanel, { type ExportSource } from './ExportPanel';
 import Link from 'next/link';
+import { openLibraryStore } from '@keysutra/storage';
+import { applyReview, keyName, type AnalysisReview, type SongAnalysis } from '@keysutra/music-core';
+import { effectiveDrops, requestAnalysis } from './analysis/songAnalysis';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
 
@@ -67,6 +70,8 @@ export default function Studio() {
   const [showSafeZone, setShowSafeZone] = useState(true);
   const [quality, setQuality] = useState<Quality>('high');
   const [player, setPlayer] = useState<PerformancePlayer | null>(null);
+  // song analysis (P5.3): shown here, reviewed in the timeline inspector; drops follow the review
+  const [songAnalysis, setSongAnalysis] = useState<{ songId: string; analysis: SongAnalysis | null; review: AnalysisReview | null; markers: number[] } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [rate, setRate] = useState(1);
@@ -197,6 +202,28 @@ export default function Studio() {
     [timeline],
   );
 
+  useEffect(() => {
+    setSongAnalysis(null);
+    if (source?.kind !== 'example') return;
+    const songId = `example:${source.name}`;
+    const lib = openLibraryStore();
+    let live = true;
+    void (async () => {
+      const [review, markers] = await Promise.all([lib.getAnalysisReview<AnalysisReview>(songId), lib.getDrops(songId)]);
+      const analysis = await requestAnalysis(songId, lib).catch(() => null);
+      if (live) setSongAnalysis({ songId, analysis, review: review ?? null, markers });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [source]);
+  const drops = useMemo(
+    () => (timeline && songAnalysis ? effectiveDrops(timeline, songAnalysis.markers, songAnalysis.analysis, songAnalysis.review) : undefined),
+    [timeline, songAnalysis],
+  );
+  const stageTimeline = useMemo(() => (timeline && drops ? { ...timeline, drops } : timeline), [timeline, drops]);
+  const reviewed = songAnalysis?.analysis ? applyReview(songAnalysis.analysis, songAnalysis.review ?? undefined) : null;
+
   const meta = timeline?.meta;
 
   return (
@@ -249,7 +276,7 @@ export default function Studio() {
       <main className="main">
         <section className="viewport">
           <Stage
-            timeline={timeline}
+            timeline={stageTimeline}
             player={player}
             theme={theme}
             labels={labels}
@@ -376,6 +403,23 @@ export default function Studio() {
             <p className="hint">{VIEW_OPTIONS.find((v) => v.id === view)?.hint}</p>
           </section>
 
+          {reviewed && songAnalysis && (
+            <section data-testid="studio-analysis">
+              <h3>Song analysis</h3>
+              <p className="hint">
+                {reviewed.key.value ? keyName(reviewed.key.value) : 'Key unclear'} ({reviewed.key.source === 'user' ? 'your choice' : `${Math.round(reviewed.key.confidence * 100)}% sure`}) · sections{' '}
+                {(reviewed.sections.value ?? []).map((x) => x.label).join(' ')}
+                {reviewed.sections.source === 'user' ? ' (reviewed)' : ''}
+              </p>
+              <p className="hint">
+                Drop: {songAnalysis.markers.length ? 'your markers' : songAnalysis.review?.sections ? 'start of the big section (your sections)' : 'automatic'}
+              </p>
+              <Link className="ghost" href={`/debug/timeline?song=${encodeURIComponent(songAnalysis.songId)}`}>
+                Review analysis
+              </Link>
+            </section>
+          )}
+
           <section>
             <h3>Mode</h3>
             <div className="seg" role="tablist" aria-label="Mode">
@@ -448,7 +492,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} drops={drops} />
         </aside>
       </main>
     </div>

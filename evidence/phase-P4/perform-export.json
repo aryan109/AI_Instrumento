@@ -1,13 +1,13 @@
 {
- "at": "2026-10-21T15:41:53.134Z",
- "file": "performance_2026_10_21_15_41_runway_synthwave_9x16_720p30.mp4",
+ "at": "2026-10-21T17:04:03.434Z",
+ "file": "performance_2026_10_21_17_03_runway_synthwave_9x16_720p30.mp4",
  "frames": 163,
  "expectedFrames": 163,
  "onsetErrorsMs": [
   21,
-  18,
+  16,
   17,
-  25,
+  17,
   22,
   11
  ]

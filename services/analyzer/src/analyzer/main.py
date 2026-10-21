@@ -5,8 +5,12 @@ files are only ever addressed by an example name from a fixed listing or by a co
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -14,12 +18,14 @@ from fastapi import FastAPI, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
+from .analysis import ANALYSIS_VERSION, analyse
 from .export import export_lead_midi
 from .timeline import Selection, build_timeline, title_from_stem
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 EXAMPLES_DIR = Path(os.environ.get("INSTRUMENTO_EXAMPLES", REPO_ROOT / "examples")).resolve()
 UPLOAD_DIR = Path(os.environ.get("INSTRUMENTO_UPLOADS", REPO_ROOT / "services" / "analyzer" / ".data" / "uploads"))
+ANALYSIS_DIR = Path(os.environ.get("INSTRUMENTO_ANALYSIS", REPO_ROOT / "services" / "analyzer" / ".data" / "analysis"))
 MAX_UPLOAD = 8 * 1024 * 1024
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
 
@@ -124,3 +130,88 @@ def _lead_response(path: Path) -> Response:
         media_type="audio/midi",
         headers={"Content-Disposition": f'attachment; filename="{path.stem}_piano_lead.mid"'},
     )
+
+
+# ---------------------------------------------------------------- analysis jobs (plan P5.2)
+# Analysis runs off the request thread. Results are cached per (source hash, analyzer version):
+# a new analyzer version produces a new result next to the old one, and user corrections live in
+# the app's own store, so re-running never overwrites them.
+
+_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="analysis")
+_jobs: dict[str, dict] = {}
+_jobs_lock = threading.Lock()
+
+
+def _source_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def _analysis_file(source_hash: str) -> Path:
+    return ANALYSIS_DIR / f"{source_hash}.{ANALYSIS_VERSION}.json"
+
+
+def _cached_analysis(path: Path) -> dict | None:
+    f = _analysis_file(_source_hash(path))
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
+def _run_job(job_id: str, path: Path) -> None:
+    with _jobs_lock:
+        _jobs[job_id]["status"] = "running"
+    try:
+        result = analyse(path)
+        ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
+        _analysis_file(result["sourceHash"]).write_text(json.dumps(result), encoding="utf-8")
+        with _jobs_lock:
+            _jobs[job_id].update(status="done", result=result)
+    except (OSError, ValueError, EOFError) as exc:
+        with _jobs_lock:
+            _jobs[job_id].update(status="error", error=f"could not analyse MIDI: {exc}")
+
+
+def _start_analysis(path: Path, force: bool) -> dict:
+    cached = None if force else _cached_analysis(path)
+    job_id = uuid.uuid4().hex[:16]
+    job = {"id": job_id, "status": "done" if cached else "queued", "analyzerVersion": ANALYSIS_VERSION}
+    if cached:
+        job["result"] = cached
+    with _jobs_lock:
+        _jobs[job_id] = job
+        if len(_jobs) > 256:  # keep the job table small; results stay on disk
+            for old in list(_jobs)[:-256]:
+                _jobs.pop(old, None)
+    if not cached:
+        _pool.submit(_run_job, job_id, path)
+    return {k: v for k, v in job.items() if k != "result"}
+
+
+@app.post("/scores/{score_id}/analysis", status_code=202)
+def analyse_score(score_id: str, force: bool = Query(False)) -> dict:
+    return _start_analysis(_upload_path(score_id), force)
+
+
+@app.post("/examples/{name}/analysis", status_code=202)
+def analyse_example(name: str, force: bool = Query(False)) -> dict:
+    path = _examples().get(name)
+    if path is None:
+        raise HTTPException(404, "example not found")
+    return _start_analysis(path, force)
+
+
+@app.get("/analysis/jobs/{job_id}")
+def analysis_job(job_id: str) -> dict:
+    if not ID_RE.match(job_id):
+        raise HTTPException(400, "invalid job id")
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+        if job is None:
+            raise HTTPException(404, "job not found")
+        return dict(job)
+
+
+@app.get("/scores/{score_id}/analysis")
+def score_analysis(score_id: str) -> dict:
+    cached = _cached_analysis(_upload_path(score_id))
+    if cached is None:
+        raise HTTPException(404, "not analysed yet")
+    return cached

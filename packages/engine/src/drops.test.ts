@@ -26,6 +26,23 @@ describe('suspense and release (P4.3)', () => {
     expect(drops.every((d) => d.source === 'marker')).toBe(true);
   });
 
+  it('reviewed song sections (P5.3): the drop moves with the start of the climactic section', () => {
+    const downs = tl.beats.filter((b) => b.beat === 1).map((b) => b.t);
+    const climax = tl.cues.find((c) => c.kind === 'climax')!;
+    const before = downs.filter((d) => d <= climax.t);
+    const a = before[before.length - 3];
+    const b = before[before.length - 5];
+    const [d1] = dropSchedule(tl, undefined, BUILD_BEATS, [downs[0], b, a]);
+    expect(d1).toMatchObject({ t: a, source: 'section' });
+    // move the boundary earlier: the drop follows
+    const [d2] = dropSchedule(tl, undefined, BUILD_BEATS, [downs[0], b]);
+    expect(d2.t).toBe(b);
+    // markers still win over sections
+    expect(dropSchedule(tl, [downs[3]], BUILD_BEATS, [downs[0], a])[0]).toMatchObject({ t: downs[3], source: 'marker' });
+    // a single section (no boundary) falls back to the automatic drop
+    expect(dropSchedule(tl, undefined, BUILD_BEATS, [downs[0]])[0].source).toBe('auto');
+  });
+
   it('the build-up starts exactly N beats before the marker and the burst fires on the downbeat frame', () => {
     const downs = tl.beats.filter((b) => b.beat === 1).map((b) => b.t);
     const [d] = dropSchedule(tl, [downs[8]]);

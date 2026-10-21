@@ -20,16 +20,19 @@ Run any of these yourself at any time; all must pass before a gate.
 
 | Suite | Command | Result on 2026-10-18 |
 |---|---|---|
-| Python analyzer (incl. fixture and timeline drift checks) | `npm test` (first part) | 10 / 10 pass |
+| Python analyzer (incl. fixture and timeline drift checks, song analysis accuracy on the labelled set, async analysis jobs) | `npm test` (first part) | 19 / 19 pass (2026-10-21) |
 | Type-check, 8 workspaces | `npm run typecheck` | clean |
-| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 204 / 204 pass (2026-10-21) |
+| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity, key estimation, analysis review, Sutra coach rules and tone) | `npm run test:unit` | 234 / 234 pass (2026-10-21) |
 | TS ↔ Python parser parity on the 23-file MIDI fixture corpus, with time budgets | part of `test:unit` (`packages/music-core/src/parity.test.ts`) | all match within 1 ms |
-| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 35 / 35 pass, 2 runs in a row |
+| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard, analysis review, song form, coach evidence) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 37 / 37 pass, 2 runs in a row (2026-10-21) |
 | Golden frames + determinism on your RX 6700 XT (every frame byte-identical between runs) | `npm run test:golden` | 3 / 3 pass (18 frames, 5 consecutive runs) |
 | Stress + full-length determinism + export speed (P4.8) | `npm run test:perf` | all views ≈ 455 fps at 1080p on the dense file; 2 full songs hash-identical; [table](../evidence/phase-P4/render-benchmarks.md) |
 | S4 dense-passage render cost | `npm run export -- --file fixtures/midi/dense_bench_2000.mid --selection all --key-labels western --labels western --bench 10` | ≈ 450 fps at 1080p in all 4 views, 1 % low ≥ 345 fps; 4K 144 fps ([raw](../evidence/phase-0/s4-bench.jsonl)) |
+| Song analysis on the 40-file labelled set (P5) | `uv run --project services/analyzer python -m analyzer.evaluate` | key 93.8 %, chords 100 %, section boundaries F1 0.965, raga top-3 8/8 (always flagged) — synthetic set, see [limitations](analysis-limitations.md) ([raw](../evidence/phase-P5/analysis-eval.json)) |
 | S7 storage, 10 000 rows in real Chrome | part of the Playwright run (`tests/e2e/evidence.spec.ts`) | p95 write 0.2 ms, read-back after reload 187 ms ([raw](../evidence/phase-0/s7-storage.json)) |
 
+> Close other tabs that animate (the Studio, /perform) while Playwright runs: S7 times storage writes and fails if the machine is busy rendering elsewhere.
+>
 > Start `npm run dev` before the Playwright run. If Playwright has to start the web server itself, the first run compiles every page while 9 browsers wait, and a few timing-sensitive journeys can fail; a second run (warm server) passes.
 >
 > Note for PowerShell: set the browser channel with `$env:PW_CHANNEL="chrome"` before `npx playwright test` (the bundled Playwright browser on this machine is out of date).
@@ -238,6 +241,31 @@ In the Studio pick each *Visual pack*: Cosmic Piano, Golden Stage, Minimal Studi
 3. OBS's built-in browser may not have Web MIDI. If keys don't react, try Edge/Chrome *Window Capture* of the same URL instead and note which works.
 4. Measure overlay latency with the S2 camera method (film keys + OBS preview at 240 fps). Record median / p95.
 
+## Session H — Song analysis and the Sutra coach (≈ 60 min; no keyboard needed for H1–H3)
+
+New in Phase P5 (2026-10-21). Where: **Inspect** (the timeline inspector, from the Learn footer) → *Song analysis* panel; the Studio's *Song analysis* box; Learn's *Section size → Song form*; Learn's coach panel. What the analysis can and cannot do, with measured accuracy: [`docs/analysis-limitations.md`](analysis-limitations.md).
+
+### H1 Review the analysis of 5 songs ✅ (P5 gate [MANUAL])
+1. Import 5 songs you know (Library → Import), including **at least one Indian classical or film song**. For each, open Learn → *Inspect* → **Analyse this song**.
+2. Check the key, metre, chords per bar (fainter = less sure), sections (A, B, …), repeated figures and mood tags. For each value note: right / close / wrong.
+3. Correct what is wrong: pick the right key; click a chord chip and type the chord (e.g. `Bbm`, `F#`, `Cdim`); rename, split or merge sections; *Reject* moods that do not fit.
+4. Press **Re-analyse**. **Expect:** your corrections stay ("N corrections"). **Revert all** brings back the analysis.
+5. Record per song: what was right, what was wrong, how long correcting took.
+
+### H2 Raga handling is hedged ✅ (P5 gate [MANUAL])
+On the Indian song from H1, read *Possible raga influences*. **Expect:** at least two candidates with Sa and scale match, the note that this is scale similarity, not an identification, and no single confident raga name anywhere in the app. Record: are the candidates musically sensible? Is the wording respectful and accurate? Anything you would never want it to say?
+
+### H3 Section edits drive the drop and the practice sections ✅ (P5.3 [MANUAL])
+For **3 songs**: in *Inspect*, accept or edit the sections (e.g. split the intro off). Then:
+1. The header says the drop comes from *your song sections*; the gold *form* lane shows your sections. Open the Studio with that song in **Performance** mode: the drop lands where the climactic section starts. (Your own drop markers still win.)
+2. In Learn choose *Section size → Song form (A B …)*: the practice sections follow your song sections (silent stretches get no section).
+3. Record: does the drop land where the music arrives? Are the song-form sections useful practice chunks?
+
+### H4 The Sutra coach ✅ (P5.4)
+1. Practise a section the way a beginner would: a couple of failed tests, then passes; once deliberately right keys but late.
+2. Read each suggestion and press **Why?** — the evidence it used. **Expect:** suggestions such as *Slow down*, *Rhythm only*, *Split this part in two*, *Review Section N*, *Join with Section N*, and after a long session with dropping scores *Maybe take a short break* (only a suggestion). Green lines name concrete improvements ("Timing improved from 72 % to 88 % on Section 3").
+3. **Expect:** it never says how you feel (frustrated, bored, tired …). Record any suggestion that was wrong, unclear, or annoying, and what you expected instead.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |
@@ -245,7 +273,7 @@ In the Studio pick each *Visual pack*: Cosmic Piano, Golden Stage, Minimal Studi
 | E1 | **Beginner study** (L3.10 → L3 gate) | 6–10 complete beginners; half on a MIDI keyboard, half on the virtual piano | Learn the first 4 sections of a simple song in 30 minutes | [`docs/test-protocols/beginner-learning.md`](test-protocols/beginner-learning.md) | ✅ Bracketed plan, rhythm mode, mastery, recommendations, per-device results with **Export data (JSON)** after each participant (then *Remove* the song or clear site data before the next person) |
 | E2 | A/B inside E1 | same | wait mode (Practise) vs. no wait (Test); Classic vs. Top-down view; small vs. medium sections | same | ✅ all switchable in the UI |
 | E3 | **Creator feedback** (P4 gate) | 3–5 creators / YouTubers | Watch and use the video export; would they use it, pay, or what instead? | write-up in `evidence/phase-P4/` | ✅ Studio + export, Performance Mode, packs, live /perform + recording |
-| E4 | Second beginner round (P5 gate, retention) | E1 people after a week | Return visit, measure retention and recommendation follow-through | — | ⏳ after P5 |
+| E4 | Second beginner round (P5 gate, retention) | E1 people after a week | Return visit; measure return rate, coach-suggestion acceptance (`events` with kind `coach` in the JSON export) and improvement per session; compare followers vs. non-followers | [`docs/test-protocols/beginner-learning.md`](test-protocols/beginner-learning.md) + a week later | ✅ coach with evidence, accept/dismiss logged |
 | E5 | Teacher pilot (C6.1) | 2–3 teachers | Build a lesson for a real student | — | ⏳ custom lessons not built |
 
 Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass section 1 within 10 minutes; median SUS ≥ 70; no participant blocked by a bug. Measure per participant: time to first pass, sections mastered, retries, tempo reached, SUS, confidence before/after, which recommendations they accepted (in the JSON export: `events`), comments.
@@ -271,7 +299,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| P5 / C6 / X3–X7 | Sutra AI coach beyond the rules, analysis service, custom lessons, lyrics, cloud, sync, teacher studio | later phases |
+| C6 / X3–X7 | Model-based analysis (beyond templates and rules), custom lessons, lyrics, cloud, sync, teacher studio | later phases |
 
 ---
 
@@ -281,4 +309,5 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 - **L1 gate:** A7 + A11 on 5 songs you know; known limitations noted (pickup bars, swing/rubato MIDI, files without a time signature).
 - **L2 gate:** B1, B2, B3 (latency report), B8 (hot-plug), B9 (metronome), A9 (steady tempo label).
 - **P4 gate:** G1 (soak), G2 (your 9:16 video), G3 (3 songs), G5 (OBS), E3 (creators).
+- **P5 gate:** H1 (5 songs incl. one Indian), H2 (raga hedging), H3 (3 songs), H4, E4 (second beginner round).
 - **L3 gate:** A3 (feedback correctness), A4 (rhythm), A10 (resume after restart), B6 + B7 (whole songs), E1 (beginner study).

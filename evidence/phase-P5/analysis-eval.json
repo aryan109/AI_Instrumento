@@ -1,0 +1,1103 @@
+{
+ "analyzerVersion": "analysis-1",
+ "tonalSongs": 32,
+ "keyTop1": 0.938,
+ "chordAccuracyByBar": 1.0,
+ "chordRootAccuracyByBar": 1.0,
+ "sectionBoundaryF1": 0.965,
+ "sectionBoundaryPrecision": 0.943,
+ "sectionBoundaryRecall": 1.0,
+ "sectionLabelPairwiseF1": 0.974,
+ "motifRepeatRecall": 0.846,
+ "meterAccuracy": 1.0,
+ "ragaSongs": 8,
+ "ragaTop1": 1.0,
+ "ragaTop3": 1.0,
+ "ragaAlwaysFlagged": true,
+ "songs": [
+  {
+   "name": "tonal_00",
+   "keyOk": false,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_01",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_02",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCBD",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_03",
+   "keyOk": false,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_04",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_05",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_06",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCBD",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_07",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_08",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_09",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     10,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 0.936
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_10",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCBD",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_11",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_12",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_13",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_14",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     5,
+     11,
+     19,
+     27
+    ],
+    "p": 0.8,
+    "r": 1.0,
+    "f": 0.889
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCDCE",
+    "pairwiseF": 0.897
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_15",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_16",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_17",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_18",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     5,
+     11,
+     19,
+     27
+    ],
+    "p": 0.8,
+    "r": 1.0,
+    "f": 0.889
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCDCE",
+    "pairwiseF": 0.897
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_19",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_20",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_21",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_22",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     9,
+     11,
+     17,
+     19,
+     24,
+     27
+    ],
+    "p": 0.571,
+    "r": 1.0,
+    "f": 0.727
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCDEBCF",
+    "pairwiseF": 0.712
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_23",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_24",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_25",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     7,
+     9,
+     17,
+     23,
+     25
+    ],
+    "p": 0.6,
+    "r": 1.0,
+    "f": 0.75
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABCABC",
+    "pairwiseF": 0.889
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_26",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     5,
+     11,
+     19,
+     27
+    ],
+    "p": 0.8,
+    "r": 1.0,
+    "f": 0.889
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "AABCBD",
+    "pairwiseF": 0.884
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_27",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "tonal_28",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     19,
+     23,
+     25
+    ],
+    "p": 0.6,
+    "r": 1.0,
+    "f": 0.75
+   },
+   "labels": {
+    "truth": "AABA",
+    "pred": "AABCDA",
+    "pairwiseF": 0.966
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "tonal_29",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABAB",
+    "pred": "ABAB",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "tonal_30",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "pred": [
+     3,
+     11,
+     19,
+     27
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "IABAO",
+    "pred": "ABCBD",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tonal_31",
+   "keyOk": true,
+   "chordAcc": 1.0,
+   "boundaries": {
+    "truth": [
+     9,
+     17,
+     25
+    ],
+    "pred": [
+     9,
+     17,
+     25
+    ],
+    "p": 1.0,
+    "r": 1.0,
+    "f": 1.0
+   },
+   "labels": {
+    "truth": "ABBA",
+    "pred": "ABBA",
+    "pairwiseF": 1.0
+   },
+   "meterOk": true,
+   "motifRepeats": [
+    4,
+    4
+   ]
+  }
+ ],
+ "ragas": [
+  {
+   "name": "raga_yaman",
+   "truth": "Yaman",
+   "top3": [
+    "Yaman",
+    "Bilawal",
+    "Marwa"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_bhairav",
+   "truth": "Bhairav",
+   "top3": [
+    "Bhairav",
+    "Purvi",
+    "Bhairavi"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_kafi",
+   "truth": "Kafi",
+   "top3": [
+    "Kafi",
+    "Khamaj",
+    "Asavari"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_bhupali",
+   "truth": "Bhupali",
+   "top3": [
+    "Bhupali",
+    "Bilawal",
+    "Yaman"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_malkauns",
+   "truth": "Malkauns",
+   "top3": [
+    "Malkauns",
+    "Asavari",
+    "Bhairavi"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_bhairavi",
+   "truth": "Bhairavi",
+   "top3": [
+    "Bhairavi",
+    "Asavari",
+    "Malkauns"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_khamaj",
+   "truth": "Khamaj",
+   "top3": [
+    "Khamaj",
+    "Kafi",
+    "Bilawal"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  },
+  {
+   "name": "raga_todi",
+   "truth": "Todi",
+   "top3": [
+    "Todi",
+    "Purvi",
+    "Bhairav"
+   ],
+   "top1Ok": true,
+   "top3Ok": true,
+   "flagged": true
+  }
+ ]
+}

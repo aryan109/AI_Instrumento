@@ -407,3 +407,35 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .overlay-root { position: fixed; left: 0; right: 0; bottom: 0; }
 .overlay-root canvas { display: block; }
 .overlay-status { position: fixed; left: 12px; bottom: 12px; margin: 0; font: 12px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 2px #000; }
+
+/* song analysis review (P5.3) */
+.roll .band.form { fill: rgba(255, 196, 89, 0.12); stroke: rgba(255, 196, 89, 0.4); stroke-dasharray: 3 2; }
+.roll .band.form.reviewed { fill: rgba(255, 196, 89, 0.24); stroke: rgba(255, 196, 89, 0.8); stroke-dasharray: none; }
+.analysis { margin: 10px 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); display: grid; gap: 8px; font-size: 13px; max-width: 980px; }
+.analysis h3, .analysis h4 { margin: 0; }
+.analysis h4 { margin-top: 6px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.analysis-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.analysis-head .hint { margin-right: auto; }
+.analysis .error { color: var(--danger); }
+.an-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.an-value { font-weight: 600; }
+.analysis .conf { font-size: 11px; color: var(--muted); }
+.analysis .decision { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(89, 216, 255, 0.14); color: var(--accent); }
+.analysis .decision-rejected { background: rgba(255, 92, 122, 0.14); color: #ffb3c2; }
+.an-actions { display: inline-flex; gap: 8px; }
+.an-sections { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.an-sections li { display: flex; gap: 10px; align-items: center; }
+.an-sections input, .an-row input { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 2px 6px; }
+.an-chords { display: flex; flex-wrap: wrap; gap: 4px; }
+.chord-chip { display: grid; min-width: 42px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); cursor: pointer; font-weight: 600; text-align: left; }
+.chord-chip small { font-weight: 400; font-size: 9px; color: var(--muted); }
+.chord-chip.user { border-color: rgba(89, 216, 255, 0.6); }
+.chord-chip.rejected { text-decoration: line-through; color: var(--muted); }
+.chord-chip.on { box-shadow: 0 0 0 2px var(--accent); }
+.an-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.an-list li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.an-list li.rejected .an-value { text-decoration: line-through; color: var(--muted); }
+/* Sutra coach (P5.4) */
+.coach .encourage { margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); font-size: 13px; }
+.coach .evidence { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.coach .evidence b { color: var(--text); font-weight: 600; }

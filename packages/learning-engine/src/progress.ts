@@ -209,7 +209,12 @@ export type RecommendationAction =
   | { kind: 'tempo'; to: number }
   | { kind: 'next' }
   | { kind: 'smaller' }
-  | { kind: 'review' };
+  | { kind: 'review' }
+  // Sutra coach (P5.4)
+  | { kind: 'split' }
+  | { kind: 'previous' }
+  | { kind: 'combine' }
+  | { kind: 'break' };
 
 export interface Recommendation {
   id: string;

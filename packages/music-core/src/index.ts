@@ -13,3 +13,5 @@ export * from './migrate';
 export * from './notation';
 export * from './performance-timeline';
 export * from './smf-writer';
+export * from './analysis';
+export * from './analysis-review';

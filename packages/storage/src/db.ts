@@ -7,9 +7,10 @@
  *       positions          where the learner left off, one row per song
  *       events             learner choices, e.g. accepting a tempo suggestion (index: songId)
  *   v3  overrides          manual section-boundary edits per song and section size (key: songId|size)
+ *   v4  analysis           cached song analysis and the learner's review of it (key: songId|kind)
  */
 export const DB_NAME = 'keysutra';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -28,6 +29,7 @@ export function openDb(idb: IDBFactory): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('positions')) db.createObjectStore('positions', { keyPath: 'songId' });
       if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: 'id' }).createIndex('songId', 'songId');
       if (!db.objectStoreNames.contains('overrides')) db.createObjectStore('overrides', { keyPath: 'key' }).createIndex('songId', 'songId');
+      if (!db.objectStoreNames.contains('analysis')) db.createObjectStore('analysis', { keyPath: 'key' }).createIndex('songId', 'songId');
     };
     open.onsuccess = () => {
       // an older tab must not block a newer schema: let go when another tab upgrades

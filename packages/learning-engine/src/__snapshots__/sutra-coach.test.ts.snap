@@ -1,0 +1,49 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Sutra coach tone > snapshot of the coach on fixed histories (wording review) 1`] = `
+{
+  "empty": {
+    "encouragement": [],
+    "suggestions": [
+      "watch-demo (0.9): Watch it first — No attempts on this part yet. Learn mode shows which keys to press, in order, at a slow tempo.",
+    ],
+  },
+  "lateButRight": {
+    "encouragement": [],
+    "suggestions": [
+      "rhythm-only (1): Rhythm only, for a few rounds — The keys are right (96%) but 62% were on time, typically 91 ms late. Rhythm mode drills the timing alone; any key counts.",
+      "flow:retry (0.5): Try the test again — Not passed yet: on time 62% of 90%.",
+      "flow:skip (0.5): Or move on — Never blocked: you can come back to this part later.",
+    ],
+  },
+  "longSession": {
+    "encouragement": [],
+    "suggestions": [
+      "bpm-down (0.86): Slow down to 70% — The last 3 tests at 80% did not pass. A slower tempo gives each move more time.",
+      "take-break (0.61): Maybe take a short break — You have practised for 31 minutes, and your last three tests averaged 80% right notes against 95% for your first three. A few minutes away often helps it settle. Only a suggestion.",
+      "flow:retry (0.5): Try the test again — Not passed yet: right notes 80% of 95%.",
+      "flow:skip (0.5): Or move on — Never blocked: you can come back to this part later.",
+    ],
+  },
+  "twoFails": {
+    "encouragement": [],
+    "suggestions": [
+      "split-segment (0.7): Split this part in two — 2 notes were missed in more than one of your last tests. A shorter part lets you drill exactly those.",
+      "bpm-down (0.74): Slow down to 70% — The last 2 tests at 80% did not pass. A slower tempo gives each move more time.",
+      "flow:retry (0.5): Try the test again — Not passed yet: right notes 72% of 95%, on time 80% of 90%.",
+      "flow:back-to-practise (0.5): Go back to Practise — Only 72% of notes were right; practise waits for each key.",
+      "flow:skip (0.5): Or move on — Never blocked: you can come back to this part later.",
+    ],
+  },
+  "twoPasses": {
+    "encouragement": [
+      "2 passing tests in a row on Section 3 · C.",
+    ],
+    "suggestions": [
+      "bpm-up (0.75): Speed up to 85% — 2 passing tests in a row at 80%. A small step up keeps it challenging.",
+      "flow:again (0.5): Test again (2 of 3) — Passed. 3 passing tests in a row master it.",
+      "flow:skip (0.5): Or move on now — You can always move on; this part stays in your review list.",
+    ],
+  },
+}
+`;

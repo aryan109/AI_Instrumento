@@ -1,0 +1,264 @@
+{
+ "at": "2026-10-21T16:54:27.327Z",
+ "n": 32,
+ "top1": 0.9375,
+ "top2": 1,
+ "rows": [
+  {
+   "name": "tonal_00",
+   "want": "0 major",
+   "got": "A minor",
+   "ok": false,
+   "confidence": 0.11,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_01",
+   "want": "1 minor",
+   "got": "C# minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_02",
+   "want": "2 major",
+   "got": "D major",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_03",
+   "want": "3 minor",
+   "got": "F# major",
+   "ok": false,
+   "confidence": 0.18,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_04",
+   "want": "4 major",
+   "got": "E major",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_05",
+   "want": "5 minor",
+   "got": "F minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_06",
+   "want": "6 major",
+   "got": "F# major",
+   "ok": true,
+   "confidence": 0.48,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_07",
+   "want": "7 minor",
+   "got": "G minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_08",
+   "want": "8 major",
+   "got": "Ab major",
+   "ok": true,
+   "confidence": 0.09,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_09",
+   "want": "9 minor",
+   "got": "A minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_10",
+   "want": "10 major",
+   "got": "Bb major",
+   "ok": true,
+   "confidence": 0.95,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_11",
+   "want": "11 minor",
+   "got": "B minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_12",
+   "want": "0 minor",
+   "got": "C minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_13",
+   "want": "1 major",
+   "got": "Db major",
+   "ok": true,
+   "confidence": 0.47,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_14",
+   "want": "2 minor",
+   "got": "D minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_15",
+   "want": "3 major",
+   "got": "Eb major",
+   "ok": true,
+   "confidence": 0.37,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_16",
+   "want": "4 minor",
+   "got": "E minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_17",
+   "want": "5 major",
+   "got": "F major",
+   "ok": true,
+   "confidence": 0.69,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_18",
+   "want": "6 minor",
+   "got": "F# minor",
+   "ok": true,
+   "confidence": 0.8,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_19",
+   "want": "7 major",
+   "got": "G major",
+   "ok": true,
+   "confidence": 0.72,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_20",
+   "want": "8 minor",
+   "got": "G# minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_21",
+   "want": "9 major",
+   "got": "A major",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_22",
+   "want": "10 minor",
+   "got": "Bb minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_23",
+   "want": "11 major",
+   "got": "B major",
+   "ok": true,
+   "confidence": 0.28,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_24",
+   "want": "0 major",
+   "got": "C major",
+   "ok": true,
+   "confidence": 0.09,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_25",
+   "want": "1 minor",
+   "got": "C# minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_26",
+   "want": "2 major",
+   "got": "D major",
+   "ok": true,
+   "confidence": 0.94,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_27",
+   "want": "3 minor",
+   "got": "Eb minor",
+   "ok": true,
+   "confidence": 0.8,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_28",
+   "want": "4 major",
+   "got": "E major",
+   "ok": true,
+   "confidence": 0.76,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_29",
+   "want": "5 minor",
+   "got": "F minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_30",
+   "want": "6 major",
+   "got": "F# major",
+   "ok": true,
+   "confidence": 0.42,
+   "inTop2": true
+  },
+  {
+   "name": "tonal_31",
+   "want": "7 minor",
+   "got": "G minor",
+   "ok": true,
+   "confidence": 1,
+   "inTop2": true
+  }
+ ]
+}

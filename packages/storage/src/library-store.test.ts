@@ -111,3 +111,47 @@ for (const [name, make] of [
     expect(await s.getDrops('example:x')).toEqual([]);
   });
 }
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`analysis result and review are separate rows; re-analysis keeps the review (${name})`, async () => {
+    const s = make();
+    expect(await s.getAnalysis('upload:a')).toBeUndefined();
+    await s.setAnalysis('upload:a', { version: 'analysis-1', key: 'Db major' });
+    await s.setAnalysisReview('upload:a', { chords: { 3: { status: 'edited', value: 'Bbm' } } });
+    await s.setAnalysis('upload:a', { version: 'analysis-2', key: 'Bb minor' }); // re-run
+    expect(await s.getAnalysis('upload:a')).toEqual({ version: 'analysis-2', key: 'Bb minor' });
+    expect(await s.getAnalysisReview('upload:a')).toEqual({ chords: { 3: { status: 'edited', value: 'Bbm' } } });
+    await s.setAnalysisReview('upload:a', undefined); // revert all
+    expect(await s.getAnalysisReview('upload:a')).toBeUndefined();
+    await s.setAnalysisReview('upload:a', { x: 1 });
+    await s.saveSong(song('upload:a', 'h1', 1));
+    await s.deleteSong('upload:a');
+    expect(await s.getAnalysis('upload:a')).toBeUndefined();
+    expect(await s.getAnalysisReview('upload:a')).toBeUndefined();
+  });
+}
+
+it('a v3 database upgrades to v4 and keeps its overrides', async () => {
+  const idb = new IDBFactory();
+  await new Promise<void>((resolve, reject) => {
+    const open = idb.open(DB_NAME, 3);
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      for (const st of ['results', 'songs', 'positions', 'events']) db.createObjectStore(st, { keyPath: st === 'positions' ? 'songId' : 'id' });
+      db.createObjectStore('overrides', { keyPath: 'key' }).createIndex('songId', 'songId');
+    };
+    open.onsuccess = () => {
+      const tx = open.result.transaction('overrides', 'readwrite');
+      tx.objectStore('overrides').put({ key: 'upload:a|medium', songId: 'upload:a', size: 'medium', add: [4], remove: [], updatedAt: 1 });
+      tx.oncomplete = () => (open.result.close(), resolve());
+    };
+    open.onerror = () => reject(open.error);
+  });
+  const s = new IndexedDbLibraryStore(idb);
+  expect(await s.getOverride('upload:a', 'medium')).toMatchObject({ add: [4] });
+  await s.setAnalysis('upload:a', { v: 1 });
+  expect(await s.getAnalysis('upload:a')).toEqual({ v: 1 });
+});

@@ -87,6 +87,8 @@ class ParsedMidi:
     key: str | None
     key_tonic_pc: int | None
     duration: float
+    # False when the file had no time-signature event (4/4 is then assumed)
+    time_signature_from_file: bool = True
 
 
 def parse_midi(path: str) -> ParsedMidi:
@@ -158,6 +160,7 @@ def parse_midi(path: str) -> ParsedMidi:
         data.notes.sort(key=lambda n: (n.start, n.pitch))
         tracks.append(data)
 
+    ts_from_file = bool(time_sigs)
     if not time_sigs:
         time_sigs = [(0.0, 4, 4)]
     time_sigs.sort()
@@ -168,4 +171,4 @@ def parse_midi(path: str) -> ParsedMidi:
     if key:
         tonic = _TONIC_PC.get(key[:-1] if key.endswith("m") else key)
 
-    return ParsedMidi(tempo, tracks, time_sigs, key, tonic, duration)
+    return ParsedMidi(tempo, tracks, time_sigs, key, tonic, duration, ts_from_file)

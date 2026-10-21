@@ -5,6 +5,8 @@
  *
  * Where drops come from:
  *   - manual markers (the timeline inspector), snapped to the nearest downbeat — they win
+ *   - else song sections the learner reviewed (P5.3): the drop lands where the climactic section
+ *     starts, so moving a section boundary moves the drop
  *   - otherwise automatic: the analysis' climax cue, moved to the downbeat at or just before it
  * Automatic detection is a guess (§7.1), which is why markers exist.
  */
@@ -15,7 +17,7 @@ export interface Drop {
   t: number;
   /** song seconds the build-up starts (N beats earlier) */
   buildStart: number;
-  source: 'marker' | 'auto';
+  source: 'marker' | 'section' | 'auto';
 }
 
 export const BUILD_BEATS = 4;
@@ -39,14 +41,19 @@ function beatsBefore(tl: Timeline, t: number, n: number): number {
   return t - n * spb;
 }
 
-export function dropSchedule(tl: Timeline, markers?: number[], buildBeats = BUILD_BEATS): Drop[] {
+export function dropSchedule(tl: Timeline, markers?: number[], buildBeats = BUILD_BEATS, sectionStarts?: number[]): Drop[] {
   const downs = downbeats(tl);
   if (!downs.length) return [];
   let times: { t: number; source: Drop['source'] }[];
+  const climax = tl.cues.find((c) => c.kind === 'climax');
   if (markers && markers.length) {
     times = [...new Set(markers.map((m) => nearest(downs, m)))].map((t) => ({ t, source: 'marker' as const }));
+  } else if (sectionStarts && sectionStarts.length > 1 && climax) {
+    // the start of the section the climax falls in (never the song's first section: no build-up)
+    const inner = sectionStarts.slice(1).filter((t) => t <= climax.t + 1e-6);
+    const start = inner.length ? inner[inner.length - 1] : sectionStarts[1];
+    times = [{ t: nearest(downs, start), source: 'section' }];
   } else {
-    const climax = tl.cues.find((c) => c.kind === 'climax');
     if (!climax) return [];
     // the downbeat at or just before the climax note (a climax mid-bar still lands on its bar)
     const before = downs.filter((d) => d <= climax.t + 1e-6);

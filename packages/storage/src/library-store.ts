@@ -44,7 +44,8 @@ export interface LearnerEvent {
   id: string;
   songId: string;
   at: number;
-  kind: 'tempoSuggestion' | 'recommendation';
+  /** 'coach': a Sutra coach suggestion (P5.4), with its rule, confidence and evidence in `detail` */
+  kind: 'tempoSuggestion' | 'recommendation' | 'coach';
   accepted: boolean;
   detail: Record<string, unknown>;
 }
@@ -58,6 +59,20 @@ export interface SectionOverride {
   remove: number[];
   updatedAt: number;
 }
+
+/**
+ * Song analysis on this device (P5.3): the analyzer's result is cached as-is ("result"), and the
+ * learner's accept/edit/reject decisions are a separate row ("review"), so a re-analysis replaces
+ * the result and never the review. Rows are opaque here; music-core defines their shape.
+ */
+interface AnalysisRow {
+  key: string;
+  songId: string;
+  kind: 'result' | 'review';
+  data: unknown;
+  updatedAt: number;
+}
+const analysisKey = (songId: string, kind: AnalysisRow['kind']) => `${songId}|${kind}`;
 
 const overrideKey = (songId: string, size: string) => `${songId}|${size}`;
 /** drop markers share the overrides store under this pseudo section size */
@@ -81,6 +96,12 @@ export interface LibraryStore {
   /** manual Performance Mode drop markers (song seconds); empty = automatic (P4.3) */
   getDrops(songId: string): Promise<number[]>;
   setDrops(songId: string, drops: number[]): Promise<void>;
+  /** the analyzer's latest result for this song (cached so review works offline) */
+  getAnalysis<T>(songId: string): Promise<T | undefined>;
+  setAnalysis<T>(songId: string, result: T): Promise<void>;
+  /** the learner's decisions on top of the analysis; undefined clears them */
+  getAnalysisReview<T>(songId: string): Promise<T | undefined>;
+  setAnalysisReview<T>(songId: string, review: T | undefined): Promise<void>;
 }
 
 const newId = () => `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -90,6 +111,21 @@ export class MemoryLibraryStore implements LibraryStore {
   private positions = new Map<string, Position>();
   private events: LearnerEvent[] = [];
   private overrides = new Map<string, SectionOverride>();
+  private analysis = new Map<string, AnalysisRow>();
+  async getAnalysis<T>(songId: string) {
+    return this.analysis.get(analysisKey(songId, 'result'))?.data as T | undefined;
+  }
+  async setAnalysis<T>(songId: string, result: T) {
+    this.analysis.set(analysisKey(songId, 'result'), { key: analysisKey(songId, 'result'), songId, kind: 'result', data: structuredClone(result), updatedAt: Date.now() });
+  }
+  async getAnalysisReview<T>(songId: string) {
+    return this.analysis.get(analysisKey(songId, 'review'))?.data as T | undefined;
+  }
+  async setAnalysisReview<T>(songId: string, review: T | undefined) {
+    const key = analysisKey(songId, 'review');
+    if (review === undefined) this.analysis.delete(key);
+    else this.analysis.set(key, { key, songId, kind: 'review', data: structuredClone(review), updatedAt: Date.now() });
+  }
   async saveSong<T>(song: SavedSong<T>) {
     this.songs.set(song.id, song as SavedSong);
     return song;
@@ -108,6 +144,7 @@ export class MemoryLibraryStore implements LibraryStore {
     this.positions.delete(id);
     this.events = this.events.filter((e) => e.songId !== id);
     for (const [k, o] of this.overrides) if (o.songId === id) this.overrides.delete(k);
+    for (const [k, o] of this.analysis) if (o.songId === id) this.analysis.delete(k);
   }
   async getDrops(songId: string) {
     return (await this.getOverride(songId, DROPS))?.add ?? [];
@@ -167,7 +204,7 @@ export class IndexedDbLibraryStore implements LibraryStore {
   }
   async deleteSong(id: string) {
     const db = await this.db;
-    const tx = db.transaction(['songs', 'positions', 'events', 'overrides'], 'readwrite');
+    const tx = db.transaction(['songs', 'positions', 'events', 'overrides', 'analysis'], 'readwrite');
     tx.objectStore('songs').delete(id);
     tx.objectStore('positions').delete(id);
     const ev = tx.objectStore('events');
@@ -175,6 +212,8 @@ export class IndexedDbLibraryStore implements LibraryStore {
     for (const k of keys) ev.delete(k);
     const ov = tx.objectStore('overrides');
     for (const k of await req(ov.index('songId').getAllKeys(id))) ov.delete(k);
+    const an = tx.objectStore('analysis');
+    for (const k of await req(an.index('songId').getAllKeys(id))) an.delete(k);
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -213,6 +252,27 @@ export class IndexedDbLibraryStore implements LibraryStore {
   async listEvents(songId: string) {
     const rows = (await req((await this.store('events', 'readonly')).index('songId').getAll(songId))) as LearnerEvent[];
     return rows.sort((a, b) => a.at - b.at);
+  }
+  private async getRow(songId: string, kind: AnalysisRow['kind']) {
+    return (await req((await this.store('analysis', 'readonly')).get(analysisKey(songId, kind)))) as AnalysisRow | undefined;
+  }
+  private async putRow(songId: string, kind: AnalysisRow['kind'], data: unknown) {
+    const store = await this.store('analysis', 'readwrite');
+    const key = analysisKey(songId, kind);
+    if (data === undefined) await req(store.delete(key));
+    else await req(store.put({ key, songId, kind, data, updatedAt: Date.now() }));
+  }
+  async getAnalysis<T>(songId: string) {
+    return (await this.getRow(songId, 'result'))?.data as T | undefined;
+  }
+  async setAnalysis<T>(songId: string, result: T) {
+    await this.putRow(songId, 'result', result);
+  }
+  async getAnalysisReview<T>(songId: string) {
+    return (await this.getRow(songId, 'review'))?.data as T | undefined;
+  }
+  async setAnalysisReview<T>(songId: string, review: T | undefined) {
+    await this.putRow(songId, 'review', review);
   }
 }
 

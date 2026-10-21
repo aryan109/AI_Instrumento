@@ -38,6 +38,7 @@ const { values: opt } = parseArgs({
     'overlay-demo': { type: 'string' },
     mode: { type: 'string', default: 'learning' },
     pack: { type: 'string' },
+    drops: { type: 'string' },
     bench: { type: 'string' },
     hash: { type: 'boolean', default: false },
     'bench-out': { type: 'string' },
@@ -63,6 +64,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --still-dir <dir>      where stills are written (default out/stills)
   --pack cosmic-piano|golden-stage|minimal-studio|monsoon|festival   visual pack (theme + Performance Mode settings)
+  --drops <s,s,...>      Performance Mode drop points (song seconds; snapped to downbeats)
   --mode learning|performance   learning: incoming notes (default); performance: light radiates from the keys
   --overlay-demo practise|test   QA: draw the learning overlay with canned key presses on stills
   --hash                 full-length determinism: hash every rendered frame (prints one digest)
@@ -123,6 +125,12 @@ if (!timelinePath) {
   if (r.status !== 0) throw new Error(`analyzer failed: ${r.stderr || r.error}`);
 }
 const timeline = JSON.parse(readFileSync(timelinePath, 'utf8'));
+if (opt.drops) {
+  // the learner's drop markers or reviewed song sections (P4.3 / P5.3) travel with the timeline
+  timeline.drops = opt.drops.split(',').map(Number).filter((x) => Number.isFinite(x) && x >= 0).slice(0, 64);
+  timelinePath = path.join(work, 'timeline.drops.json');
+  writeFileSync(timelinePath, JSON.stringify(timeline));
+}
 const title = opt.title ?? timeline.meta.title;
 const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'render';
 const outFile = path.resolve(

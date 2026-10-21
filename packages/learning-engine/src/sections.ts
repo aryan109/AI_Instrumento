@@ -30,6 +30,8 @@ export interface LearnSection {
   end: number;
   startBar: number;
   endBar: number;
+  /** song-form label ("A", "Chorus") when the sections follow the song form */
+  label?: string;
 }
 
 export interface SectionOptions {
@@ -38,6 +40,11 @@ export interface SectionOptions {
   leadInBeats: number;
   /** manual boundary edits on top of the automatic sections */
   edits?: SectionEdits;
+  /**
+   * Song form (P5.3): start times (song seconds) of the reviewed song sections, with their labels.
+   * When given, practice sections follow the song's own sections instead of the size heuristic.
+   */
+  form?: { start: number; label: string }[];
 }
 
 export const DEFAULT_SECTION_OPTIONS: SectionOptions = { size: 'medium', leadInBeats: 2 };
@@ -82,9 +89,38 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
   if (!timeline.notes.length) return [];
   const beatSec = 60 / (timeline.meta.bpm || 120);
   const items = timeline.notes.map((n) => ({ id: n.id, start: n.start, end: n.end, phrase: n.phraseId, note: n }));
-  const auto = planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
+  const auto = opts.form?.length ? formGroups(timeline, opts.form, beatSec) : planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
   const groups = opts.edits ? applySectionEdits(timeline, auto, opts.edits) : auto;
-  return groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
+  const sections = groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
+  if (opts.form?.length) {
+    const form = [...opts.form].sort((a, b) => a.start - b.start);
+    for (const s of sections) {
+      const f = form.filter((x) => x.start <= s.firstNote + FORM_SLACK * beatSec).pop() ?? form[0];
+      s.label = f.label;
+      s.name = `${s.name} · ${f.label}`;
+    }
+  }
+  return sections;
+}
+
+/** a note just before a section's downbeat (a pickup) still belongs to the new section */
+const FORM_SLACK = 0.5;
+
+/** split the notes (by onset, chords kept together) at each song-section start */
+function formGroups(timeline: Timeline, form: { start: number }[], beatSec: number): TimelineNote[][] {
+  const starts = [...new Set(form.map((f) => f.start))].sort((a, b) => a - b).slice(1);
+  const out: TimelineNote[][] = [];
+  let k = 0;
+  for (const g of onsets(timeline)) {
+    let opened = false;
+    while (k < starts.length && g[0].start >= starts[k] - FORM_SLACK * beatSec) {
+      k++;
+      opened = true;
+    }
+    if (!out.length || (opened && out[out.length - 1].length)) out.push([...g]);
+    else out[out.length - 1].push(...g);
+  }
+  return out;
 }
 
 /** one practice unit spanning sections from..to (inclusive), e.g. "Sections 1–3" */

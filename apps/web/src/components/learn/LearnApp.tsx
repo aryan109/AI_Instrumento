@@ -15,7 +15,7 @@ import {
   SECTION_SIZES,
   WebMidiAdapter,
   stageFor,
-  recommend,
+  coach,
   suggestedStartTempo,
   applyTempoMode,
   pianoHands,
@@ -31,6 +31,7 @@ import {
   type TempoMode,
   type Progress,
   type Recommendation,
+  type CoachSuggestion,
   type SectionSize,
   type LearnSection,
   type LoopCount,
@@ -44,6 +45,8 @@ import ProgressTimeline from './ProgressTimeline';
 import RhythmSheet from './RhythmSheet';
 import type { Frame } from './LearnStage';
 import CoachPanel from './CoachPanel';
+import type { AnalysisReview, SongAnalysis } from '@keysutra/music-core';
+import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
 import { listExamples, loadSong, importMidi, type Song } from './songs';
 
@@ -77,8 +80,10 @@ type SheetStyle = 'standard' | 'strip';
 const SARGAM = ['Sa', 're', 'Re', 'ga', 'Ga', 'ma', 'Ma', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];
 type PianoStatus = 'loading' | 'ready' | 'failed';
 const PREFS_KEY = 'keysutra.learn.prefs';
+/** 'form': the song's own sections, once reviewed in the timeline inspector (P5.3) */
+type SizeChoice = SectionSize | 'form';
 interface Prefs {
-  size: SectionSize;
+  size: SizeChoice;
   plan: PlanMode;
   joinPrevious: boolean;
   fromStart: boolean;
@@ -184,7 +189,23 @@ export default function LearnApp() {
   );
   const edited = edits.add.length + edits.remove.length > 0;
 
-  const sections = useMemo(() => (timeline ? buildSections(timeline, { size: prefs.size, edits }) : []), [timeline, prefs.size, edits]);
+  // reviewed song sections (cached on this device); none until the learner reviews them
+  const [songForm, setSongForm] = useState<FormSection[] | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    setSongForm(undefined);
+    const lib = libraryRef.current;
+    if (song && lib)
+      void Promise.all([lib.getAnalysis<SongAnalysis>(song.id), lib.getAnalysisReview<AnalysisReview>(song.id)]).then(([a, r]) => live && setSongForm(reviewedForm(a, r)));
+    return () => {
+      live = false;
+    };
+  }, [song]);
+  const useForm = prefs.size === 'form' && !!songForm;
+  const sections = useMemo(
+    () => (timeline ? buildSections(timeline, { size: prefs.size === 'form' ? 'medium' : prefs.size, edits, form: useForm && songForm ? formIn(timeline, songForm) : undefined }) : []),
+    [timeline, prefs.size, edits, useForm, songForm],
+  );
   const plan = useMemo(
     () => buildBracketPlan(sections.length, { joinPrevious: prefs.joinPrevious, window: prefs.fromStart ? Infinity : 4 }),
     [sections.length, prefs.joinPrevious, prefs.fromStart],
@@ -504,22 +525,38 @@ export default function LearnApp() {
     );
   };
   const unitAttempts = byKey.get(section?.key ?? '') ?? [];
-  const canShrink = SIZE_ORDER.indexOf(prefs.size) > 0;
-  const recommendations = useMemo(
+  const canShrink = SIZE_ORDER.indexOf(prefs.size as SectionSize) > 0;
+  // Sutra coach (P5.4): evidence from every attempt on the song, declarative rules, explanations
+  const prevSection = prefs.plan === 'single' && section && section.index > 0 ? sections[section.index - 1] : undefined;
+  const coachOut = useMemo(
     () =>
       section
-        ? recommend({ attempts: unitAttempts, tempo, hasNext, canShrink }).filter((x) => !dismissed.has(`${section.key}:${unitAttempts.length}:${x.id}`))
-        : [],
-    [section, unitAttempts, tempo, hasNext, canShrink, dismissed],
+        ? coach({
+            unit: { key: section.key, name: section.name },
+            previous: prevSection ? { key: prevSection.key, name: prevSection.name } : undefined,
+            attempts: history.map((r) => ({ ...r, unit: keyOf(r) })),
+            tempo,
+            now: Date.now(),
+            hasNext,
+            canShrink,
+            canSplit: prefs.plan === 'single' && section.noteCount >= 4,
+          })
+        : null,
+    [section, prevSection, history, tempo, hasNext, canShrink, prefs.plan],
+  );
+  const recommendations = useMemo(
+    () => (section && coachOut ? coachOut.suggestions.filter((x) => !dismissed.has(`${section.key}:${unitAttempts.length}:${x.id}`)) : []),
+    [section, coachOut, unitAttempts.length, dismissed],
   );
   const logChoice = (rec: Recommendation, accepted: boolean) => {
     if (!song || !section) return;
+    const c = rec as CoachSuggestion;
     void libraryRef.current?.logEvent({
       songId: song.id,
       at: Date.now(),
-      kind: rec.action.kind === 'tempo' ? 'tempoSuggestion' : 'recommendation',
+      kind: rec.action.kind === 'tempo' ? 'tempoSuggestion' : 'coach',
       accepted,
-      detail: { id: rec.id, unit: section.key, tempo, to: rec.action.kind === 'tempo' ? rec.action.to : undefined },
+      detail: { id: rec.id, rule: c.rule, confidence: c.confidence, evidence: c.evidence, unit: section.key, tempo, to: rec.action.kind === 'tempo' ? rec.action.to : undefined },
     });
   };
   const actOn = (rec: Recommendation) => {
@@ -529,8 +566,16 @@ export default function LearnApp() {
     else if (a.kind === 'tempo') setTempo(a.to);
     else if (a.kind === 'next') goNext();
     else if (a.kind === 'review') setMode('test');
+    else if (a.kind === 'split' && timeline && section) saveEdits(splitSectionEdit(timeline, sections, section.index, edits));
+    else if (a.kind === 'previous' && section && section.index > 0) {
+      setSectionIdx(section.index - 1);
+      setMode('test');
+    } else if (a.kind === 'combine' && section && section.index > 0) {
+      saveEdits(mergeSectionEdit(sections, section.index - 1, edits));
+      setSectionIdx(section.index - 1);
+    } else if (a.kind === 'break') stop();
     else if (a.kind === 'smaller' && canShrink) {
-      updatePrefs({ size: SIZE_ORDER[SIZE_ORDER.indexOf(prefs.size) - 1] });
+      updatePrefs({ size: SIZE_ORDER[SIZE_ORDER.indexOf(prefs.size as SectionSize) - 1] });
       setSectionIdx(0);
       setStepIdx(0);
     }
@@ -646,7 +691,7 @@ export default function LearnApp() {
               aria-label="Section size"
               disabled={running}
               onChange={(e) => {
-                updatePrefs({ size: e.target.value as SectionSize });
+                updatePrefs({ size: e.target.value as SizeChoice });
                 setSectionIdx(0);
                 setStepIdx(0);
               }}
@@ -656,8 +701,12 @@ export default function LearnApp() {
                   {SECTION_SIZES[k].label}
                 </option>
               ))}
+              <option value="form" disabled={!songForm}>
+                {songForm ? `Song form (${songForm.map((f) => f.label).join(' ')})` : 'Song form (review the analysis first)'}
+              </option>
             </select>
           </label>
+          {prefs.size === 'form' && !songForm && <p className="hint">Song form needs reviewed sections: open the timeline inspector, analyse, and accept or edit the sections. Using medium sections for now.</p>}
           {prefs.plan === 'single' && (
             <div className="edit-row">
               <button className={editing ? 'ghost on' : 'ghost'} onClick={() => setEditing((v) => !v)} disabled={running} aria-pressed={editing}>
@@ -895,7 +944,7 @@ export default function LearnApp() {
         </main>
 
         <aside className="learn-side">
-          {section && <CoachPanel unitName={section.name} progress={progress} recommendations={recommendations} disabled={running} onAct={actOn} onDismiss={dismiss} />}
+          {section && <CoachPanel unitName={section.name} progress={progress} recommendations={recommendations} encouragement={coachOut?.encouragement ?? []} disabled={running} onAct={actOn} onDismiss={dismiss} />}
           <section>
             <h3>{mode === 'test' ? 'Score' : mode === 'rhythm' ? 'Rhythm' : mode === 'practise' ? 'Practice' : 'Playback'}</h3>
             {mode === 'rhythm' && (
