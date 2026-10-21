@@ -70,6 +70,15 @@ Result: **PASS** / **FAIL** / **SKIP**. For a FAIL, write what you did, what you
 | G4 | Packs: keep / fix | | |
 | G5 | OBS overlay works? latency median / p95 | | |
 
+## Session H — Song analysis and the Sutra coach
+
+| ID | Test | Result | Notes |
+|---|---|---|---|
+| H1 | Analysis of 5 songs (incl. one Indian): key / chords / sections / motifs / mood right, close or wrong; corrections kept after Re-analyse; Revert all works | | Song 1: · Song 2: · Song 3: · Song 4: · Song 5 (Indian): |
+| H2 | Raga influences hedged (≥ 2 candidates, "not an identification"); candidates sensible; wording OK | | |
+| H3 | Section edits on 3 songs: drop follows sections in Studio; Learn "Song form" sections useful | | Song 1: · Song 2: · Song 3: |
+| H4 | Coach suggestions + "Why?" evidence make sense; no feelings-talk; any wrong or annoying suggestion | | |
+
 ## Decisions (Session F)
 
 | ID | Decision |
