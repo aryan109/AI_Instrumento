@@ -38,3 +38,22 @@ test('S7: 10k attempt rows — write time, read time, survive reload', async ({ 
   expect(read.ordered).toBe(true);
   expect(write.p95).toBeLessThan(5); // pass criterion: writes < 5 ms each
 });
+
+/**
+ * L2.5: metronome clicks rendered offline (Tone.Offline, the app's click synth and schedule) land
+ * within 1 ms of the beat grid across a tempo change, at full and reduced practice tempo.
+ * Writes evidence/phase-L2/metronome-offline.json.
+ */
+test('L2.5: offline-rendered metronome clicks are within 1 ms of the beat grid', async ({ page }) => {
+  await page.goto('/lab');
+  await page.waitForFunction(() => (window as any).__labOfflineMetronome, null, { timeout: 30_000 });
+  const results = [];
+  for (const scale of [1, 0.6]) results.push(await page.evaluate((s) => (window as any).__labOfflineMetronome(s), scale));
+  mkdirSync(path.resolve('evidence/phase-L2'), { recursive: true });
+  writeFileSync(path.resolve('evidence/phase-L2/metronome-offline.json'), JSON.stringify({ at: new Date().toISOString(), results }, null, 1) + '\n');
+  for (const r of results) {
+    expect(r.clicks).toBe(32);
+    expect(r.maxGridErrorMs).toBeLessThan(1);
+    expect(r.maxOnsetErrorMs).toBeLessThan(1);
+  }
+});

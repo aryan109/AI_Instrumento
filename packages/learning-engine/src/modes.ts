@@ -97,6 +97,11 @@ export class WaitModeSession {
     readonly groups: OnsetGroup[],
     readonly start: number,
     readonly end: number,
+    /**
+     * follow-me: a key of the next note pressed before the music gets there jumps straight to it,
+     * so the music follows a learner who plays faster as well as slower than the tempo setting
+     */
+    readonly eager = false,
   ) {
     this.time = start;
     this.stats = { groupsTotal: groups.length, groupsDone: 0, cleanGroups: 0, correctPresses: 0, wrongPresses: 0 };
@@ -135,6 +140,12 @@ export class WaitModeSession {
   }
 
   press(pitch: number): PressFeedback {
+    if (this.eager && this.state === 'running' && this.current?.pitches.includes(pitch)) {
+      this.time = this.current.time;
+      this.state = 'waiting';
+      this.pressed.clear();
+      this.wrongThisGroup = 0;
+    }
     if (this.state !== 'waiting' || !this.current) return 'ignored';
     const group = this.current;
     if (!group.pitches.includes(pitch)) {
@@ -408,4 +419,43 @@ export class LiveRhythmSession {
     const last = this.groups[this.groups.length - 1];
     return !last || songTime > last.time + this.windowSec * this.rate;
   }
+}
+
+// ---------------------------------------------------------------------------------------- Follow me
+
+export interface FollowMeTiming {
+  /** your speed relative to the written tempo (0.6 = you played at 60 %) */
+  tempoRatio: number;
+  /** gaps between consecutive notes that matched the written rhythm at your own tempo */
+  onTime: number;
+  total: number;
+  /** onTime / total (1 when there is a single note) */
+  timing: number;
+  /** per gap: played / expected-at-your-tempo (1 = exact) */
+  ratios: number[];
+}
+
+/**
+ * Follow-me test (plan L3.6): the timeline waits for you, so there is no fixed tempo to be early or
+ * late against. Instead the rhythm is judged at *your* tempo: each gap between notes is compared
+ * with the written gap scaled by your median speed. A gap counts as on time within ±25 % (and at
+ * least ±60 ms, so very short notes are not over-judged).
+ *
+ * @param expectedSongSec onset of each note group, song seconds
+ * @param playedHostMs    when you played each group (host ms), same length
+ */
+export function followMeTiming(expectedSongSec: number[], playedHostMs: number[], tolerance = 0.25, minMs = 60): FollowMeTiming {
+  const n = Math.min(expectedSongSec.length, playedHostMs.length);
+  const pairs: { e: number; a: number }[] = [];
+  for (let i = 1; i < n; i++) {
+    const e = (expectedSongSec[i] - expectedSongSec[i - 1]) * 1000;
+    const a = playedHostMs[i] - playedHostMs[i - 1];
+    if (e > 1) pairs.push({ e, a });
+  }
+  if (!pairs.length) return { tempoRatio: 1, onTime: 0, total: 0, timing: 1, ratios: [] };
+  const speeds = pairs.map((p) => p.a / p.e).sort((x, y) => x - y);
+  const k = speeds[speeds.length >> 1]; // ms played per written ms (2 = half speed)
+  const ratios = pairs.map((p) => p.a / (p.e * k));
+  const onTime = pairs.filter((p) => Math.abs(p.a - p.e * k) <= Math.max(tolerance * p.e * k, minMs)).length;
+  return { tempoRatio: 1 / k, onTime, total: pairs.length, timing: onTime / pairs.length, ratios };
 }

@@ -1,75 +1,131 @@
 /**
- * Practice Clock
- * Synchronizes host performance time, audio context time, and song ticks under a given practice tempo scale.
+ * Practice clock (plan L2.2): the one mapping between host time (ms, the performance.now() domain
+ * that Web MIDI and key events use), song seconds and song ticks under a tempo scale.
+ *
+ * Piecewise linear: every start, pause, resume or tempo change re-anchors at an exact host time,
+ * so song time is continuous across all of them. Deterministic: callers pass host times (or inject
+ * `now`), which is what keeps scoring testable. The scoring code only ever compares host times or
+ * song times produced here.
  */
 
-import type { TempoMapCore } from '@keysutra/music-core';
+export interface PracticeClockOptions {
+  /** host clock in ms; defaults to performance.now() */
+  now?: () => number;
+  /** song seconds → ticks (e.g. TempoMapCore.secToTick), for tick read-outs */
+  secToTick?: (sec: number) => number;
+  tickToSec?: (tick: number) => number;
+}
+
+interface Anchor {
+  host: number;
+  song: number;
+  scale: number;
+}
 
 export class PracticeClock {
-  private anchorHostTime = 0;
-  private anchorSongSec = 0;
-  private tempoScale = 1.0;
-  private isRunning = false;
-  private latencyOffsetMs = 0; // Calibration offset
+  private anchor: Anchor = { host: 0, song: 0, scale: 1 };
+  private running = false;
+  private pending: { atSong: number; scale: number } | null = null;
+  private readonly now: () => number;
 
-  constructor(private tempoMap: TempoMapCore) {}
-
-  setLatencyOffset(offsetMs: number) {
-    this.latencyOffsetMs = offsetMs;
+  constructor(private readonly opts: PracticeClockOptions = {}) {
+    this.now = opts.now ?? (() => performance.now());
   }
 
-  setTempoScale(scale: number) {
-    const currentSongSec = this.getCurrentSongSec();
-    this.anchorSongSec = currentSongSec;
-    this.anchorHostTime = performance.now();
-    this.tempoScale = Math.max(0.1, Math.min(2.0, scale));
+  get isRunning() {
+    return this.running;
+  }
+  get tempoScale() {
+    return this.anchor.scale;
   }
 
-  getTempoScale(): number {
-    return this.tempoScale;
+  /** start (or restart) at song second `atSong`, at host time `atHost` */
+  start(atSong: number, atHost = this.now(), scale = this.anchor.scale) {
+    this.anchor = { host: atHost, song: atSong, scale: clampScale(scale) };
+    this.pending = null;
+    this.running = true;
   }
 
-  start(atSongSec = 0) {
-    this.anchorSongSec = atSongSec;
-    this.anchorHostTime = performance.now();
-    this.isRunning = true;
+  pause(atHost = this.now()) {
+    if (!this.running) return;
+    this.anchor = { host: atHost, song: this.songAt(atHost), scale: this.anchor.scale };
+    this.running = false;
   }
 
-  pause() {
-    if (!this.isRunning) return;
-    this.anchorSongSec = this.getCurrentSongSec();
-    this.isRunning = false;
+  resume(atHost = this.now()) {
+    if (this.running) return;
+    this.anchor = { ...this.anchor, host: atHost };
+    this.running = true;
   }
 
-  seek(songSec: number) {
-    this.anchorSongSec = songSec;
-    this.anchorHostTime = performance.now();
-  }
-
-  getCurrentSongSec(): number {
-    if (!this.isRunning) return this.anchorSongSec;
-    const elapsedHostSec = (performance.now() - this.anchorHostTime) / 1000;
-    return this.anchorSongSec + elapsedHostSec * this.tempoScale;
-  }
-
-  getCurrentTick(): number {
-    return this.tempoMap.secToTick(this.getCurrentSongSec());
+  seek(song: number, atHost = this.now()) {
+    this.anchor = { ...this.anchor, host: atHost, song };
   }
 
   /**
-   * Convert an expected song second timestamp to expected host timestamp (in performance.now() domain)
+   * Change the tempo scale. With `atSong` (e.g. the next bar line), the change takes effect exactly
+   * when the song reaches that point (plan L2.4 safe-boundary rule); otherwise immediately.
    */
-  songSecToExpectedHostTime(songSec: number): number {
-    const deltaSongSec = songSec - this.anchorSongSec;
-    const deltaHostMs = (deltaSongSec / this.tempoScale) * 1000;
-    return this.anchorHostTime + deltaHostMs + this.latencyOffsetMs;
+  setTempoScale(scale: number, atHost = this.now(), atSong?: number) {
+    const s = clampScale(scale);
+    this.applyPending(atHost);
+    if (atSong !== undefined && this.running && atSong > this.songAt(atHost)) {
+      this.pending = { atSong, scale: s };
+      return;
+    }
+    this.anchor = { host: atHost, song: this.songAt(atHost), scale: s };
   }
 
-  /**
-   * Convert a host timestamp (performance.now()) to song second timestamp
-   */
-  hostTimeToSongSec(hostTime: number): number {
-    const deltaHostSec = (hostTime - this.anchorHostTime - this.latencyOffsetMs) / 1000;
-    return this.anchorSongSec + deltaHostSec * this.tempoScale;
+  /** song seconds at a host time (ms) */
+  songAt(host: number): number {
+    const a = this.anchorFor(host);
+    if (!this.running) return a.song;
+    return a.song + ((host - a.host) / 1000) * a.scale;
+  }
+
+  /** host time (ms) at which the song reaches `song` seconds (assuming it keeps running) */
+  hostAt(song: number): number {
+    let a = this.anchor;
+    if (this.pending && song >= this.pending.atSong) {
+      const switchHost = a.host + ((this.pending.atSong - a.song) / a.scale) * 1000;
+      a = { host: switchHost, song: this.pending.atSong, scale: this.pending.scale };
+    }
+    return a.host + ((song - a.song) / a.scale) * 1000;
+  }
+
+  get songNow(): number {
+    return this.songAt(this.now());
+  }
+
+  tickAt(host: number): number {
+    if (!this.opts.secToTick) throw new Error('PracticeClock: no secToTick mapping');
+    return this.opts.secToTick(this.songAt(host));
+  }
+
+  hostAtTick(tick: number): number {
+    if (!this.opts.tickToSec) throw new Error('PracticeClock: no tickToSec mapping');
+    return this.hostAt(this.opts.tickToSec(tick));
+  }
+
+  /** the anchor in effect at `host`, taking a pending boundary change into account */
+  private anchorFor(host: number): Anchor {
+    const a = this.anchor;
+    if (this.running && this.pending) {
+      const switchHost = a.host + ((this.pending.atSong - a.song) / a.scale) * 1000;
+      if (host >= switchHost) return { host: switchHost, song: this.pending.atSong, scale: this.pending.scale };
+    }
+    return a;
+  }
+
+  private applyPending(host: number) {
+    if (this.pending) {
+      const a = this.anchorFor(host);
+      if (a !== this.anchor) {
+        this.anchor = a;
+        this.pending = null;
+      }
+    }
   }
 }
+
+const clampScale = (s: number) => Math.max(0.1, Math.min(2, s));

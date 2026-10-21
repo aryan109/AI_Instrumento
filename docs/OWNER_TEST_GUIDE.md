@@ -22,9 +22,9 @@ Run any of these yourself at any time; all must pass before a gate.
 |---|---|---|
 | Python analyzer (incl. fixture and timeline drift checks) | `npm test` (first part) | 10 / 10 pass |
 | Type-check, 8 workspaces | `npm run typecheck` | clean |
-| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 161 / 161 pass (2026-10-21) |
+| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 178 / 178 pass (2026-10-21) |
 | TS ↔ Python parser parity on the 23-file MIDI fixture corpus, with time budgets | part of `test:unit` (`packages/music-core/src/parity.test.ts`) | all match within 1 ms |
-| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 25 / 25 pass, 3 runs in a row |
+| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 29 / 29 pass, 2 runs in a row |
 | Golden frames + determinism on your RX 6700 XT | `npm run test:golden` | 4 / 4 pass (7 frames) |
 | S4 dense-passage render cost | `npm run export -- --file fixtures/midi/dense_bench_2000.mid --selection all --key-labels western --labels western --bench 10` | ≈ 450 fps at 1080p in all 4 views, 1 % low ≥ 345 fps; 4K 144 fps ([raw](../evidence/phase-0/s4-bench.jsonl)) |
 | S7 storage, 10 000 rows in real Chrome | part of the Playwright run (`tests/e2e/evidence.spec.ts`) | p95 write 0.2 ms, read-back after reload 187 ms ([raw](../evidence/phase-0/s7-storage.json)) |
@@ -121,6 +121,11 @@ Use the on-screen piano or the computer keys (**A–K** = white keys, **W E T Y 
 3. Import the same file twice. **Expect:** only one copy.
 4. Stop the analyzer (close its terminal) and import a new file. **Expect:** it still imports — lessons are built on the device; only the example list needs the analyzer.
 4. Record per song: title, bars OK?, sections OK?, tempo OK?, notes.
+
+### A13 Hands, hints, follow-me ✅ (L3.6)
+1. **Hands:** import `fixtures/midi/two_hands_two_tracks.mid`. **Expect:** a *Hands* picker (Right / Left / Both). Practise each; in Learn mode tick/untick *Hear the other hand*. Jan Gan Man shows no picker (its second part is a guitar). If you have a real two-hand piano MIDI file, try it: are the hands right?
+2. **Hints:** Practise; wait without playing. **Expect:** at first only the glowing key; after about 2.5 s "Play F4"; after about 8 s "white key, 2 keys up from E♭4". Record: are 2.5 s / 8 s good timings for a beginner?
+3. **Follow me:** Test → tick *Follow me*. Play at your own speed, slower and then faster than the tempo slider. **Expect:** the music waits for you and also jumps ahead when you are quicker; the result says how steady your rhythm was and at what speed you played; it does not change the mastery stage.
 
 ### A12 First-visit loading banner ✅
 1. In Chrome: DevTools → Application → Clear site data, then reload `/learn`.
@@ -234,7 +239,6 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| L3.6 | Hand selection (left/right), "follow-me" test variant, hint escalation | open items in the plan |
 | P4 | Performance Mode effect modules, live performance mode, stream overlay | Track P, after this round |
 | P5 / C6 / X3–X7 | Sutra AI coach beyond the rules, analysis service, custom lessons, lyrics, cloud, sync, teacher studio | later phases |
 

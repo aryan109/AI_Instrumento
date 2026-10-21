@@ -15,3 +15,5 @@ export * from './modes';
 export * from './progress';
 export * from './calibration';
 export * from './tempo';
+export * from './metronome';
+export * from './hands';

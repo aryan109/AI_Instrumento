@@ -4,10 +4,11 @@
  * so they survive a reload and open again from the library. No service is needed to import.
  */
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
-import { contentHash, type LibraryStore } from '@keysutra/storage';
+import { contentHash, type LibraryStore, type SavedSong } from '@keysutra/storage';
 import { buildPerformanceTimeline } from '@keysutra/music-core';
 
-export type Song = { id: string; title: string; timeline: Timeline };
+/** `timelineAll` (every non-drum part) is what hand selection is built from */
+export type Song = { id: string; title: string; timeline: Timeline; timelineAll?: Timeline };
 
 export async function listExamples(): Promise<string[]> {
   const r = await fetch('/api/analyzer/examples');
@@ -16,10 +17,12 @@ export async function listExamples(): Promise<string[]> {
 }
 
 export async function loadExample(name: string): Promise<Song> {
-  const r = await fetch(`/api/analyzer/examples/${encodeURIComponent(name)}/timeline?selection=lead`);
+  const url = (sel: string) => `/api/analyzer/examples/${encodeURIComponent(name)}/timeline?selection=${sel}`;
+  const [r, rAll] = await Promise.all([fetch(url('lead')), fetch(url('all')).catch(() => null)]);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText);
   const tl = assertTimeline(await r.json());
-  return { id: `example:${name}`, title: tl.meta.title, timeline: tl };
+  const all = rAll?.ok ? assertTimeline(await rAll.json()) : undefined;
+  return { id: `example:${name}`, title: tl.meta.title, timeline: tl, timelineAll: all };
 }
 
 /** analyse (once) and keep an imported MIDI file */
@@ -27,13 +30,15 @@ export async function importMidi(file: File, library: LibraryStore): Promise<Son
   const bytes = await file.arrayBuffer();
   const hash = await contentHash(bytes);
   const existing = await library.findByHash<Timeline>(hash);
-  if (existing) return { id: existing.id, title: existing.title, timeline: assertTimeline(existing.timeline) };
+  if (existing) return toSong(existing);
   // build the lesson on this device (same result as the analyzer, parity-tested); the analyzer
   // is only a fallback if the on-device builder cannot read the file
   let tl: Timeline;
+  let all: Timeline | undefined;
   let builder: 'device' | 'analyzer' = 'device';
   try {
     tl = assertTimeline(buildPerformanceTimeline(new Uint8Array(bytes), file.name, 'lead'));
+    all = allTimeline(bytes, file.name);
   } catch (deviceError) {
     builder = 'analyzer';
     const body = new FormData();
@@ -44,13 +49,29 @@ export async function importMidi(file: File, library: LibraryStore): Promise<Son
     tl = assertTimeline(json.timeline);
   }
   const id = `upload:${hash.slice(0, 24)}`;
-  await library.saveSong({ id, title: tl.meta.title, sourceName: file.name, hash, size: bytes.byteLength, addedAt: Date.now(), timeline: tl, bytes, builder });
-  return { id, title: tl.meta.title, timeline: tl };
+  await library.saveSong({ id, title: tl.meta.title, sourceName: file.name, hash, size: bytes.byteLength, addedAt: Date.now(), timeline: tl, timelineAll: all, bytes, builder });
+  return { id, title: tl.meta.title, timeline: tl, timelineAll: all };
 }
 
 export async function loadSong(id: string, library: LibraryStore): Promise<Song> {
   if (id.startsWith('example:')) return loadExample(id.slice('example:'.length));
   const saved = await library.getSong<Timeline>(id);
   if (!saved) throw new Error('That song is no longer on this device. Import it again.');
-  return { id: saved.id, title: saved.title, timeline: assertTimeline(saved.timeline) };
+  return toSong(saved);
+}
+
+/** the every-part timeline, or undefined if the file has only drums besides the lead */
+function allTimeline(bytes: ArrayBuffer, name: string): Timeline | undefined {
+  try {
+    return assertTimeline(buildPerformanceTimeline(new Uint8Array(bytes), name, 'all'));
+  } catch {
+    return undefined;
+  }
+}
+
+/** songs imported before hand selection existed get their full timeline rebuilt from the bytes */
+function toSong(saved: SavedSong<Timeline>): Song {
+  const timeline = assertTimeline(saved.timeline);
+  const timelineAll = saved.timelineAll ? assertTimeline(saved.timelineAll) : saved.bytes ? allTimeline(saved.bytes, saved.sourceName) : undefined;
+  return { id: saved.id, title: saved.title, timeline, timelineAll };
 }

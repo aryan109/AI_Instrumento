@@ -239,3 +239,48 @@ describe('late-processed presses (busy page)', () => {
     expect(s.counts).toMatchObject({ correct: 1, missed: 0 });
   });
 });
+
+describe('follow-me timing (L3.6)', () => {
+  it('a steady performance at your own (slower) tempo is fully on time', async () => {
+    const { followMeTiming } = await import('./modes');
+    const expected = [0, 0.5, 1, 1.25, 1.5, 2.5];
+    const played = expected.map((t) => 1000 + t * 2000); // exactly half speed
+    const r = followMeTiming(expected, played);
+    expect(r.tempoRatio).toBeCloseTo(0.5, 6);
+    expect(r.timing).toBe(1);
+  });
+
+  it('uneven gaps are caught; a single slip does not change your tempo', async () => {
+    const { followMeTiming } = await import('./modes');
+    const expected = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+    const played = expected.map((t) => t * 1000);
+    played[4] += 400; // one long hesitation
+    const r = followMeTiming(expected, played);
+    expect(r.tempoRatio).toBeCloseTo(1, 6);
+    expect(r.total).toBe(6);
+    expect(r.onTime).toBe(4); // the late note and the rushed one after it
+  });
+
+  it('one note: nothing to judge', async () => {
+    const { followMeTiming } = await import('./modes');
+    expect(followMeTiming([1], [500])).toMatchObject({ total: 0, timing: 1 });
+  });
+});
+
+describe('follow-me wait session (eager)', () => {
+  it('pressing the next note early jumps to it; practise mode still ignores early presses', async () => {
+    const { WaitModeSession } = await import('./modes');
+    const groups = [
+      { time: 1, pitches: [60], noteIds: [0] },
+      { time: 2, pitches: [62], noteIds: [1] },
+    ];
+    const eager = new WaitModeSession(groups, 0, 3, true);
+    expect(eager.press(60)).toBe('correct'); // at t = 0, a second before the note
+    expect(eager.time).toBeCloseTo(1, 2);
+    expect(eager.press(64)).toBe('ignored'); // not the next note: no jump, no penalty while running
+    expect(eager.press(62)).toBe('correct');
+    expect(eager.stats).toMatchObject({ groupsDone: 2, cleanGroups: 2 });
+    const practise = new WaitModeSession(groups, 0, 3);
+    expect(practise.press(60)).toBe('ignored');
+  });
+});

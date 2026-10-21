@@ -100,3 +100,56 @@ test('results can be exported as JSON for the study', async ({ page }) => {
   expect(json.format).toBe('keysutra-learning-export');
   expect(json.songs[0].songId).toBe('example:jan gan man_piano_lead.mid');
 });
+
+test('practise hints escalate: glowing key, then the note name, then where to find it (L3.6)', async ({ page }) => {
+  test.slow();
+  await openLearn(page);
+  await page.locator('.mode-tabs button', { hasText: /Practise/ }).click();
+  await page.locator('.learn-controls .play').click();
+  await page.waitForFunction(() => (window as any).__learnRunner?.wait?.state === 'waiting', null, { timeout: 15_000 });
+  await expect(page.locator('.callout')).toHaveCount(0); // only the glowing key at first
+  await expect(page.locator('.callout')).toHaveText(/^Play \S+$/, { timeout: 5_000 });
+  await expect(page.locator('.callout')).toHaveText(/^Play D♭4 · black key/, { timeout: 8_000 }); // Jan Gan Man starts on D♭4
+});
+
+test('hand selection: right, left or both on a two-hand song; other hand can be heard in Learn', async ({ page }) => {
+  await page.goto('/library');
+  await page.locator('.upload input[type=file]').setInputFiles(path.resolve(process.cwd(), 'fixtures/midi/two_hands_two_tracks.mid'));
+  await expect(page).toHaveURL(/\/learn\?song=upload/, { timeout: 30_000 });
+  const hands = page.getByLabel('Hands');
+  await expect(hands).toBeVisible({ timeout: 30_000 });
+  const notesIn = async () => (await page.locator('.learn-sections li').allInnerTexts()).reduce((a, t) => a + Number(/(\d+) notes/.exec(t)![1]), 0);
+  expect(await notesIn()).toBe(16);
+  await expect(page.getByText('Hear the other hand')).toBeVisible();
+  await hands.selectOption('L');
+  await expect.poll(notesIn).toBe(8);
+  await hands.selectOption('both');
+  await expect.poll(notesIn).toBe(24);
+  await expect(page.getByText('Hear the other hand')).toHaveCount(0);
+  // a melody-only song has no hand picker
+  await page.goto('/learn');
+  await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Hands')).toHaveCount(0);
+});
+
+test('follow-me test: the music waits, rhythm is judged at your own tempo, not counted for mastery (L3.6)', async ({ page }) => {
+  test.slow();
+  await openLearn(page);
+  await page.locator('.mode-tabs button', { hasText: /Test/ }).click();
+  await page.getByText('Follow me (the music waits for you)').click();
+  await page.locator('.learn-controls .play').click();
+  // play every note steadily at 125 % of the written tempo — faster than the 50 % tempo setting:
+  // the music must jump ahead to follow
+  await page.evaluate(async () => {
+    const run = (window as any).__learnRunner;
+    const groups = run.wait.groups as { time: number; pitches: number[] }[];
+    const t0 = performance.now() + 300;
+    for (let i = 0; i < groups.length; i++) {
+      const at = t0 + ((groups[i].time - groups[0].time) / 1.25) * 1000;
+      while (performance.now() < at) await new Promise((r) => setTimeout(r, 5));
+      for (const p of groups[i].pitches) run.press(p, at);
+    }
+  });
+  await expect(page.locator('.result-card')).toContainText('Follow me: 100% right first try, 100% steady rhythm at 125% speed', { timeout: 30_000 });
+  await expect(page.getByTestId('stage')).toContainText('Learning'); // not a mastery test
+});

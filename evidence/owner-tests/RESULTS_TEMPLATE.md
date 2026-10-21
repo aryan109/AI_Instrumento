@@ -23,6 +23,7 @@ Result: **PASS** / **FAIL** / **SKIP**. For a FAIL, write what you did, what you
 | A10 | Resume after closing the browser; results; export | | |
 | A11 | 5 of your own songs: bars / sections / tempo | | Song 1: · Song 2: · Song 3: · Song 4: · Song 5: |
 | A12 | Loading banner on a cold cache | | |
+| A13 | Hands picker · hint timings · follow-me (slower and faster) | | Hint timings OK? |
 
 ## Session B — MIDI keyboard
 

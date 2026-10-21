@@ -16,6 +16,8 @@ export type AttemptMode = 'learn' | 'practise' | 'test' | 'rhythm';
 /** the fields of a saved result this module reads (structurally matches storage's LearnResult) */
 export interface AttemptLike {
   mode: AttemptMode;
+  /** "followMe" tests waited for the learner: shown, but not counted for mastery or tempo */
+  variant?: string;
   tempo: number;
   at: number;
   accuracy?: number;
@@ -60,6 +62,7 @@ export interface Progress {
 export function isPassingTest(a: AttemptLike, rules: MasteryRules = DEFAULT_MASTERY_RULES): boolean {
   return (
     a.mode === 'test' &&
+    !a.variant &&
     (a.accuracy ?? 0) >= rules.minAccuracy &&
     (a.timing ?? 0) >= rules.minTiming &&
     (a.criticalMissed ?? 0) <= rules.criticalMissesAllowed
@@ -69,7 +72,7 @@ export function isPassingTest(a: AttemptLike, rules: MasteryRules = DEFAULT_MAST
 /** attempts of one practice unit, any order */
 export function stageFor(attempts: AttemptLike[], rules: MasteryRules = DEFAULT_MASTERY_RULES): Progress {
   const sorted = [...attempts].sort((a, b) => a.at - b.at);
-  const tests = sorted.filter((a) => a.mode === 'test');
+  const tests = sorted.filter((a) => a.mode === 'test' && !a.variant);
   let streak = 0;
   let mastered = false;
   let anyPass = false;
@@ -138,7 +141,7 @@ export function tempoSuggestion(
   rules: TempoRules = DEFAULT_TEMPO_RULES,
   mastery: MasteryRules = DEFAULT_MASTERY_RULES,
 ): TempoSuggestion | null {
-  const atTempo = attempts.filter((a) => a.mode === 'test' && Math.abs(a.tempo - currentTempo) < 0.005).sort((a, b) => a.at - b.at);
+  const atTempo = attempts.filter((a) => a.mode === 'test' && !a.variant && Math.abs(a.tempo - currentTempo) < 0.005).sort((a, b) => a.at - b.at);
   const tail = (n: number) => atTempo.slice(-n);
   const up = tail(rules.passesToSpeedUp);
   if (up.length === rules.passesToSpeedUp && up.every((a) => isPassingTest(a, mastery)) && currentTempo < rules.target - 1e-6) {
@@ -238,7 +241,7 @@ export function recommend(ctx: RecommendContext): Recommendation[] {
   const out: Recommendation[] = [];
   const has = (m: AttemptMode) => sorted.some((a) => a.mode === m);
   const progress = stageFor(sorted, mastery);
-  const tests = sorted.filter((a) => a.mode === 'test');
+  const tests = sorted.filter((a) => a.mode === 'test' && !a.variant);
   const lastTest = tests[tests.length - 1];
 
   if (!sorted.length) {

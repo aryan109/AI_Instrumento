@@ -3,9 +3,47 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import * as Tone from 'tone';
-import { WebMidiAdapter, type InputEvent, type MidiDevice } from '@keysutra/learning-engine';
+import { WebMidiAdapter, PracticeClock, metronomeClicks, type InputEvent, type MidiDevice } from '@keysutra/learning-engine';
 
 type Tab = 's1' | 's2' | 's3';
+
+/**
+ * L2.5 offline check: render the app's metronome schedule (8 bars, 100 → 140 BPM at bar 5) with
+ * Tone's offline renderer and the same click synth, find every click's onset in the audio, and
+ * report the error against the beat grid. Exposed for tests as window.__labOfflineMetronome.
+ */
+export async function offlineMetronomeCheck(scale = 1, rate = 48000) {
+  const beats: { t: number; beat: number }[] = [];
+  let t = 1;
+  for (let bar = 1; bar <= 8; bar++)
+    for (let k = 1; k <= 4; k++) {
+      beats.push({ t, beat: k });
+      t += bar <= 4 ? 0.6 : 60 / 140;
+    }
+  const clock = new PracticeClock({ now: () => 0 });
+  clock.start(beats[0].t, 0, scale);
+  const clicks = metronomeClicks(beats, clock, beats[0].t, beats[beats.length - 1].t, 0, -100);
+  const dur = clicks[clicks.length - 1].at + 0.5;
+  const buf = await Tone.Offline(() => {
+    const s = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 } }).toDestination();
+    s.volume.value = -10;
+    for (const c of clicks) s.triggerAttackRelease(c.accent ? 'A5' : 'E5', 0.05, c.at);
+  }, dur, 1, rate);
+  const data = buf.getChannelData(0);
+  let peak = 0;
+  for (const v of data) peak = Math.max(peak, Math.abs(v));
+  const thr = peak * 0.02;
+  const errorsMs = clicks.map((c) => {
+    const from = Math.max(0, Math.floor((c.at - 0.005) * rate));
+    const to = Math.min(data.length, Math.ceil((c.at + 0.02) * rate));
+    for (let i = from; i < to; i++) if (Math.abs(data[i]) >= thr) return (i / rate - c.at) * 1000;
+    return Infinity;
+  });
+  // the grid itself: every click must sit on its beat (song gap / tempo scale)
+  const gridMs = clicks.slice(1).map((c, i) => Math.abs((c.at - clicks[i].at) - (c.song - clicks[i].song) / scale) * 1000);
+  const abs = errorsMs.map(Math.abs).sort((a, b) => a - b);
+  return { scale, rate, clicks: clicks.length, maxOnsetErrorMs: abs[abs.length - 1], p95OnsetErrorMs: abs[Math.floor(abs.length * 0.95)], maxGridErrorMs: Math.max(...gridMs) };
+}
 
 /**
  * Hardware test bench for the F0 spikes the owner runs by hand (docs/OWNER_TEST_GUIDE.md):
@@ -27,6 +65,10 @@ export default function Lab() {
   tabRef.current = tab;
   const soundRef = useRef(sound);
   soundRef.current = sound;
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production') (window as unknown as { __labOfflineMetronome: typeof offlineMetronomeCheck }).__labOfflineMetronome = offlineMetronomeCheck;
+  }, []);
 
   useEffect(() => {
     const a = new WebMidiAdapter();

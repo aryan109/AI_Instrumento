@@ -1,0 +1,21 @@
+{
+ "at": "2026-10-21T14:15:56.373Z",
+ "results": [
+  {
+   "scale": 1,
+   "rate": 48000,
+   "clicks": 32,
+   "maxOnsetErrorMs": 0.1250000000000001,
+   "p95OnsetErrorMs": 0.10714285714641392,
+   "maxGridErrorMs": 1.7763568394002505e-12
+  },
+  {
+   "scale": 0.6,
+   "rate": 48000,
+   "clicks": 32,
+   "maxOnsetErrorMs": 0.1250000000000001,
+   "p95OnsetErrorMs": 0.1071428571428612,
+   "maxGridErrorMs": 6.5503158452884236e-12
+  }
+ ]
+}

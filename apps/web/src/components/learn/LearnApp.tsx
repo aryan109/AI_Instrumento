@@ -18,6 +18,9 @@ import {
   recommend,
   suggestedStartTempo,
   applyTempoMode,
+  pianoHands,
+  forHand,
+  type HandChoice,
   hasTempoChanges,
   medianBpm,
   splitSectionEdit,
@@ -81,8 +84,10 @@ interface Prefs {
   fromStart: boolean;
   sheet: SheetStyle;
   tempoMode: TempoMode;
+  hands: HandChoice;
+  hearOtherHand: boolean;
 }
-const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original' };
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true };
 function loadPrefs(): Prefs {
   try {
     return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
@@ -114,6 +119,7 @@ export default function LearnApp() {
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [noteLabels, setNoteLabels] = useState<LabelMode>('western');
   const [metronome, setMetronome] = useState(true);
+  const [followMe, setFollowMe] = useState(false);
   const [ui, setUi] = useState<RunnerUi | null>(null);
   const [history, setHistory] = useState<LearnResult[]>([]);
   const [lastResult, setLastResult] = useState<LearnResult | null>(null);
@@ -149,7 +155,15 @@ export default function LearnApp() {
   }, []);
 
   // the timeline actually practised: the song's own tempo, or one steady tempo (labelled in the UI)
-  const timeline = useMemo(() => (song ? applyTempoMode(song.timeline, prefs.tempoMode) : null), [song, prefs.tempoMode]);
+  // hands: only when the song really has two piano hands (plan L3.6)
+  const hands = useMemo(() => (song?.timelineAll ? pianoHands(song.timelineAll) : null), [song]);
+  const handChoice: HandChoice = hands ? prefs.hands : 'R';
+  const timeline = useMemo(
+    () => (song ? applyTempoMode(hands ? forHand(hands.timeline, handChoice) : song.timeline, prefs.tempoMode) : null),
+    [song, hands, handChoice, prefs.tempoMode],
+  );
+  // Learn mode plays both hands when asked, so the practised hand is heard with its partner
+  const playerTimeline = useMemo(() => (song && hands ? applyTempoMode(hands.timeline, prefs.tempoMode) : timeline), [song, hands, prefs.tempoMode, timeline]);
   const tempoVaries = useMemo(() => (song ? hasTempoChanges(song.timeline) : false), [song]);
 
   // manual boundary edits for this song + section size (stored on the device)
@@ -296,8 +310,14 @@ export default function LearnApp() {
   }, [refreshHistory]);
 
   useEffect(() => {
-    if (timeline) playerRef.current?.load(timeline);
-  }, [timeline]);
+    if (playerTimeline) playerRef.current?.load(playerTimeline);
+  }, [playerTimeline]);
+  useEffect(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    p.setMuted('L', handChoice === 'R' && !prefs.hearOtherHand);
+    p.setMuted('R', handChoice === 'L' && !prefs.hearOtherHand);
+  }, [handChoice, prefs.hearOtherHand, playerTimeline]);
 
   // ------------------------------------------------------------------ runner lifecycle
   const buildRunner = useCallback(() => {
@@ -311,6 +331,7 @@ export default function LearnApp() {
       loops,
       tempo,
       metronome,
+      followMe: mode === 'test' && followMe,
       player: playerRef.current,
       chain: chainRef.current,
       onUi: setUi,
@@ -325,7 +346,7 @@ export default function LearnApp() {
     runnerRef.current = runner;
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnRunner: ModeRunner }).__learnRunner = runner;
     return runner;
-  }, [song, timeline, section, notes, mode, loops, tempo, metronome, refreshHistory]);
+  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory]);
 
   // a fresh idle runner whenever the selection changes, so the stage shows the right section
   useEffect(() => {
@@ -755,6 +776,21 @@ export default function LearnApp() {
                 {Math.round((timeline?.meta.bpm ?? 120) * tempo)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' · steady' : ''}
               </small>
             </label>
+            {hands && (
+              <label className="tempo-mode">
+                <select value={handChoice} onChange={(e) => updatePrefs({ hands: e.target.value as HandChoice })} disabled={running} aria-label="Hands">
+                  <option value="R">Right hand ({hands.right})</option>
+                  <option value="L">Left hand ({hands.left})</option>
+                  <option value="both">Both hands</option>
+                </select>
+              </label>
+            )}
+            {hands && handChoice !== 'both' && mode === 'learn' && (
+              <label className="check">
+                <input type="checkbox" checked={prefs.hearOtherHand} onChange={(e) => updatePrefs({ hearOtherHand: e.target.checked })} disabled={running} /> Hear the other hand
+              </label>
+            )}
+            {hands?.estimated && <span className="steady-badge" title="This song keeps both hands on one track; notes below middle C are treated as the left hand">Hands estimated (split at middle C)</span>}
             <label className="tempo-mode">
               <select value={prefs.tempoMode} onChange={(e) => updatePrefs({ tempoMode: e.target.value as TempoMode })} disabled={running} aria-label="Tempo mode">
                 <option value="original">Song's own tempo</option>
@@ -766,9 +802,14 @@ export default function LearnApp() {
                 Simplified: steady {Math.round(medianBpm(song?.timeline ?? timeline!))} BPM{tempoVaries ? ' (the original speeds up and slows down)' : ''}
               </span>
             )}
-            {timed(mode) && (
+            {timed(mode) && !(mode === 'test' && followMe) && (
               <label className="check">
                 <input type="checkbox" checked={metronome} onChange={(e) => setMetronome(e.target.checked)} disabled={running} /> Metronome
+              </label>
+            )}
+            {mode === 'test' && (
+              <label className="check" title="No guide lights and no fixed tempo: the music waits for you; your rhythm is judged at your own speed. Not counted for mastery.">
+                <input type="checkbox" checked={followMe} onChange={(e) => setFollowMe(e.target.checked)} disabled={running} /> Follow me (the music waits for you)
               </label>
             )}
             <span className="pass">
@@ -779,6 +820,11 @@ export default function LearnApp() {
           <div className="stage-box">
             <LearnStage timeline={timeline} theme={theme} view={view} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
             {ui?.callout && <div className={`callout ${ui.state === 'countIn' ? 'count' : ''}`}>{ui.callout}</div>}
+            {ui?.followMe && ui.practise && (
+              <div className="live-score" aria-live="polite" data-testid="followme-score">
+                <b className="ok">{ui.practise.groupsDone}</b> of {ui.practise.groupsTotal} notes · <b className="ok">{ui.practise.cleanGroups}</b> first try · <b className="bad">{ui.practise.wrongPresses}</b> wrong
+              </div>
+            )}
             {mode === 'test' && ui?.test && (
               <div className="live-score" aria-live="polite">
                 <b className="ok">{ui.test.correct + ui.test.early + ui.test.late}</b> right · <b className="bad">{ui.test.wrong}</b> wrong · <b className="bad">{ui.test.missed}</b> missed
@@ -910,7 +956,7 @@ export default function LearnApp() {
             )}
             {lastResult && (
               <div className="result-card">
-                <strong>{lastResult.mode === 'test' ? `Test: ${pctLabel(lastResult.accuracy)}` : lastResult.mode === 'rhythm' ? `Rhythm: ${pctLabel(lastResult.accuracy)} hit, ${pctLabel(lastResult.timing)} on beat` : lastResult.mode === 'practise' ? `Practised ${lastResult.cleanGroups}/${lastResult.groupsTotal} first try` : `Watched ${lastResult.loops}×`}</strong>
+                <strong>{lastResult.variant === 'followMe' ? `Follow me: ${pctLabel(lastResult.accuracy)} right first try, ${pctLabel(lastResult.timing)} steady rhythm at ${pctLabel(lastResult.tempoRatio)} speed` : lastResult.mode === 'test' ? `Test: ${pctLabel(lastResult.accuracy)}` : lastResult.mode === 'rhythm' ? `Rhythm: ${pctLabel(lastResult.accuracy)} hit, ${pctLabel(lastResult.timing)} on beat` : lastResult.mode === 'practise' ? `Practised ${lastResult.cleanGroups}/${lastResult.groupsTotal} first try` : `Watched ${lastResult.loops}×`}</strong>
                 <span>Saved on this device.</span>
                 {hasNext && (
                   <button className="primary" onClick={goNext}>

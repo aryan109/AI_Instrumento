@@ -237,3 +237,9 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
 - Fixture generator now records the analyzer's full timelines (lead + all); parity test: 40/40 cases identical (incl. the drums-only "all" case failing on both sides); pytest checks the recordings stay current. One subtlety found: Python's `round` resolves exact ties to even (avg pitch 66.25 → 66.2).
 - Imports build the lesson in the browser; the analyzer is only a fallback (`SavedSong.builder`). E2E proves an import works with the analyzer upload blocked.
 - Tests: unit 161, pytest 10, Playwright 25 (3 consecutive runs), golden 4. Nothing pushed.
+
+### [2026-10-21] - Remaining L-track items: practice clock, metronome proof, hands, hints, follow-me
+- **L2.2** `PracticeClock` rewritten as the one deterministic host ↔ song ↔ tick mapping (pause/resume, seek, tempo change at the next bar line); the runner and metronome use it.
+- **L2.5** `metronomeClicks` schedule; offline render with Tone.Offline: 32/32 clicks within 0.125 ms of the beat grid across 100 → 140 BPM at 100 % and 60 % tempo (`evidence/phase-L2/metronome-offline.json`).
+- **L3.6** hand selection (two piano parts, or one two-hand track split at middle C), "hear the other hand"; practise hint escalation (2.5 s name, 8 s where); follow-me test variant (music waits and jumps ahead, rhythm judged at your own tempo, excluded from mastery).
+- Tests: unit 178, pytest 10, Playwright 29 (2 runs), golden 4. Nothing pushed.

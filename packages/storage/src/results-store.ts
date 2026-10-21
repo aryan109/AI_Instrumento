@@ -19,6 +19,10 @@ export interface LearnResult {
    */
   rangeKey?: string;
   mode: LearnMode;
+  /** test variant: "followMe" = the music waited for the learner (not counted for mastery) */
+  variant?: 'followMe';
+  /** follow-me: the learner's own speed relative to the written tempo */
+  tempoRatio?: number;
   /** tempo scale used (1 = original) */
   tempo: number;
   /** epoch ms */

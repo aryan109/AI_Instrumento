@@ -13,8 +13,10 @@ export interface SavedSong<T = unknown> {
   hash: string;
   size: number;
   addedAt: number;
-  /** the analysed performance timeline */
+  /** the analysed performance timeline (melody / lead part) */
   timeline: T;
+  /** every non-drum part (for hand selection); rebuilt from `bytes` when missing */
+  timelineAll?: T;
   /** the original file, untouched */
   bytes?: ArrayBuffer;
   /** who built the timeline: the on-device builder, or the analyzer service (fallback) */
