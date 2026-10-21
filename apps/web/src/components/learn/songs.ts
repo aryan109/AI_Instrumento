@@ -26,7 +26,7 @@ export async function loadExample(name: string): Promise<Song> {
 }
 
 /** analyse (once) and keep an imported MIDI file */
-export async function importMidi(file: File, library: LibraryStore): Promise<Song> {
+export async function importMidi(file: File, library: LibraryStore, provenance: 'import' | 'userPerformance' = 'import'): Promise<Song> {
   const bytes = await file.arrayBuffer();
   const hash = await contentHash(bytes);
   const existing = await library.findByHash<Timeline>(hash);
@@ -49,7 +49,7 @@ export async function importMidi(file: File, library: LibraryStore): Promise<Son
     tl = assertTimeline(json.timeline);
   }
   const id = `upload:${hash.slice(0, 24)}`;
-  await library.saveSong({ id, title: tl.meta.title, sourceName: file.name, hash, size: bytes.byteLength, addedAt: Date.now(), timeline: tl, timelineAll: all, bytes, builder });
+  await library.saveSong({ id, title: tl.meta.title, sourceName: file.name, hash, size: bytes.byteLength, addedAt: Date.now(), timeline: tl, timelineAll: all, bytes, builder, provenance });
   return { id, title: tl.meta.title, timeline: tl, timelineAll: all };
 }
 
@@ -74,4 +74,10 @@ function toSong(saved: SavedSong<Timeline>): Song {
   const timeline = assertTimeline(saved.timeline);
   const timelineAll = saved.timelineAll ? assertTimeline(saved.timelineAll) : saved.bytes ? allTimeline(saved.bytes, saved.sourceName) : undefined;
   return { id: saved.id, title: saved.title, timeline, timelineAll };
+}
+
+/** the original MIDI bytes of a song kept on this device, for the video exporter */
+export async function songBytes(id: string, library: LibraryStore): Promise<Uint8Array | null> {
+  const saved = await library.getSong(id);
+  return saved?.bytes ? new Uint8Array(saved.bytes) : null;
 }

@@ -607,7 +607,7 @@ Each recommendation shows its reason and can be overridden. The full coach is Ph
 
 *Master Doc Phase 4. This can start after L1, in parallel with L2–L3, because it depends on the timeline v2, not on scoring.*
 
-### P4.1 Effect-module architecture (L)
+### P4.1 Effect-module architecture (L) ✅ *built 2026-10-21 (§8b)*
 - Refactor `packages/engine` into `EffectModule`s, each declaring:
   - documented inputs (timeline, live input, analysis features)
   - settings schema
@@ -619,7 +619,7 @@ Each recommendation shows its reason and can be overridden. The full coach is Ph
   - Every existing golden frame is unchanged after the refactor.
   - Module contract tests: settings validated, dispose frees GPU resources (renderer.info counts return to baseline).
 
-### P4.2 Performance Mode: outward energy (L)
+### P4.2 Performance Mode: outward energy (L) ✅ *built 2026-10-21 (§8b)*
 - New default effect set where **energy radiates from the keys**: rising light pillars, ripples on the keybed, arcs between chord notes, a particle aura.
 - Velocity sets brightness. Chord width sets spread. Note density sets the particle field.
 - No incoming notes by default, so the instrument is the light source (§6.1).
@@ -631,26 +631,26 @@ Each recommendation shows its reason and can be overridden. The full coach is Ph
   - Determinism hash in timeline mode.
   - Live-mode unit test: events → module state.
 
-### P4.3 Suspense and release (M)
+### P4.3 Suspense and release (M) ✅ *built 2026-10-21 (§8b)*
 - From analysis (energy curve, section candidates, downbeats): before a section boundary marked as a climax, gradually darken, gather particles and narrow the light. On the downbeat, release a burst.
 - A manual "drop marker" can be placed in the timeline inspector, because automatic section detection is probabilistic (§7.1).
 - **[AUTO]** The build-up starts N beats before the marker, and the burst fires exactly on the downbeat frame.
 - **[MANUAL]** It feels musical on 3 songs.
 
-### P4.4 Live Performance mode (M)
+### P4.4 Live Performance mode (M) ✅ *built 2026-10-21 (§8b)*
 - Full-screen live mode: MIDI in → performance visuals with no timeline needed, plus a local sampler or silent mode for digital pianos.
 - Budgets:
   - frame time < 16.7 ms at 1080p on the reference machine
   - adaptive quality: drop bloom resolution and particle density if the frame time stays above budget for 2 s
 - **[HW]** A 10-minute live session on the reference keyboard: no frame drops > 3 consecutive frames, and memory stays stable (no growth > 5%).
 
-### P4.5 Performance recording → cinematic export (M)
+### P4.5 Performance recording → cinematic export (M) ✅ *built 2026-10-21 (§8b)*
 - Record a live performance (MIDI events with host timestamps) into a new `SourceMedia` (generated MIDI, provenance `userPerformance`). Clean it with optional quantisation (off by default).
 - Export it through the existing deterministic exporter, in performance or cinematic view, at 9:16, 1:1 or 16:9.
 - This is the creator loop: **perform → export → share**.
 - **[AUTO]** Record a scripted mock performance → export → frame count = duration × fps, and the audio onsets align with the recorded events within 1 frame.
 
-### P4.6 Visual packs (M)
+### P4.6 Visual packs (M) ✅ *built 2026-10-21 (§8b)*
 - Map the existing themes:
   - Aurora → **Cosmic Piano**
   - Royal Gold → **Golden Stage**
@@ -659,14 +659,29 @@ Each recommendation shows its reason and can be overridden. The full coach is Ph
 - Each pack is a `VisualPreset` (settings JSON), not code.
 - **[AUTO]** Golden frame per pack.
 
-### P4.7 Stream overlay (S, later sub-gate)
+### P4.7 Stream overlay (S, later sub-gate) ✅ *built 2026-10-21 (§8b)*
 - `/overlay` page for OBS's browser source: transparent background, live input, compact layout.
 - Camera feed integration is deferred (§6.3).
 - **[MANUAL]** Works in OBS on Windows. Overlay latency is measured.
 
-### P4.8 Stress and determinism suite (S)
+### P4.8 Stress and determinism suite (S) ✅ *built 2026-10-21 (§8b)*
 - The dense-MIDI benchmark from spike S4 (F0.5) runs on every engine change, plus the full-length determinism hash.
 - **[AUTO]** Performance thresholds are committed as baselines. A regression of more than 15% fails the local performance run.
+
+### 8b. Status of P4 after the 2026-10-21 build
+| Item | Built | Tests / evidence |
+|---|---|---|
+| P4.1 | `modules.ts`: a descriptor per module (inputs, settings schema, GPU budget, determinism class), `validateSettings`, `composeScene(mode, view)`; `Engine.setMode`, `setModuleSettings`, `modules` | unit contract tests; GPU contract in a real browser (live geometry/texture counts stay level over theme/label/mode/view rebuilds); every pre-existing golden frame unchanged |
+| P4.2 | Performance Mode: `energy-model.ts` (pure) + `layers/energy.ts` (one draw call): pillars from held keys, keybed ripples, chord arcs, particle aura; velocity → brightness, chord width → arc spread, density thins the aura; timeline (export) and live sources share the code | unit (live events → instances, chords, velocity, density, determinism); golden frames (classic Jan Gan Man, runway dense chords) |
+| P4.3 | `drops.ts`: drop = manual marker (inspector, snapped to a downbeat) or the climax cue's downbeat; 4-beat build-up (darker, narrower light, aura gathers) and a burst + shockwave on the downbeat; markers stored per song and carried as `timeline.drops` | unit: build-up starts exactly 4 beats before, burst on the downbeat frame; golden build-up and burst frames; e2e marker add / reload / clear |
+| P4.4 | `/perform`: full-screen live mode from MIDI / on-screen / computer keys, no song needed (`liveStageTimeline`), sampler or silent, `AdaptiveQuality` (drop a level after 2 s over 16.7 ms, recover after 6 s under 60 %) | unit; e2e with a mocked keyboard |
+| P4.5 | Record on `/perform` (`PerformanceRecorder` → `writeSmf`, optional quantise), saved as a song (`provenance: userPerformance`), exported in performance mode at 9:16 / 1:1 / 16:9 through the deterministic exporter (export API accepts device-held MIDI) | unit round trip within 1 ms; e2e: scripted take → 9:16 MP4: frames = duration × fps exactly, every audio onset within one frame ([evidence](../evidence/phase-P4/perform-export.json)) |
+| P4.6 | `packs.ts`: Cosmic Piano (Aurora), Golden Stage (Royal Gold), Minimal Studio (Mono), **Monsoon** (new palette + rain streaks), **Festival** (new palette + fireworks on loud notes) — presets are data, validated; `--pack` in the exporter, a pack picker in the Studio | unit (JSON round trip, validation); a golden frame per pack |
+| P4.7 | `/overlay`: transparent 2D-canvas stream overlay (compact keyboard + rising light), URL options range / palette / labels / height | e2e: transparent page, light follows input |
+| P4.8 | `npm run test:perf`: dense-file frame-time baseline in every view and mode (fails on > 15 % slower), full-length determinism (every frame of two songs hashed twice), export-speed table | [render-benchmarks.md](../evidence/phase-P4/render-benchmarks.md), [baseline](../tests/perf/baseline.json) |
+| Found by testing | (1) export pulled fonts from Google over the network; a slow load swapped in a fallback font now and then → fonts bundled, text rasterised on the CPU, **KI-001 fixed** (title frames byte-identical); (2) every piano sample started with 8–13 ms of MP3 padding → trimmed (videos' sound ~10 ms closer to the picture, live presses sound sooner) | golden suite strict on every frame; e2e onset check |
+
+Still open in P4: the [HW] 10-minute live soak, OBS in practice, your musical judgement of suspense/release on 3 songs, recording a real performance, and the creator study — all in [`docs/OWNER_TEST_GUIDE.md`](OWNER_TEST_GUIDE.md) Session G.
 
 ### Phase P4 gate
 - **[AUTO]** Golden frames, determinism and the stress baseline all pass.

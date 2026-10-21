@@ -17,6 +17,17 @@ const THEME_SWATCHES: { id: ThemeId; label: string; colors: string[] }[] = [
   { id: 'tiranga', label: 'Tiranga', colors: ['#ff8a1c', '#fff7ee', '#139a22'] },
   { id: 'synthwave', label: 'Synthwave', colors: ['#00f6ff', '#ff2bd6', '#ff7a00'] },
   { id: 'mono', label: 'Mono', colors: ['#cfe6ff', '#ffffff'] },
+  { id: 'monsoon', label: 'Monsoon', colors: ['#5fe3d0', '#3fb6e6', '#7c9cff'] },
+  { id: 'festival', label: 'Festival', colors: ['#ff7a00', '#ffb81c', '#ff4f8b'] },
+];
+
+const PACK_OPTIONS = [
+  { id: '', label: 'No pack (theme as chosen)' },
+  { id: 'cosmic-piano', label: 'Cosmic Piano' },
+  { id: 'golden-stage', label: 'Golden Stage' },
+  { id: 'minimal-studio', label: 'Minimal Studio' },
+  { id: 'monsoon', label: 'Monsoon (rain)' },
+  { id: 'festival', label: 'Festival (fireworks)' },
 ];
 
 const VIEW_OPTIONS: { id: ViewMode; label: string; hint: string }[] = [
@@ -47,6 +58,8 @@ export default function Studio() {
   const [selection, setSelection] = useState<'lead' | 'all'>('lead');
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [theme, setTheme] = useState<ThemeId>('aurora');
+  const [mode, setMode] = useState<'learning' | 'performance'>('learning');
+  const [pack, setPack] = useState('');
   const [labels, setLabels] = useState<LabelMode>('none');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [aspect, setAspect] = useState<Aspect>('16:9');
@@ -95,7 +108,10 @@ export default function Studio() {
     const url =
       source.kind === 'example'
         ? `/api/analyzer/examples/${encodeURIComponent(source.name)}/timeline?selection=${selection}`
-        : `/api/analyzer/scores/${source.id}/timeline?selection=${selection}`;
+        : source.kind === 'upload'
+          ? `/api/analyzer/scores/${source.id}/timeline?selection=${selection}`
+          : null; // device-held songs are not opened in the Studio
+    if (!url) return;
     setBusy(true);
     fetch(url)
       .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error((await r.json()).detail ?? r.statusText))))
@@ -243,6 +259,8 @@ export default function Studio() {
             showSafeZone={showSafeZone}
             quality={quality}
             onFrame={onFrame}
+            mode={pack ? 'performance' : mode}
+            pack={pack || undefined}
           />
           {error && <div className="toast error">{error}</div>}
           {dragging && <div className="drop-hint">Drop a .mid file to analyse it</div>}
@@ -359,6 +377,28 @@ export default function Studio() {
           </section>
 
           <section>
+            <h3>Mode</h3>
+            <div className="seg" role="tablist" aria-label="Mode">
+              <button role="tab" aria-selected={mode === 'learning' && !pack} className={mode === 'learning' && !pack ? 'on' : ''} onClick={() => (setMode('learning'), setPack(''))} title="Incoming notes fall onto the keys">
+                Learning
+              </button>
+              <button role="tab" aria-selected={mode === 'performance' || !!pack} className={mode === 'performance' || pack ? 'on' : ''} onClick={() => setMode('performance')} title="No incoming notes: light radiates from the keys">
+                Performance
+              </button>
+            </div>
+            <label className="row">
+              Visual pack
+              <select value={pack} onChange={(e) => setPack(e.target.value)} aria-label="Visual pack">
+                {PACK_OPTIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
+
+          <section>
             <h3>Look</h3>
             <div className="swatches">
               {THEME_SWATCHES.map((s) => (
@@ -408,7 +448,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} />
         </aside>
       </main>
     </div>

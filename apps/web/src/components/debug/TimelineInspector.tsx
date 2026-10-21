@@ -7,6 +7,7 @@ import type { PerformancePlayer } from '@keysutra/audio';
 import { BeatClock } from '@keysutra/music-core';
 import { applyTempoMode, buildSections, NO_EDITS, type SectionEdits, type SectionSize, type TempoMode } from '@keysutra/learning-engine';
 import { openLibraryStore } from '@keysutra/storage';
+import { dropSchedule } from '@keysutra/engine';
 import { loadSong, type Song } from '../learn/songs';
 import { noteName } from '../learn/runner';
 
@@ -40,6 +41,7 @@ export default function TimelineInspector() {
   const [edits, setEdits] = useState<SectionEdits>(NO_EDITS);
   const [selected, setSelected] = useState<TimelineNote | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [markers, setMarkers] = useState<number[]>([]);
   const player = useRef<PerformancePlayer | null>(null);
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function TimelineInspector() {
         const [s, pos] = await Promise.all([loadSong(id, lib), lib.getPosition(id)]);
         const sz = (pos?.size as SectionSize) ?? 'medium';
         const o = await lib.getOverride(id, sz);
+        setMarkers(await lib.getDrops(id));
         setSize(sz);
         if (o) setEdits({ add: o.add, remove: o.remove });
         setSong(s);
@@ -70,6 +73,11 @@ export default function TimelineInspector() {
   const auto = useMemo(() => (tl ? buildSections(tl, { size }) : []), [tl, size]);
   const autoStarts = useMemo(() => new Set(auto.map((s) => s.noteIds[0])), [auto]);
 
+  const saveMarkers = (next: number[]) => {
+    setMarkers(next);
+    if (song) void openLibraryStore().setDrops(song.id, next);
+  };
+
   if (error) return <p className="toast error">{error}</p>;
   if (!tl || !song) return <p className="hint" style={{ padding: 20 }}>Loading timeline…</p>;
 
@@ -81,9 +89,17 @@ export default function TimelineInspector() {
   const hi = tl.meta.pitchMax + 1;
   const rollH = (hi - lo + 1) * ROW;
   const TEMPO_H = 46;
+  const DROP_H = 20;
   const BAND_H = 18;
   const x = (t: number) => 20 + (t - t0) * PX_PER_SEC;
-  const y = (p: number) => TEMPO_H + BAND_H + (hi - p) * ROW;
+  const y = (p: number) => TEMPO_H + DROP_H + BAND_H + (hi - p) * ROW;
+  // drops (P4.3): manual markers win; otherwise the automatic one. Edited in original tempo only.
+  const drops = dropSchedule(song.timeline, markers);
+  const shownDrops = mode === 'original' ? drops : [];
+  const toggleDrop = (t: number) => {
+    const has = markers.some((m) => Math.abs(m - t) < 1e-3);
+    saveMarkers(has ? markers.filter((m) => Math.abs(m - t) >= 1e-3) : [...markers, t]);
+  };
   const beats = tl.beats.filter((b) => b.t >= t0 - 1 && b.t <= t1 + 1);
   const bpms = beats.slice(1).map((b, i) => ({ t: (b.t + beats[i].t) / 2, bpm: 60 / (b.t - beats[i].t) }));
   const bpmMin = Math.min(...bpms.map((b) => b.bpm), tl.meta.bpm) - 5;
@@ -110,6 +126,7 @@ export default function TimelineInspector() {
         <div className="learn-title">
           <strong>Timeline inspector · {song.title}</strong>
           <span>
+            {drops.length ? `drop${drops.length > 1 ? 's' : ''} at bar ${drops.map((d) => barBeat(song.timeline, d.t).bar).join(', ')} (${markers.length ? 'your markers' : 'automatic'}) · ` : ''}
             {tl.notes.length} notes · {tl.meta.timeSig.join('/')} · {Math.round(tl.meta.bpm)} BPM · {sections.length} sections ({size}) · {edits.add.length + edits.remove.length ? 'edited' : 'automatic'}
           </span>
         </div>
@@ -117,13 +134,18 @@ export default function TimelineInspector() {
           <option value="original">Original tempo</option>
           <option value="simplifiedFixed">Steady tempo (simplified)</option>
         </select>
+        {markers.length > 0 && (
+          <button className="ghost" onClick={() => saveMarkers([])} title="Back to the automatic drop">
+            Clear drop markers
+          </button>
+        )}
         <button className="ghost" onClick={() => (playing ? (player.current?.pause(), setPlaying(false)) : void playFrom(selected?.start ?? t0))}>
           {playing ? 'Stop' : selected ? 'Play from selected note' : 'Play'}
         </button>
       </header>
 
       <div className="roll-scroll">
-        <svg width={W} height={TEMPO_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
+        <svg width={W} height={TEMPO_H + DROP_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
           {/* tempo lane */}
           <text x={4} y={12} className="lane-label">
             tempo
@@ -132,12 +154,27 @@ export default function TimelineInspector() {
           {/* grid */}
           {beats.map((b, i) => (
             <g key={i}>
-              <line x1={x(b.t)} x2={x(b.t)} y1={TEMPO_H} y2={TEMPO_H + BAND_H + rollH} className={b.beat === 1 ? 'bar-line' : 'beat-line'} />
+              <line x1={x(b.t)} x2={x(b.t)} y1={TEMPO_H} y2={TEMPO_H + DROP_H + BAND_H + rollH} className={b.beat === 1 ? 'bar-line' : 'beat-line'} />
+              {b.beat === 1 && mode === 'original' && (
+                <rect x={x(b.t) - 6} y={TEMPO_H} width={12} height={DROP_H - 2} className="drop-hit" data-testid="drop-slot" onClick={() => toggleDrop(b.t)}>
+                  <title>Bar {b.bar}: click to {markers.some((m) => Math.abs(m - b.t) < 1e-3) ? 'remove the' : 'add a'} drop marker</title>
+                </rect>
+              )}
               {b.beat === 1 && (
-                <text x={x(b.t) + 2} y={TEMPO_H + BAND_H + rollH + 8} className="bar-no">
+                <text x={x(b.t) + 2} y={TEMPO_H + DROP_H + BAND_H + rollH + 8} className="bar-no">
                   {b.bar}
                 </text>
               )}
+            </g>
+          ))}
+          {/* drops lane: build-up shaded, the downbeat as a diamond */}
+          <text x={4} y={TEMPO_H + 13} className="lane-label">
+            drops
+          </text>
+          {shownDrops.map((d) => (
+            <g key={d.t} data-testid={`drop-${d.source}`}>
+              <rect x={x(d.buildStart)} y={TEMPO_H + 4} width={x(d.t) - x(d.buildStart)} height={DROP_H - 8} className="drop-build" />
+              <path d={`M ${x(d.t)} ${TEMPO_H + 2} l 6 7 l -6 7 l -6 -7 z`} className={d.source === 'marker' ? 'drop-mark' : 'drop-auto'} />
             </g>
           ))}
           {/* section bands */}
@@ -145,8 +182,8 @@ export default function TimelineInspector() {
             const editedBand = !autoStarts.has(s.noteIds[0]) || (s.index + 1 < sections.length && !autoStarts.has(sections[s.index + 1].noteIds[0]));
             return (
               <g key={s.key} data-testid="section-band">
-                <rect x={x(s.firstNote)} y={TEMPO_H} width={Math.max(2, x(s.lastNote) - x(s.firstNote))} height={BAND_H - 3} className={editedBand ? 'band edited' : 'band'} rx={4} />
-                <text x={x(s.firstNote) + 4} y={TEMPO_H + 11} className="band-label">
+                <rect x={x(s.firstNote)} y={TEMPO_H + DROP_H} width={Math.max(2, x(s.lastNote) - x(s.firstNote))} height={BAND_H - 3} className={editedBand ? 'band edited' : 'band'} rx={4} />
+                <text x={x(s.firstNote) + 4} y={TEMPO_H + DROP_H + 11} className="band-label">
                   {s.index + 1}
                 </text>
               </g>

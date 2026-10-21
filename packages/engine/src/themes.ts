@@ -25,7 +25,7 @@ export interface Theme {
   grain: number;
 }
 
-export type ThemeId = 'aurora' | 'royal-gold' | 'tiranga' | 'synthwave' | 'mono';
+export type ThemeId = 'aurora' | 'royal-gold' | 'tiranga' | 'synthwave' | 'mono' | 'monsoon' | 'festival';
 
 export const THEMES: Record<ThemeId, Theme> = {
   aurora: {
@@ -117,6 +117,43 @@ export const THEMES: Record<ThemeId, Theme> = {
     keyBlack: '#0a0a0a',
     bloom: 0.7,
     grain: 0.03,
+  },
+  // P4.6 packs: cool rain-light and a celebratory marigold / diya palette
+  monsoon: {
+    id: 'monsoon',
+    label: 'Monsoon',
+    bgBottom: '#06121a',
+    bgTop: '#010407',
+    nebulaA: '#0f4c5c',
+    nebulaB: '#24345f',
+    nebulaStrength: 0.45,
+    horizon: '#bfeaff',
+    stops: ['#5fe3d0', '#3fb6e6', '#7c9cff'],
+    leftStops: ['#3c8fa8', '#5f7fbf'],
+    sparkHeat: 0.5,
+    dust: '#9fd0e0',
+    keyWhite: '#e6ece9',
+    keyBlack: '#0a0d10',
+    bloom: 0.85,
+    grain: 0.04,
+  },
+  festival: {
+    id: 'festival',
+    label: 'Festival',
+    bgBottom: '#170708',
+    bgTop: '#040102',
+    nebulaA: '#8a2a0a',
+    nebulaB: '#6b0f45',
+    nebulaStrength: 0.55,
+    horizon: '#ffe0a0',
+    stops: ['#ff7a00', '#ffb81c', '#ff4f8b', '#ffd86b'],
+    leftStops: ['#e0561d', '#c2185b'],
+    sparkHeat: 0.75,
+    dust: '#ffc978',
+    keyWhite: '#f1e9da',
+    keyBlack: '#100808',
+    bloom: 1.0,
+    grain: 0.035,
   },
 };
 

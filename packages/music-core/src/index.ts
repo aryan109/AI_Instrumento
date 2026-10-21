@@ -12,3 +12,4 @@ export * from './sections';
 export * from './migrate';
 export * from './notation';
 export * from './performance-timeline';
+export * from './smf-writer';

@@ -26,6 +26,11 @@ import { KeyboardLayer, type KeyState } from './layers/keyboard';
 import { TitleLayer } from './layers/title';
 import { SkyLayer } from './layers/sky';
 import { PulseLayer, type LivePulse } from './layers/pulses';
+import { EnergyLayer } from './layers/energy';
+import type { EnergyEvent, EnergyStage } from './energy-model';
+import { dropSchedule, dropState, type Drop } from './drops';
+import { composeScene, validateSettings, type EngineMode, type ModuleId, type ModuleSettings, type SceneComposition, type SettingsResult } from './modules';
+import type { VisualPreset } from './packs';
 import { PostChain } from './post';
 import { CinematicDirector, VIEWS, classicRig, runwayRig, topdownRig, type Rig, type ViewMode } from './views';
 
@@ -55,6 +60,19 @@ export interface LiveOverlay {
   pulses: LivePulse[];
   /** live judgement per note id (pass a new Map when it changes) */
   noteStates?: ReadonlyMap<number, NoteStateName>;
+  /**
+   * performance mode, live play: the presses to radiate from (wall-clock seconds, same clock as
+   * `now`; t1 = Infinity while the key is held). When given, they replace the timeline as the source.
+   */
+  energy?: LiveEnergyEvent[];
+}
+
+export interface LiveEnergyEvent {
+  id: number;
+  pitch: number;
+  velocity: number;
+  t0: number;
+  t1: number;
 }
 
 export type { LivePulse };
@@ -73,6 +91,8 @@ export interface EngineOptions {
   quality?: Quality;
   /** needed when frames are read back (offline export) */
   preserveDrawingBuffer?: boolean;
+  /** learning (incoming notes) or performance (energy from the keys) */
+  mode?: EngineMode;
 }
 
 const FOV = 22;
@@ -102,6 +122,8 @@ export class Engine {
   private quality: Quality;
   private width: number;
   private height: number;
+  private basePixelRatio = 1;
+  private renderScale = 1;
 
   private timeline: Timeline | null = null;
   private index: TimelineIndex | null = null;
@@ -121,6 +143,11 @@ export class Engine {
 
   private readonly keyStates = new Map<number, KeyState>();
   private readonly pulses = new PulseLayer();
+  private readonly energy = new EnergyLayer();
+  private mode: EngineMode = 'learning';
+  private composition: SceneComposition;
+  private energyEvents: EnergyEvent[] = [];
+  private drops: Drop[] = [];
   private guides: GuideOptions = { notesVisible: true, autoKeys: true, title: true };
   private live: LiveOverlay | null = null;
   private readonly wrongColor = new Color('#ff3b5c');
@@ -133,6 +160,8 @@ export class Engine {
     this.labels = opts.labels ?? 'none';
     this.keyLabels = opts.keyLabels ?? 'none';
     this.view = opts.view ?? 'classic';
+    this.mode = opts.mode ?? 'learning';
+    this.composition = composeScene(this.mode, this.view);
     this.quality = opts.quality ?? 'high';
     this.width = opts.width;
     this.height = opts.height;
@@ -165,7 +194,8 @@ export class Engine {
     this.keyboard = new KeyboardLayer(this.theme);
     this.keyboard.setLabels(this.keyLabels, 0);
     this.highway.add(this.wall.mesh, this.horizon.mesh, this.pulses.mesh);
-    this.scene.add(this.highway, this.sky.mesh, this.keyboard.group);
+    this.scene.add(this.highway, this.sky.mesh, this.keyboard.group, this.energy.mesh);
+    this.energy.mesh.visible = false;
 
     this.post = new PostChain(this.renderer, this.scene, this.camera, {
       multisampling: this.quality === 'high' ? 4 : 0,
@@ -181,6 +211,7 @@ export class Engine {
     this.index = new TimelineIndex(timeline);
     this.director = new CinematicDirector(timeline);
     this.noteById = new Map(timeline.notes.map((n) => [n.id, n]));
+    this.drops = dropSchedule(timeline, timeline.drops);
     this.rebuild();
   }
 
@@ -220,15 +251,60 @@ export class Engine {
     this.applyView();
   }
 
+  /** learning: incoming notes guide the player; performance: the keys are the light source (P4.2) */
+  setMode(mode: EngineMode) {
+    this.mode = mode;
+    this.composition = composeScene(mode, this.view);
+  }
+
+  /** the suspense/release drops of the loaded song (P4.3) */
+  get dropPoints(): Drop[] {
+    return this.drops;
+  }
+
+  /** live adaptive quality (P4.4): render at a fraction of the resolution; 1 = full */
+  setRenderScale(scale: number) {
+    this.renderScale = Math.min(1, Math.max(0.25, scale));
+    this.resize(this.width, this.height, this.basePixelRatio);
+  }
+
+  /** GPU objects alive right now (for module contract tests: dispose must bring these back) */
+  gpuMemory(): { geometries: number; textures: number; programs: number } {
+    const m = this.renderer.info.memory;
+    return { geometries: m.geometries, textures: m.textures, programs: this.renderer.info.programs?.length ?? 0 };
+  }
+
+  /** apply a visual pack (P4.6): theme, mode and module settings; the view stays the caller's choice */
+  applyPreset(p: VisualPreset): string[] {
+    this.setTheme(p.theme);
+    this.setMode(p.mode);
+    const errors: string[] = [];
+    for (const [id, settings] of Object.entries(p.modules)) errors.push(...this.setModuleSettings(id as ModuleId, settings ?? {}).errors);
+    return errors;
+  }
+
+  /** the modules taking part in the current mode and view (P4.1) */
+  get modules(): SceneComposition {
+    return this.composition;
+  }
+
+  /** validated settings for a module; invalid values are reported and replaced */
+  setModuleSettings(id: ModuleId, settings: ModuleSettings): SettingsResult {
+    const result = validateSettings(id, settings);
+    if (id === 'energy') this.energy.settings = { ...(result.settings as unknown as typeof this.energy.settings) };
+    return result;
+  }
+
   /** shot list of the cinematic view (for UI) */
   get shots() {
     return this.director?.sequence ?? [];
   }
 
-  resize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
+  resize(width: number, height: number, pixelRatio = this.basePixelRatio) {
     this.width = width;
     this.height = height;
-    this.renderer.setPixelRatio(pixelRatio);
+    this.basePixelRatio = pixelRatio;
+    this.renderer.setPixelRatio(pixelRatio * this.renderScale);
     this.renderer.setSize(width, height, false);
     this.post.setSize(width, height);
     this.camera.aspect = width / height;
@@ -256,6 +332,8 @@ export class Engine {
     this.wall.material.uniforms.uFloor.value = floor ? 1 : 0;
     this.sky.mesh.visible = floor;
     this.keyboard.setFloor(floor);
+    this.energy.setFloor(floor);
+    this.composition = composeScene(this.mode, this.view);
     if (this.particles) {
       this.particles.material.uniforms.uHighway.value.copy(this.highway.matrixWorld);
       this.particles.material.uniforms.uFloor.value = floor ? 1 : 0;
@@ -464,6 +542,31 @@ export class Engine {
     // timeline sparks would give the answer away when guidance is off
     this.particles.mesh.visible = this.guides.notesVisible && this.guides.autoKeys;
 
+    // ---------- performance energy (P4.2): no incoming notes, light radiates from the keys ----------
+    const perf = this.mode === 'performance';
+    let dropNow: ReturnType<typeof dropState> | null = null;
+    this.energy.mesh.visible = perf;
+    if (perf) {
+      this.notes.mesh.visible = false;
+      this.particles.mesh.visible = false;
+      if (live?.energy) {
+        this.energyEvents = live.energy.map((e) => this.energyEvent(e.id, e.pitch, e.velocity, e.t0, e.t1, this.pitchColor(e.pitch)));
+        this.energy.update(live.now, this.energyEvents, undefined, this.energyStage(input.cx, input.width));
+      } else {
+        this.energyEvents = idx.notesAround(t, 2.0).map((n) => this.energyEvent(n.id, n.pitch, n.velocity, n.start, n.keyUp, this.noteColor.get(n.id)!));
+        // suspense and release (P4.3): build up toward the drop, burst on its downbeat
+        dropNow = dropState(t, this.drops);
+        const c = samplePalette(this.theme.stops, 0.65);
+        this.energy.update(
+          t,
+          this.energyEvents,
+          { build: dropNow.build, center: input.cx, burst: dropNow.drop && dropNow.burstAge >= 0 ? { t: dropNow.drop.t, x: input.cx, color: [c.r, c.g, c.b] } : undefined },
+          this.energyStage(input.cx, input.width),
+        );
+        if (dropNow.burstAge >= 0) us[MAX_SHOCKS - 1].set(input.cx, dropNow.burstAge, 2.2 * dropNow.burst + 0.6, 0);
+      }
+    }
+
     // ---------- title card ----------
     nu.uMaskAmount.value = 0;
     if (this.title) {
@@ -503,12 +606,23 @@ export class Engine {
     }
 
     const { trimStart, trimEnd } = tl.meta;
-    const fade = Math.max(1 - smoothstep(trimStart, trimStart + 0.7, t), smoothstep(trimEnd - 1.8, trimEnd, t));
+    // the build-up before a drop darkens the frame a little (fade = amount of black)
+    const fade = Math.max(1 - smoothstep(trimStart, trimStart + 0.7, t), smoothstep(trimEnd - 1.8, trimEnd, t), 0.42 * (dropNow?.build ?? 0));
     this.post.render(t, fade);
   }
 
+  /** visible x range and rain colour for the energy module */
+  private energyStage(cx: number, width: number): EnergyStage {
+    const c = samplePalette(this.theme.stops, 0.3).lerp(new Color('#ffffff'), 0.4);
+    return { xLo: cx - width * 0.7, xHi: cx + width * 0.7, rainColor: [c.r, c.g, c.b] };
+  }
+
+  private energyEvent(id: number, pitch: number, velocity: number, t0: number, t1: number, c: Color): EnergyEvent {
+    return { id, pitch, velocity, t0, t1, x: keyX(pitch), w: noteWidth(pitch), color: [c.r, c.g, c.b] };
+  }
+
   dispose() {
-    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.sky, this.keyboard, this.pulses]) layer?.dispose();
+    for (const layer of [this.notes, this.particles, this.title, this.wall, this.horizon, this.sky, this.keyboard, this.pulses, this.energy]) layer?.dispose();
     this.envMap.dispose();
     this.post.dispose();
     this.renderer.dispose();

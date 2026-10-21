@@ -19,7 +19,8 @@
     "test": "uv run --project services/analyzer pytest services/analyzer -q && npm run typecheck && npm run test:unit",
     "test:all": "npm run test && npm run test:golden",
     "fixtures:midi": "uv run --project services/analyzer python fixtures/midi/generate.py",
-    "dev:https": "concurrently -k -n analyzer,web -c magenta,cyan \"npm:dev:analyzer\" \"npm run dev:https -w @keysutra/web\""
+    "dev:https": "concurrently -k -n analyzer,web -c magenta,cyan \"npm:dev:analyzer\" \"npm run dev:https -w @keysutra/web\"",
+    "test:perf": "node scripts/perf-check.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

@@ -55,6 +55,12 @@ Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer k
 
 The Learn page also has **4 · Rhythm** (timing only, any key), mastery stages with a coach that suggests the next step (with its reason), tempo suggestions, a steady-tempo option, section editing (split / join / move) and input-delay calibration.
 
+### Perform, packs and the stream overlay
+- **http://localhost:3000/perform**: play live (MIDI keyboard, on-screen piano or computer keys) and the light comes from what you play — no song needed. **● Record** a take, keep it as a song, export it as a 9:16 / 1:1 / 16:9 video.
+- **Studio → Mode → Performance**: the same light show driven by any song, with a build-up and burst at the song's drop (place your own drop markers in *Inspect*). **Visual pack**: Cosmic Piano, Golden Stage, Minimal Studio, Monsoon (rain), Festival (fireworks).
+- **http://localhost:3000/overlay?range=48-84&palette=aurora**: transparent keyboard strip for an OBS browser source.
+- `npm run test:perf`: frame-time baseline, full-length determinism hashes and export speed on this machine.
+
 ### Export a video from the command line
 
 ```bash
@@ -64,7 +70,9 @@ npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 1080p --fps
 | Option | Values |
 |---|---|
 | `--view` | `classic` (default, notes fall onto the keys), `runway` (player's seat, notes glide toward the keys from the far front), `topdown` (bird's-eye over the keyboard), `cinematic` (automatic crane / orbit / side / macro / overhead shots, cut on phrase boundaries) |
-| `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono` |
+| `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono`, `monsoon`, `festival` |
+| `--mode` | `learning` (default, incoming notes) or `performance` (light from the keys, build-up and burst at the drop) |
+| `--pack` | `cosmic-piano`, `golden-stage`, `minimal-studio`, `monsoon`, `festival` (theme + Performance Mode settings) |
 | `--labels` | names on the falling notes: `none` (default), `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |
 | `--key-labels` | names printed on the piano keys: `western` (default, every C tagged with its octave, e.g. C4 = middle C), `sargam`, `none` |
 | `--aspect` | `16:9`, `9:16` (native vertical for Shorts/Reels: framed for tall screens, keyboard kept above the caption/button zone), `1:1` |

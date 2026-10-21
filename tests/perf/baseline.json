@@ -1,0 +1,55 @@
+{
+ "recordedAt": "2026-10-21T15:34:16.350Z",
+ "gpu": "ANGLE (AMD, AMD Radeon RX 6700 XT (0x000073DF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "maxRegression": 0.15,
+ "cases": {
+  "dense classic learning 1080p": {
+   "avgMs": 2.19,
+   "p99Ms": 2.6,
+   "avgFps": 455.8,
+   "low1Fps": 377.4
+  },
+  "dense runway learning 1080p": {
+   "avgMs": 2.16,
+   "p99Ms": 2.6,
+   "avgFps": 463.3,
+   "low1Fps": 379.7
+  },
+  "dense topdown learning 1080p": {
+   "avgMs": 2.2,
+   "p99Ms": 2.7,
+   "avgFps": 453.7,
+   "low1Fps": 357.1
+  },
+  "dense cinematic learning 1080p": {
+   "avgMs": 2.22,
+   "p99Ms": 2.8,
+   "avgFps": 450.7,
+   "low1Fps": 355
+  },
+  "dense runway performance 1080p": {
+   "avgMs": 2.18,
+   "p99Ms": 2.7,
+   "avgFps": 459.6,
+   "low1Fps": 350.9
+  },
+  "dense runway festival-pack 1080p": {
+   "avgMs": 2.13,
+   "p99Ms": 2.7,
+   "avgFps": 468.6,
+   "low1Fps": 355
+  },
+  "dense runway monsoon-pack 1080p": {
+   "avgMs": 2.13,
+   "p99Ms": 2.6,
+   "avgFps": 470.4,
+   "low1Fps": 375
+  },
+  "jan-gan-man classic learning 4k": {
+   "avgMs": 6.88,
+   "p99Ms": 7.4,
+   "avgFps": 145.3,
+   "low1Fps": 131.6
+  }
+ }
+}

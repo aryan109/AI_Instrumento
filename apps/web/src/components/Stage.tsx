@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Engine, LabelMode, Quality, ThemeId, ViewMode } from '@keysutra/engine';
+import type { Engine, LabelMode, Quality, ThemeId, ViewMode, EngineMode } from '@keysutra/engine';
 import type { PerformancePlayer } from '@keysutra/audio';
 import type { Timeline } from '@keysutra/timeline-schema';
 
@@ -20,10 +20,14 @@ interface Props {
   showSafeZone: boolean;
   quality: Quality;
   onFrame: (t: number) => void;
+  /** learning (incoming notes) or performance (light from the keys, P4.2) */
+  mode?: EngineMode;
+  /** visual pack id (P4.6); applies its theme and settings */
+  pack?: string;
 }
 
 /** Owns the WebGL canvas + engine and runs the rAF loop, reading time from the audio clock. */
-export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame }: Props) {
+export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame, mode = 'learning', pack }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -108,6 +112,19 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, view
   useEffect(() => engineRef.current?.setLabels(labels), [labels]);
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => engineRef.current?.setView(view), [view]);
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e) return;
+    void import('@keysutra/engine').then(({ packById }) => {
+      const p = pack ? packById(pack) : undefined;
+      if (p) e.applyPreset(p);
+      else {
+        e.setTheme(theme);
+        e.setMode(mode);
+        e.setModuleSettings('energy', {});
+      }
+    });
+  }, [mode, pack, theme, timeline]);
   useEffect(() => {
     if (!box.w) return;
     engineRef.current?.resize(box.w, box.h, Math.min(window.devicePixelRatio, quality === 'low' ? 1 : 2));

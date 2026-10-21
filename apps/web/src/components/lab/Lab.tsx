@@ -12,6 +12,62 @@ type Tab = 's1' | 's2' | 's3';
  * Tone's offline renderer and the same click synth, find every click's onset in the audio, and
  * report the error against the beat grid. Exposed for tests as window.__labOfflineMetronome.
  */
+/**
+ * P4.1 module contract on the real GPU: rebuild every module many times (themes, note labels,
+ * modes, views) and check the renderer's live geometry/texture counts come back to the same
+ * numbers after a warm-up that draws every mode and view once — a module that forgets to free
+ * GPU memory makes them grow with every rebuild.
+ */
+export async function engineModuleContract() {
+  const [{ createEngine }, { loadExample }] = await Promise.all([import('@keysutra/engine'), import('../learn/songs')]);
+  const song = await loadExample('jan gan man_piano_lead.mid');
+  const canvas = document.createElement('canvas');
+  const engine = createEngine(canvas, { width: 640, height: 360, view: 'classic', theme: 'aurora' });
+  engine.load(song.timeline);
+  const t = song.timeline.meta.firstNote + 2;
+  // warm-up: draw every mode and view once (some modules upload to the GPU on first draw only)
+  for (const m of ['learning', 'performance'] as const)
+    for (const v of ['classic', 'runway', 'topdown', 'cinematic'] as const) {
+      engine.setMode(m);
+      engine.setView(v);
+      engine.render(t);
+    }
+  engine.setMode('learning');
+  engine.setView('classic');
+  engine.render(t);
+  const before = engine.gpuMemory();
+  const themes = ['royal-gold', 'tiranga', 'synthwave', 'mono', 'aurora'] as const;
+  const views = ['runway', 'topdown', 'cinematic', 'classic'] as const;
+  for (let i = 0; i < 10; i++) {
+    engine.setTheme(themes[i % themes.length]);
+    engine.setLabels(i % 2 ? 'western' : 'none');
+    engine.setMode(i % 2 ? 'performance' : 'learning');
+    engine.setView(views[i % views.length]);
+    engine.render(t + i * 0.3);
+  }
+  engine.setMode('learning');
+  engine.setView('classic');
+  engine.setLabels('none');
+  engine.render(t);
+  const after = engine.gpuMemory();
+  const modules = engine.modules;
+  // per change, to name a leaking module if the totals ever differ
+  const steps: Record<string, ReturnType<typeof engine.gpuMemory>> = {};
+  const probe = (name: string, fn: () => void) => {
+    fn();
+    engine.render(t);
+    fn();
+    engine.render(t);
+    steps[name] = engine.gpuMemory();
+  };
+  probe('theme', () => engine.setTheme('aurora'));
+  probe('labels', () => engine.setLabels('none'));
+  probe('mode', () => (engine.setMode('performance'), engine.render(t), engine.setMode('learning')));
+  probe('view', () => (engine.setView('runway'), engine.render(t), engine.setView('classic')));
+  engine.dispose();
+  return { before, after, modules, steps };
+}
+
 export async function offlineMetronomeCheck(scale = 1, rate = 48000) {
   const beats: { t: number; beat: number }[] = [];
   let t = 1;
@@ -67,7 +123,11 @@ export default function Lab() {
   soundRef.current = sound;
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') (window as unknown as { __labOfflineMetronome: typeof offlineMetronomeCheck }).__labOfflineMetronome = offlineMetronomeCheck;
+    if (process.env.NODE_ENV !== 'production') {
+      const w = window as unknown as { __labOfflineMetronome: typeof offlineMetronomeCheck; __labEngineContract: typeof engineModuleContract };
+      w.__labOfflineMetronome = offlineMetronomeCheck;
+      w.__labEngineContract = engineModuleContract;
+    }
   }, []);
 
   useEffect(() => {

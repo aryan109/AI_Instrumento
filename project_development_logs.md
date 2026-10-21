@@ -243,3 +243,9 @@ AI Instrumento is an intelligent, high-fidelity MIDI-to-Grand Piano playback and
 - **L2.5** `metronomeClicks` schedule; offline render with Tone.Offline: 32/32 clicks within 0.125 ms of the beat grid across 100 → 140 BPM at 100 % and 60 % tempo (`evidence/phase-L2/metronome-offline.json`).
 - **L3.6** hand selection (two piano parts, or one two-hand track split at middle C), "hear the other hand"; practise hint escalation (2.5 s name, 8 s where); follow-me test variant (music waits and jumps ahead, rhythm judged at your own tempo, excluded from mastery).
 - Tests: unit 178, pytest 10, Playwright 29 (2 runs), golden 4. Nothing pushed.
+
+### [2026-10-21] - Phase P4: Performance Mode, packs, live play, recording, overlay, stress suite
+- **P4.1** effect-module descriptors, settings validation, scene composition per mode/view; GPU dispose contract in a real browser; all existing golden frames unchanged.
+- **P4.2** Performance Mode (pillars, ripples, chord arcs, aura) from the timeline or live input. **P4.3** suspense and release at the drop (automatic or inspector markers). **P4.4** `/perform` live mode with adaptive quality. **P4.5** record → MIDI → song → 9:16 export (frames exact, audio within a frame). **P4.6** five visual packs (new Monsoon and Festival palettes and effects) as validated data. **P4.7** `/overlay` for OBS. **P4.8** `npm run test:perf` (baseline, full-length hashes, export speed).
+- **Fixed on the way:** KI-001 (fonts were fetched from Google during export; now bundled, CPU text canvases → every frame byte-identical); KI-017 (8–13 ms MP3 padding in every piano sample delayed every note).
+- Tests: unit 204, pytest 10, Playwright 35 (2 runs), golden 3 (18 frames, strict), perf suite green. Nothing pushed.

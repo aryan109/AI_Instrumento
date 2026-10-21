@@ -19,6 +19,8 @@ export interface SavedSong<T = unknown> {
   timelineAll?: T;
   /** the original file, untouched */
   bytes?: ArrayBuffer;
+  /** imported file, or a performance recorded on this device (P4.5) */
+  provenance?: 'import' | 'userPerformance';
   /** who built the timeline: the on-device builder, or the analyzer service (fallback) */
   builder?: 'device' | 'analyzer';
 }
@@ -58,6 +60,8 @@ export interface SectionOverride {
 }
 
 const overrideKey = (songId: string, size: string) => `${songId}|${size}`;
+/** drop markers share the overrides store under this pseudo section size */
+const DROPS = 'drops';
 
 export interface LibraryStore {
   saveSong<T>(song: SavedSong<T>): Promise<SavedSong<T>>;
@@ -74,6 +78,9 @@ export interface LibraryStore {
   getOverride(songId: string, size: string): Promise<SectionOverride | undefined>;
   /** empty add/remove deletes the override (back to automatic) */
   setOverride(songId: string, size: string, edits: { add: number[]; remove: number[] }): Promise<void>;
+  /** manual Performance Mode drop markers (song seconds); empty = automatic (P4.3) */
+  getDrops(songId: string): Promise<number[]>;
+  setDrops(songId: string, drops: number[]): Promise<void>;
 }
 
 const newId = () => `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -101,6 +108,12 @@ export class MemoryLibraryStore implements LibraryStore {
     this.positions.delete(id);
     this.events = this.events.filter((e) => e.songId !== id);
     for (const [k, o] of this.overrides) if (o.songId === id) this.overrides.delete(k);
+  }
+  async getDrops(songId: string) {
+    return (await this.getOverride(songId, DROPS))?.add ?? [];
+  }
+  async setDrops(songId: string, drops: number[]) {
+    await this.setOverride(songId, DROPS, { add: [...drops].sort((a, b) => a - b), remove: [] });
   }
   async getOverride(songId: string, size: string) {
     return this.overrides.get(overrideKey(songId, size));
@@ -181,6 +194,12 @@ export class IndexedDbLibraryStore implements LibraryStore {
     const row = { ...e, id: newId() };
     await req((await this.store('events', 'readwrite')).put(row));
     return row;
+  }
+  async getDrops(songId: string) {
+    return (await this.getOverride(songId, DROPS))?.add ?? [];
+  }
+  async setDrops(songId: string, drops: number[]) {
+    await this.setOverride(songId, DROPS, { add: [...drops].sort((a, b) => a - b), remove: [] });
   }
   async getOverride(songId: string, size: string) {
     return (await req((await this.store('overrides', 'readonly')).get(overrideKey(songId, size)))) as SectionOverride | undefined;

@@ -7,7 +7,7 @@
  *   video.h264 + audio.wav ──FFmpeg──▶ out/<name>.mp4
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,10 @@ const { values: opt } = parseArgs({
     still: { type: 'string' },
     'still-dir': { type: 'string' },
     'overlay-demo': { type: 'string' },
+    mode: { type: 'string', default: 'learning' },
+    pack: { type: 'string' },
     bench: { type: 'string' },
+    hash: { type: 'boolean', default: false },
     'bench-out': { type: 'string' },
     browser: { type: 'string' },
     bitrate: { type: 'string' },
@@ -59,7 +62,10 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --seconds N            only render the first N seconds (preview)
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --still-dir <dir>      where stills are written (default out/stills)
+  --pack cosmic-piano|golden-stage|minimal-studio|monsoon|festival   visual pack (theme + Performance Mode settings)
+  --mode learning|performance   learning: incoming notes (default); performance: light radiates from the keys
   --overlay-demo practise|test   QA: draw the learning overlay with canned key presses on stills
+  --hash                 full-length determinism: hash every rendered frame (prints one digest)
   --bench N              frame-time benchmark: render N seconds of the densest passage, report fps (S4)
   --bench-out <file>     append the benchmark result (JSON line) to this file
   --out <file.mp4>       output path (default out/<name>.mp4)`);
@@ -120,7 +126,7 @@ const timeline = JSON.parse(readFileSync(timelinePath, 'utf8'));
 const title = opt.title ?? timeline.meta.title;
 const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'render';
 const outFile = path.resolve(
-  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.view === 'classic' ? '' : opt.view + '_'}${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
+  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.view === 'classic' ? '' : opt.view + '_'}${opt.pack ?? opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
 );
 mkdirSync(path.dirname(outFile), { recursive: true });
 
@@ -138,16 +144,27 @@ await esbuild.build({
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'error',
 });
+// fonts are bundled (OFL, @fontsource) and served locally: no network, and the same glyphs every
+// run (a slow or failed web-font download used to swap in a fallback font and break determinism)
+const FONTS = [
+  ['Cinzel', 500, 'cinzel'], ['Cinzel', 600, 'cinzel'], ['Cinzel', 700, 'cinzel'],
+  ['Outfit', 300, 'outfit'], ['Outfit', 400, 'outfit'], ['Outfit', 600, 'outfit'], ['Outfit', 700, 'outfit'],
+];
+const fontFaces = FONTS.map(([family, weight, pkg]) => {
+  const file = `${pkg}-latin-${weight}-normal.woff2`;
+  copyFileSync(path.join(ROOT, 'node_modules', '@fontsource', pkg, 'files', file), path.join(pageDir, file));
+  return `@font-face{font-family:${family};font-weight:${weight};font-style:normal;font-display:block;src:url(/${file}) format('woff2')}`;
+}).join('');
 writeFileSync(
   path.join(pageDir, 'index.html'),
   `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Outfit:wght@300;400;600;700&display=block">
+<style>${fontFaces}</style>
 <style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><canvas id="stage"></canvas><script type="module" src="/bundle.js"></script></body></html>`,
 );
 
 // ---------------------------------------------------------------- 3. static server
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x').pathname;
   const file = url === '/timeline.json' ? timelinePath : url === '/' ? path.join(pageDir, 'index.html') : path.join(pageDir, path.basename(url));
@@ -205,8 +222,14 @@ try {
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
   await page.setViewport({ width: 800, height: 450 });
 
-  if (opt.bench) {
-    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title };
+  if (opt.hash) {
+    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, pack: opt.pack, limitSeconds: opt.seconds ? Number(opt.seconds) : undefined };
+    const r = await page.evaluate((c) => window.__hash(c), cfg);
+    process.stdout.write(`HASH ${JSON.stringify(r)}\n`);
+    ok = true;
+    process.exitCode = 0;
+  } else if (opt.bench) {
+    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, pack: opt.pack };
     const { frameMs, gpu, notes } = await page.evaluate((c, s) => window.__bench(c, s), cfg, Number(opt.bench));
     const sorted = [...frameMs].sort((a, b) => a - b);
     const avg = frameMs.reduce((a, b) => a + b, 0) / frameMs.length;
@@ -228,12 +251,12 @@ try {
   } else if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
-    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'] };
+    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'], mode: opt.mode, pack: opt.pack };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
     const dir = opt['still-dir'] ? path.resolve(opt['still-dir']) : path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });
     images.forEach((b64, i) => {
-      const f = path.join(dir, `${slug}_${opt.view}_${opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.still.split(',')[i]}s.png`);
+      const f = path.join(dir, `${slug}_${opt.view}_${opt.pack ?? opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.still.split(',')[i]}s.png`);
       writeFileSync(f, Buffer.from(b64, 'base64'));
       progress({ stage: 'still', message: f });
     });
@@ -254,6 +277,8 @@ try {
       labels: opt.labels,
       keyLabels: opt['key-labels'],
       view: opt.view,
+      mode: opt.mode,
+      pack: opt.pack,
       title: opt.title,
       limitSeconds: opt.seconds ? Number(opt.seconds) : undefined,
     },

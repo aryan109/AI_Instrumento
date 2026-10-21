@@ -1,5 +1,8 @@
 import * as Tone from 'tone';
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
+import { leadingSilence } from './trim';
+
+export { leadingSilence } from './trim';
 
 /** Salamander Grand Piano V3 (CC-BY 3.0, Alexander Holm), hosted by the Tone.js project. */
 export const SALAMANDER_BASE_URL = 'https://tonejs.github.io/audio/salamander/';
@@ -17,6 +20,26 @@ export interface PianoChain {
   dispose(): void;
 }
 
+/**
+ * Remove the MP3 padding before each sample's strike (see trim.ts), so a note sounds when it is
+ * scheduled. Uses the sampler's buffer map (Tone keeps it private); if Tone ever changes that,
+ * this does nothing rather than break playback.
+ */
+function trimSampleLeads(sampler: Tone.Sampler) {
+  try {
+    const map = (sampler as unknown as { _buffers: { _buffers: Map<string, Tone.ToneAudioBuffer> } })._buffers._buffers;
+    for (const buf of map.values()) {
+      const ab = buf.get();
+      if (!ab) continue;
+      const chans = Array.from({ length: ab.numberOfChannels }, (_, c) => ab.getChannelData(c));
+      const lead = leadingSilence(chans, ab.sampleRate);
+      if (lead > 0) buf.set(buf.slice(lead / ab.sampleRate).get()!);
+    }
+  } catch {
+    /* keep the untrimmed samples */
+  }
+}
+
 /** Sampler -> concert-hall reverb -> limiter, built in whatever Tone context is current. */
 export function createPianoChain(baseUrl = SALAMANDER_BASE_URL): PianoChain {
   const urls = Object.fromEntries(SAMPLE_NOTES.map((n) => [n, `${n.replace('#', 's')}.mp3`]));
@@ -24,7 +47,7 @@ export function createPianoChain(baseUrl = SALAMANDER_BASE_URL): PianoChain {
   const limiter = new Tone.Limiter(-0.8);
   const sampler = new Tone.Sampler({ urls, baseUrl, release: 1.1, attack: 0 });
   sampler.chain(reverb, limiter, Tone.getDestination());
-  const ready = Promise.all([Tone.loaded(), reverb.ready]).then(() => undefined);
+  const ready = Promise.all([Tone.loaded(), reverb.ready]).then(() => trimSampleLeads(sampler));
   return {
     sampler,
     ready,

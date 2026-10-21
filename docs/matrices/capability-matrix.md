@@ -14,10 +14,10 @@ Legend:
 | **Audio playback (sampler)** | ✅ Live studio and offline render, verified on reference PC | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | exporter audio checks; `npm run export` |
 | **Audio latency < 50 ms** | ⏳ Not measured | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S2/S3 (not run) |
 | **Virtual keyboard (mouse/touch)** | ⚠️ Mouse + computer keys covered by e2e journeys; responsive layout (KI-006 resolved); touch on phone/tablet pending (owner guide C1) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | `packages/ui/src/VirtualPiano.tsx` |
-| **Live visuals 60 fps** | ✅ Render cost on the dense S4 file: ≈ 450 fps at 1080p in all views (1 % low ≥ 345), 4K 144 fps ([s4-bench.jsonl](../../evidence/phase-0/s4-bench.jsonl)); on-screen check pending (owner guide B5) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S4 |
+| **Live visuals 60 fps** | ✅ (learning and Performance Mode, `npm run test:perf`) Render cost on the dense S4 file: ≈ 450 fps at 1080p in all views (1 % low ≥ 345), 4K 144 fps ([s4-bench.jsonl](../../evidence/phase-0/s4-bench.jsonl)); on-screen check pending (owner guide B5) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S4 |
 | **Offline storage** | ✅ IndexedDB schema v3 (results, songs, positions, events, overrides); 10k rows p95 0.2 ms/write, reload-tested ([s7-storage.json](../../evidence/phase-0/s7-storage.json)) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S7 |
 | **Local file import** | ✅ Import builds the lesson on the device (no service needed; analyzer only as fallback), keeps original bytes + timeline, SHA-256 dedupe, reopens after reload (e2e); parser and full-timeline parity with the analyzer on all fixtures | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | spike S8 |
 | **Video export (deterministic)** | ✅ Local exporter (headless Chrome + WebCodecs + FFmpeg) up to 4K60; golden/determinism suite | n/a (local CLI) | n/a | ⏳ | ⏳ | ⏳ (likely cloud) | ⏳ (likely cloud) | `tests/golden/render.golden.test.ts`, KI-001 |
-| **OBS stream overlay** | ⏳ No `/overlay` page yet (plan P4.7) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — |
+| **OBS stream overlay** | ⚠️ `/overlay` (transparent, e2e-tested in Chrome); OBS itself not yet tried (owner guide G5) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | — |
 | **Cross-device sync** | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ADR-005 |
 | **Packaging & signing** | n/a | n/a | n/a | ⏳ | ⏳ | ⏳ | ⏳ | ADR-009 |

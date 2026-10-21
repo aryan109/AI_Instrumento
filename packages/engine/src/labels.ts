@@ -26,7 +26,9 @@ export function makeLabelAtlas(): Texture {
     typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(width, height);
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  // CPU-backed canvas: Chrome rasterises GPU canvases' text non-bit-stably, which broke export
+  // determinism for frames with key labels / the title card (KI-001)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = '#fff';

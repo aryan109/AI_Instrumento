@@ -82,7 +82,9 @@ function drawTitle(title: string, subtitle: string): Texture {
   const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(TEX_W, TEX_H);
   canvas.width = TEX_W;
   canvas.height = TEX_H;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  // CPU-backed canvas: Chrome rasterises GPU canvases' text non-bit-stably, which broke export
+  // determinism for frames with key labels / the title card (KI-001)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, TEX_W, TEX_H);
   ctx.fillStyle = '#fff';

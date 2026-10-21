@@ -60,6 +60,16 @@ Result: **PASS** / **FAIL** / **SKIP**. For a FAIL, write what you did, what you
 | D3 | 9:16 cinematic sargam clip | | |
 | D4 | Judged-note colours readable; preferred lesson view | | View: |
 
+## Session G — Performance Mode
+
+| ID | Test | Result | Notes |
+|---|---|---|---|
+| G1 | 10-min live soak: fps range · quality drops · memory start/end | | |
+| G2 | Recorded take → 9:16 cinematic video | | |
+| G3 | Suspense/release on 3 songs (auto drop OK? markers?) | | Song 1: · Song 2: · Song 3: |
+| G4 | Packs: keep / fix | | |
+| G5 | OBS overlay works? latency median / p95 | | |
+
 ## Decisions (Session F)
 
 | ID | Decision |

@@ -66,6 +66,8 @@ export interface Timeline {
   camera: { t: number; center: number; span: number }[];
   cues: TimelineCue[];
   seed: number;
+  /** manual "drop" markers (song seconds) for Performance Mode suspense/release; optional (P4.3) */
+  drops?: number[];
 }
 
 export function assertTimeline(value: unknown): Timeline {

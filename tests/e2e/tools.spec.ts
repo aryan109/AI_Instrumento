@@ -153,3 +153,17 @@ test('follow-me test: the music waits, rhythm is judged at your own tempo, not c
   await expect(page.locator('.result-card')).toContainText('Follow me: 100% right first try, 100% steady rhythm at 125% speed', { timeout: 30_000 });
   await expect(page.getByTestId('stage')).toContainText('Learning'); // not a mastery test
 });
+
+test('drop markers (P4.3): automatic drop shown; click a downbeat to place one; survives reload; clear', async ({ page }) => {
+  await page.goto(`/debug/timeline?song=${encodeURIComponent('example:jan gan man_piano_lead.mid')}`);
+  await expect(page.getByTestId('drop-auto')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator('.learn-title span')).toContainText('(automatic)');
+  await page.getByTestId('drop-slot').nth(12).click({ force: true });
+  await expect(page.getByTestId('drop-marker')).toHaveCount(1);
+  await expect(page.getByTestId('drop-auto')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('drop-marker')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator('.learn-title span')).toContainText('(your markers)');
+  await page.getByRole('button', { name: 'Clear drop markers' }).click();
+  await expect(page.getByTestId('drop-auto')).toHaveCount(1);
+});

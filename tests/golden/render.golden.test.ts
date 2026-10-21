@@ -24,8 +24,6 @@ const WORK = path.join(ROOT, '.cache', 'golden');
 const MIDI = path.join(ROOT, 'examples', 'jan gan man_piano_lead.mid');
 /** reference renderer the baselines were recorded on */
 export const BASELINE_GPU = 'AMD Radeon RX 6700 XT (ANGLE D3D11)';
-/** stills taken during the intro title card (video-relative time < firstNote − trimStart = 3.5 s) */
-const TITLE_FRAMES = /_(?:[0-2](?:\.\d+)?|3(?:\.[0-4]\d*)?)s\.png$/;
 /** fraction of pixels allowed to differ from the baseline (antialiasing / driver noise) */
 const MAX_DIFF_RATIO = 0.002;
 
@@ -36,6 +34,13 @@ interface Case {
   times: string;
   /** learning-overlay QA demo (canned key presses) */
   overlay?: 'practise' | 'test';
+  /** engine mode (P4.2); default learning */
+  mode?: 'performance';
+  /** another MIDI file (default: Jan Gan Man lead) */
+  file?: string;
+  selection?: 'lead' | 'all';
+  /** visual pack (P4.6) */
+  pack?: string;
 }
 const CASES: Case[] = [
   { view: 'classic', theme: 'aurora', aspect: '16:9', times: '1.6,9.3' },
@@ -44,6 +49,13 @@ const CASES: Case[] = [
   { view: 'cinematic', theme: 'synthwave', aspect: '16:9', times: '12' },
   { view: 'classic', theme: 'aurora', aspect: '16:9', times: '6', overlay: 'practise' },
   { view: 'runway', theme: 'aurora', aspect: '16:9', times: '6', overlay: 'test' },
+  // Performance Mode: light radiates from the keys (timeline source, deterministic)
+  { view: 'classic', theme: 'aurora', aspect: '16:9', times: '9.3', mode: 'performance' },
+  { view: 'runway', theme: 'synthwave', aspect: '16:9', times: '3', mode: 'performance', file: 'fixtures/midi/dense_chords.mid', selection: 'all' },
+  // suspense and release (P4.3): mid build-up, then just after the automatic drop's downbeat (bar 12)
+  { view: 'runway', theme: 'aurora', aspect: '16:9', times: '10.28,10.83', mode: 'performance' },
+  // one frame per visual pack (P4.6)
+  ...['cosmic-piano', 'golden-stage', 'minimal-studio', 'monsoon', 'festival'].map((pack): Case => ({ view: pack === 'golden-stage' || pack === 'minimal-studio' ? 'classic' : 'runway', theme: 'aurora', aspect: '16:9', times: '9.3', pack })),
 ];
 
 function render(c: Case, outDir: string): string[] {
@@ -53,7 +65,10 @@ function render(c: Case, outDir: string): string[] {
     process.execPath,
     [
       path.join(ROOT, 'services', 'exporter', 'src', 'export.mjs'),
-      '--file', MIDI,
+      '--file', c.file ? path.join(ROOT, c.file) : MIDI,
+      ...(c.selection ? ['--selection', c.selection] : []),
+      ...(c.mode ? ['--mode', c.mode] : []),
+      ...(c.pack ? ['--pack', c.pack] : []),
       '--res', '720p',
       '--view', c.view,
       '--theme', c.theme,
@@ -75,7 +90,7 @@ describe('golden frames (reference GPU only)', () => {
 
   beforeAll(() => {
     for (const c of CASES) {
-      const key = `${c.view}_${c.theme}_${c.aspect.replace(':', 'x')}${c.overlay ? '_' + c.overlay : ''}`;
+      const key = `${c.view}_${c.theme}_${c.aspect.replace(':', 'x')}${c.overlay ? '_' + c.overlay : ''}${c.mode ? '_' + c.mode : ''}${c.pack ? '_' + c.pack : ''}`;
       const a = path.join(WORK, `${key}_a`);
       const b = path.join(WORK, `${key}_b`);
       const files = render(c, a);
@@ -88,29 +103,12 @@ describe('golden frames (reference GPU only)', () => {
     for (const r of runs) expect(r.files.length).toBe(r.c.times.split(',').length);
   });
 
+  // Every frame, the intro title card included, is byte-identical between runs. (KI-001, fixed
+  // 2026-10-21: text textures use CPU-rasterised canvases and the fonts are bundled locally; a
+  // web-font download that was slow or failed used to swap in a fallback font now and then.)
   it('is deterministic: two independent runs give byte-identical frames', () => {
     for (const r of runs) {
-      for (const f of r.files) {
-        if (TITLE_FRAMES.test(f)) continue; // see next test
-        expect(sha(path.join(r.b, f)), f).toBe(sha(path.join(r.a, f)));
-      }
-    }
-  });
-
-  // KNOWN ISSUE KI-001 (docs/known-issues.md): frames showing the intro title card are not quite
-  // byte-identical between runs (measured: 2 px of 921,600 differ by 1/255). The title text is drawn
-  // into a 2D canvas and GPU-rasterised, which is not bit-stable. Held to a near-identical bound until fixed.
-  it('title-card frames are near-identical between runs (KI-001)', () => {
-    for (const r of runs) {
-      for (const f of r.files.filter((x) => TITLE_FRAMES.test(x))) {
-        const a = PNG.sync.read(readFileSync(path.join(r.a, f)));
-        const b = PNG.sync.read(readFileSync(path.join(r.b, f)));
-        let maxDelta = 0;
-        for (let i = 0; i < a.data.length; i++) maxDelta = Math.max(maxDelta, Math.abs(a.data[i] - b.data[i]));
-        const differing = pixelmatch(a.data, b.data, undefined, a.width, a.height, { threshold: 0 });
-        expect(maxDelta, `${f} max channel delta`).toBeLessThanOrEqual(2);
-        expect(differing, `${f} differing pixels`).toBeLessThanOrEqual(50);
-      }
+      for (const f of r.files) expect(sha(path.join(r.b, f)), `${r.c.view}/${r.c.theme}${r.c.mode ? '/' + r.c.mode : ''}: ${f}`).toBe(sha(path.join(r.a, f)));
     }
   });
 
@@ -119,7 +117,8 @@ describe('golden frames (reference GPU only)', () => {
     for (const r of runs) {
       for (const f of r.files) {
         const actualPath = path.join(r.a, f);
-        const basePath = path.join(BASELINES, f);
+        // performance-mode frames share the exporter file name with learning frames: suffix the mode
+        const basePath = path.join(BASELINES, r.c.mode ? f.replace(/\.png$/,'_' + r.c.mode + '.png') : f);
         if (process.env.UPDATE_GOLDEN || !existsSync(basePath)) {
           copyFileSync(actualPath, basePath);
           continue;

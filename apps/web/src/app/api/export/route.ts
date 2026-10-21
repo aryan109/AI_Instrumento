@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
@@ -12,14 +13,23 @@ const UPLOADS = path.join(ROOT, 'services', 'analyzer', '.data', 'uploads');
 const OUT = path.join(ROOT, 'out');
 const EXPORTER = path.join(ROOT, 'services', 'exporter', 'src', 'export.mjs');
 
-const THEMES = ['aurora', 'royal-gold', 'tiranga', 'synthwave', 'mono'];
+const THEMES = ['aurora', 'royal-gold', 'tiranga', 'synthwave', 'mono', 'monsoon', 'festival'];
+const PACKS = ['cosmic-piano', 'golden-stage', 'minimal-studio', 'monsoon', 'festival'];
 const LABELS = ['none', 'western', 'sargam'];
 const ASPECTS = ['16:9', '9:16', '1:1'];
 const VIEWS = ['classic', 'runway', 'topdown', 'cinematic'];
 const RES = ['720p', '1080p', '4k'];
 
 interface Body {
-  source: { kind: 'example'; name: string } | { kind: 'upload'; id: string; title: string };
+  source:
+    | { kind: 'example'; name: string }
+    | { kind: 'upload'; id: string; title: string }
+    /** a song kept in the browser (an import or a recorded performance): the MIDI file itself */
+    | { kind: 'bytes'; title: string; base64: string };
+  /** learning (incoming notes) or performance (light from the keys) */
+  mode?: 'learning' | 'performance';
+  /** visual pack id (P4.6) */
+  pack?: string;
   selection: 'lead' | 'all';
   theme: string;
   labels: string;
@@ -35,6 +45,16 @@ function resolveSource(src: Body['source']): { file: string; title?: string } | 
     // only names that are actually in the examples directory
     const names = existsSync(EXAMPLES) ? readdirSync(EXAMPLES) : [];
     return names.includes(src.name) ? { file: path.join(EXAMPLES, src.name) } : null;
+  }
+  if (src.kind === 'bytes') {
+    const bytes = Buffer.from(src.base64, 'base64');
+    // a real Standard MIDI File, at most 5 MB; stored by content hash, never by a client-chosen name
+    if (bytes.length < 14 || bytes.length > 5 * 1024 * 1024 || bytes.subarray(0, 4).toString('latin1') !== 'MThd') return null;
+    const dir = path.join(OUT, '.sources');
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${createHash('sha256').update(bytes).digest('hex').slice(0, 24)}.mid`);
+    if (!existsSync(file)) writeFileSync(file, bytes);
+    return { file, title: src.title };
   }
   if (!/^[0-9a-f]{16}$/.test(src.id)) return null;
   const file = path.join(UPLOADS, `${src.id}.mid`);
@@ -53,7 +73,9 @@ export async function POST(req: Request) {
     !ASPECTS.includes(body.aspect) ||
     !RES.includes(body.res) ||
     ![24, 30, 60].includes(body.fps) ||
-    !['lead', 'all'].includes(body.selection)
+    !['lead', 'all'].includes(body.selection) ||
+    (body.mode !== undefined && !['learning', 'performance'].includes(body.mode)) ||
+    (body.pack !== undefined && !PACKS.includes(body.pack))
   ) {
     return new Response('invalid export request', { status: 400 });
   }
@@ -69,6 +91,8 @@ export async function POST(req: Request) {
     '--aspect', body.aspect,
     '--res', body.res,
     '--fps', String(body.fps),
+    '--mode', body.mode ?? 'learning',
+    ...(body.pack ? ['--pack', body.pack] : []),
     '--json-progress',
   ];
   if (source.title) args.push('--title', source.title.slice(0, 80));

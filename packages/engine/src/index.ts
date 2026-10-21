@@ -1,7 +1,12 @@
-export { Engine, createEngine, type EngineOptions, type Quality, type GuideOptions, type LiveOverlay, type LivePulse } from './engine';
+export { Engine, createEngine, type EngineOptions, type Quality, type GuideOptions, type LiveOverlay, type LivePulse, type LiveEnergyEvent } from './engine';
+export * from './modules';
+export { energyFrame, DEFAULT_ENERGY, type EnergyEvent, type EnergySettings } from './energy-model';
 export { THEMES, type Theme, type ThemeId } from './themes';
 export type { LabelMode, NoteStateName } from './layers/notes';
 export { NOTE_STATE } from './layers/notes';
 export { TimelineIndex } from './timeline-index';
 export { keyX, pitchToX, isBlack, NOTE_SPEED } from './layout';
 export { VIEWS, type ViewMode } from './views';
+export { dropSchedule, dropState, BUILD_BEATS, type Drop } from './drops';
+export { liveStageTimeline, AdaptiveQuality, QUALITY_LEVELS, type QualityLevel } from './live';
+export { PACKS, packById, validatePreset, type VisualPreset } from './packs';

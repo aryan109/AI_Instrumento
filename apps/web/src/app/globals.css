@@ -383,3 +383,27 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .note-table-wrap { padding: 0 16px 30px; overflow-x: auto; }
 .note-table tr { cursor: pointer; }
 .note-table tr.on { background: rgba(74, 222, 128, 0.12); }
+
+/* inspector: drop markers (P4.3) */
+.roll .drop-hit { fill: transparent; cursor: pointer; }
+.roll .drop-hit:hover { fill: rgba(255, 196, 89, 0.18); }
+.roll .drop-build { fill: rgba(167, 123, 255, 0.18); }
+.roll .drop-mark { fill: #ffc459; }
+.roll .drop-auto { fill: rgba(200, 210, 255, 0.55); }
+
+/* live performance (P4.4) */
+.perform { position: fixed; inset: 0; background: #000; overflow: hidden; }
+.perform-stage { position: absolute; inset: 0; }
+.perform-stage canvas { width: 100%; height: 100%; display: block; }
+.perform-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: linear-gradient(rgba(0, 0, 0, 0.65), transparent); font-size: 12px; }
+.perform-hud { color: var(--muted); margin-right: auto; }
+.perform-rec { position: absolute; right: 14px; top: 64px; width: min(320px, calc(100% - 28px)); display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(8, 10, 20, 0.72); border: 1px solid var(--line); font-size: 13px; max-height: calc(100% - 200px); overflow: auto; }
+.perform-rec .row { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.rec-btn.on { background: #dc2626; }
+.rec-saved p { margin: 0; }
+.perform-piano { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 12px 10px; opacity: 0.9; }
+
+/* stream overlay (P4.7): the page itself is transparent */
+.overlay-root { position: fixed; left: 0; right: 0; bottom: 0; }
+.overlay-root canvas { display: block; }
+.overlay-status { position: fixed; left: 12px; bottom: 12px; margin: 0; font: 12px system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 2px #000; }

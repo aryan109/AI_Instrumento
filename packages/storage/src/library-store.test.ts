@@ -96,3 +96,18 @@ it('content hash: SHA-256 hex, FNV fallback is stable', async () => {
   expect(await contentHash(buf)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   expect(fnv1a64(new TextEncoder().encode('abc'))).toBe('e71fa2190541574b');
 });
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`drop markers per song, sorted; empty = automatic (${name})`, async () => {
+    const s = make();
+    expect(await s.getDrops('example:x')).toEqual([]);
+    await s.setDrops('example:x', [40.2, 26.4]);
+    expect(await s.getDrops('example:x')).toEqual([26.4, 40.2]);
+    expect(await s.getOverride('example:x', 'medium')).toBeUndefined(); // separate from section edits
+    await s.setDrops('example:x', []);
+    expect(await s.getDrops('example:x')).toEqual([]);
+  });
+}

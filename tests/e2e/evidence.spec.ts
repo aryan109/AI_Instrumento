@@ -57,3 +57,15 @@ test('L2.5: offline-rendered metronome clicks are within 1 ms of the beat grid',
     expect(r.maxOnsetErrorMs).toBeLessThan(1);
   }
 });
+
+/** P4.1: rebuilding every module (themes, labels, modes, views) frees what it allocated. */
+test('P4.1: module dispose frees GPU resources (live counts return to baseline)', async ({ page }) => {
+  await page.goto('/lab');
+  await page.waitForFunction(() => (window as any).__labEngineContract, null, { timeout: 30_000 });
+  const r = await page.evaluate(() => (window as any).__labEngineContract());
+  expect(r.after.geometries).toBe(r.before.geometries);
+  expect(r.after.textures).toBe(r.before.textures);
+  for (const step of Object.values(r.steps) as { geometries: number; textures: number }[]) expect([step.geometries, step.textures]).toEqual([r.before.geometries, r.before.textures]);
+  expect(r.modules.mode).toBe('learning');
+  expect(r.modules.modules).toContain('notes');
+});

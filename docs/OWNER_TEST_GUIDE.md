@@ -22,10 +22,11 @@ Run any of these yourself at any time; all must pass before a gate.
 |---|---|---|
 | Python analyzer (incl. fixture and timeline drift checks) | `npm test` (first part) | 10 / 10 pass |
 | Type-check, 8 workspaces | `npm run typecheck` | clean |
-| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 178 / 178 pass (2026-10-21) |
+| Unit + property tests (scoring, modes, sections, bracketed plan, mastery, tempo, recommendations, rhythm, calibration, notation, storage, MIDI adapter, S3 analysis, on-device lesson builder parity) | `npm run test:unit` | 204 / 204 pass (2026-10-21) |
 | TS ↔ Python parser parity on the 23-file MIDI fixture corpus, with time budgets | part of `test:unit` (`packages/music-core/src/parity.test.ts`) | all match within 1 ms |
-| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 29 / 29 pass, 2 runs in a row |
-| Golden frames + determinism on your RX 6700 XT | `npm run test:golden` | 4 / 4 pass (7 frames) |
+| Browser journeys (Learn/Practise/Test/Rhythm, bracketed plan, section size and editing, mastery, recommendations, resume, import, library, results, inspector, lab, export, loading banner, stalled-page scoring, mocked MIDI keyboard) | `$env:PW_CHANNEL="chrome"; npx playwright test` (PowerShell) | 35 / 35 pass, 2 runs in a row |
+| Golden frames + determinism on your RX 6700 XT (every frame byte-identical between runs) | `npm run test:golden` | 3 / 3 pass (18 frames, 5 consecutive runs) |
+| Stress + full-length determinism + export speed (P4.8) | `npm run test:perf` | all views ≈ 455 fps at 1080p on the dense file; 2 full songs hash-identical; [table](../evidence/phase-P4/render-benchmarks.md) |
 | S4 dense-passage render cost | `npm run export -- --file fixtures/midi/dense_bench_2000.mid --selection all --key-labels western --labels western --bench 10` | ≈ 450 fps at 1080p in all 4 views, 1 % low ≥ 345 fps; 4K 144 fps ([raw](../evidence/phase-0/s4-bench.jsonl)) |
 | S7 storage, 10 000 rows in real Chrome | part of the Playwright run (`tests/e2e/evidence.spec.ts`) | p95 write 0.2 ms, read-back after reload 187 ms ([raw](../evidence/phase-0/s7-storage.json)) |
 
@@ -206,13 +207,44 @@ Test mode with the metronome at 40 %, 60 % and 100 % tempo. **Expect:** the beat
 
 ---
 
+## Session G — Performance Mode, packs, live play, overlay (≈ 60 min; your keyboard)
+
+New in Phase P4 (2026-10-21). Pages: **/perform** (live), **/** (Studio, now with *Mode* and *Visual pack*), **/overlay** (stream), **Inspect** (drop markers).
+
+### G1 Live performance soak ✅ / 🧰 (P4.4 [HW])
+1. Plug in the keyboard, open `/perform`, press **Full screen**. Untick *Piano sound* if your digital piano makes its own sound.
+2. Play for **10 minutes** — slow passages and your densest, loudest playing.
+3. Watch the top bar: fps and quality (high / medium / low). Open Chrome's Task manager (Shift+Esc) and note the tab's **Memory footprint** at minute 1 and minute 10.
+4. **Pass:** no visible stutter longer than a blink (≤ 3 frames), memory grows < 5 %. Record fps range, any quality drops, memory start/end.
+
+### G2 Record your playing and export a 9:16 video ✅ (P4 gate)
+1. On `/perform` press **● Record**, play 30–60 s, press **■ Stop**. **Expect:** "Saved … to your library".
+2. Choose *Video shape* 9:16, view **Cinematic** in the top bar, then *Render vertical MP4* (1080p, 60 fps). Download it.
+3. Watch it on your phone. **Expect:** the light follows your notes, sound in sync, no glitches. Try *Clean up timing → To 16th notes* on a second take and compare.
+4. *Practise it* opens your take as a lesson (it is a song like any other).
+
+### G3 Suspense and release on 3 songs ✅ (P4.3 [MANUAL])
+1. In the Studio pick a song, set **Mode → Performance**, play it. Before the automatic drop the light narrows and the frame darkens; on the downbeat a burst goes out.
+2. Open **Inspect** for the same song: the *drops* lane shows the automatic drop (grey diamond). Click another bar's downbeat to place your own marker (gold); the build-up is shaded. **Clear drop markers** goes back to automatic.
+3. Export a short Performance video of each (Studio → Export). Do this for **3 songs**, at least one you know well.
+4. Record per song: does the drop land where the music arrives? Does the build-up feel musical, too long, too short? (The build-up is 4 beats — tell me if it should change.)
+
+### G4 Visual packs ✅ (P4.6)
+In the Studio pick each *Visual pack*: Cosmic Piano, Golden Stage, Minimal Studio, **Monsoon** (rain streaks), **Festival** (fireworks on loud notes). Record which you would use, which needs work, and any colour you dislike.
+
+### G5 OBS stream overlay 🧰 (P4.7 [MANUAL])
+1. In OBS: *Sources → + → Browser*, URL `http://localhost:3000/overlay?range=48-84&palette=aurora&labels=1&height=180`, width 1920, height 180, tick *Shutdown source when not visible* off.
+2. **Expect:** a transparent strip with a keyboard; light rises from the keys you play.
+3. OBS's built-in browser may not have Web MIDI. If keys don't react, try Edge/Chrome *Window Capture* of the same URL instead and note which works.
+4. Measure overlay latency with the S2 camera method (film keys + OBS preview at 240 fps). Record median / p95.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |
 |---|---|---|---|---|---|
 | E1 | **Beginner study** (L3.10 → L3 gate) | 6–10 complete beginners; half on a MIDI keyboard, half on the virtual piano | Learn the first 4 sections of a simple song in 30 minutes | [`docs/test-protocols/beginner-learning.md`](test-protocols/beginner-learning.md) | ✅ Bracketed plan, rhythm mode, mastery, recommendations, per-device results with **Export data (JSON)** after each participant (then *Remove* the song or clear site data before the next person) |
 | E2 | A/B inside E1 | same | wait mode (Practise) vs. no wait (Test); Classic vs. Top-down view; small vs. medium sections | same | ✅ all switchable in the UI |
-| E3 | **Creator feedback** (P4 gate) | 3–5 creators / YouTubers | Watch and use the video export; would they use it, pay, or what instead? | write-up in `evidence/phase-P4/` | ✅ Studio + export ready; Performance Mode ⏳ |
+| E3 | **Creator feedback** (P4 gate) | 3–5 creators / YouTubers | Watch and use the video export; would they use it, pay, or what instead? | write-up in `evidence/phase-P4/` | ✅ Studio + export, Performance Mode, packs, live /perform + recording |
 | E4 | Second beginner round (P5 gate, retention) | E1 people after a week | Return visit, measure retention and recommendation follow-through | — | ⏳ after P5 |
 | E5 | Teacher pilot (C6.1) | 2–3 teachers | Build a lesson for a real student | — | ⏳ custom lessons not built |
 
@@ -239,7 +271,6 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| P4 | Performance Mode effect modules, live performance mode, stream overlay | Track P, after this round |
 | P5 / C6 / X3–X7 | Sutra AI coach beyond the rules, analysis service, custom lessons, lyrics, cloud, sync, teacher studio | later phases |
 
 ---
@@ -249,4 +280,5 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 - **F0 gate:** S1 (B1), S2 (B3), S3 (B4), S4 on screen (B5) recorded; F1, F2, F3 decided; F6 signed. CI on GitHub never runs while nothing is pushed — your call whether to push later.
 - **L1 gate:** A7 + A11 on 5 songs you know; known limitations noted (pickup bars, swing/rubato MIDI, files without a time signature).
 - **L2 gate:** B1, B2, B3 (latency report), B8 (hot-plug), B9 (metronome), A9 (steady tempo label).
+- **P4 gate:** G1 (soak), G2 (your 9:16 video), G3 (3 songs), G5 (OBS), E3 (creators).
 - **L3 gate:** A3 (feedback correctness), A4 (rhythm), A10 (resume after restart), B6 + B7 (whole songs), E1 (beginner study).

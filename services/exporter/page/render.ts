@@ -2,7 +2,7 @@
  * Headless render page (bundled by esbuild, driven by Puppeteer). Renders every frame with the
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
-import { createEngine, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
+import { createEngine, packById, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
 import { encodeWav, renderOfflineAudio } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 
@@ -20,6 +20,10 @@ interface ExportConfig {
   limitSeconds?: number;
   /** QA only: render the live-learning overlay with a fixed set of presses (stills) */
   overlayDemo?: 'practise' | 'test';
+  /** learning (incoming notes, default) or performance (energy from the keys, P4.2) */
+  mode?: 'learning' | 'performance';
+  /** visual pack id (P4.6): theme + mode + module settings */
+  pack?: string;
 }
 
 interface ProgressMsg {
@@ -39,6 +43,7 @@ declare global {
     __renderAudio(): Promise<{ seconds: number }>;
     __stills(cfg: ExportConfig, times: number[]): Promise<{ images: string[]; gpu: string }>;
     __bench(cfg: ExportConfig, seconds: number): Promise<{ frameMs: number[]; gpu: string; notes: number }>;
+    __hash(cfg: ExportConfig): Promise<{ frames: number; digest: string; gpu: string }>;
   }
 }
 
@@ -85,6 +90,23 @@ async function pickCodec(cfg: ExportConfig): Promise<VideoEncoderConfig | null> 
   return null;
 }
 
+function applyPack(engine: ReturnType<typeof createEngine>, id?: string) {
+  if (!id) return;
+  const pack = packById(id);
+  if (!pack) throw new Error(`unknown pack "${id}"`);
+  const errors = engine.applyPreset(pack);
+  if (errors.length) throw new Error(errors.join('; '));
+}
+
+/** the title and key-label textures need these exact faces; never render with a fallback */
+async function ensureFonts() {
+  const faces = ['600 100px Cinzel', '300 60px Outfit', '700 60px Outfit'];
+  await document.fonts.ready;
+  await Promise.all(faces.map((f) => document.fonts.load(f)));
+  const missing = faces.filter((f) => !document.fonts.check(f));
+  if (missing.length) throw new Error(`fonts not loaded: ${missing.join(', ')}`);
+}
+
 function gpuName(canvas: HTMLCanvasElement): string {
   const gl = canvas.getContext('webgl2') as WebGL2RenderingContext | null;
   if (!gl) return 'unknown';
@@ -95,7 +117,7 @@ function gpuName(canvas: HTMLCanvasElement): string {
 window.__export = async (cfg) => {
   const tl = await loadTimeline(cfg.title);
   await document.fonts.ready;
-  await Promise.all([document.fonts.load('600 100px Cinzel'), document.fonts.load('300 60px Outfit'), document.fonts.load('700 60px Outfit')]);
+  await ensureFonts();
 
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   canvas.width = cfg.width;
@@ -108,10 +130,12 @@ window.__export = async (cfg) => {
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
     view: cfg.view,
+    mode: cfg.mode,
     quality: 'high',
     preserveDrawingBuffer: true,
   });
   engine.load(tl);
+  applyPack(engine, cfg.pack);
   const gpu = gpuName(canvas);
 
   const { trimStart, trimEnd } = tl.meta;
@@ -209,7 +233,7 @@ function applyOverlayDemo(engine: ReturnType<typeof createEngine>, mode: 'practi
 window.__stills = async (cfg, times) => {
   const tl = await loadTimeline(cfg.title);
   await document.fonts.ready;
-  await Promise.all([document.fonts.load('600 100px Cinzel'), document.fonts.load('300 60px Outfit'), document.fonts.load('700 60px Outfit')]);
+  await ensureFonts();
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   canvas.width = cfg.width;
   canvas.height = cfg.height;
@@ -221,10 +245,12 @@ window.__stills = async (cfg, times) => {
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
     view: cfg.view,
+    mode: cfg.mode,
     quality: 'high',
     preserveDrawingBuffer: true,
   });
   engine.load(tl);
+  applyPack(engine, cfg.pack);
   const out: string[] = [];
   for (const t of times) {
     if (cfg.overlayDemo) applyOverlayDemo(engine, cfg.overlayDemo, tl, t);
@@ -242,11 +268,13 @@ window.__stills = async (cfg, times) => {
  */
 window.__bench = async (cfg, seconds) => {
   const tl = await loadTimeline(cfg.title);
+  await ensureFonts();
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   canvas.width = cfg.width;
   canvas.height = cfg.height;
-  const engine = createEngine(canvas, { width: cfg.width, height: cfg.height, pixelRatio: 1, theme: cfg.theme, labels: cfg.labels, keyLabels: cfg.keyLabels, view: cfg.view, quality: 'high' });
+  const engine = createEngine(canvas, { width: cfg.width, height: cfg.height, pixelRatio: 1, theme: cfg.theme, labels: cfg.labels, keyLabels: cfg.keyLabels, view: cfg.view, mode: cfg.mode, quality: 'high' });
   engine.load(tl);
+  applyPack(engine, cfg.pack);
   const gl = canvas.getContext('webgl2') as WebGL2RenderingContext;
   const px = new Uint8Array(4);
   // densest window: the second with the most onsets
@@ -266,6 +294,36 @@ window.__bench = async (cfg, seconds) => {
   }
   engine.dispose();
   return { frameMs, gpu: gpuName(canvas), notes: tl.notes.length };
+};
+
+/**
+ * Full-length determinism (P4.8): render every frame of the trimmed song, read back every pixel and
+ * fold it into one FNV-1a 32-bit digest per frame, then over all frames. Two runs must match.
+ */
+window.__hash = async (cfg) => {
+  const tl = await loadTimeline(cfg.title);
+  await ensureFonts();
+  const canvas = document.getElementById('stage') as HTMLCanvasElement;
+  canvas.width = cfg.width;
+  canvas.height = cfg.height;
+  const engine = createEngine(canvas, { width: cfg.width, height: cfg.height, pixelRatio: 1, theme: cfg.theme, labels: cfg.labels, keyLabels: cfg.keyLabels, view: cfg.view, mode: cfg.mode, quality: 'high' });
+  engine.load(tl);
+  applyPack(engine, cfg.pack);
+  const gl = canvas.getContext('webgl2') as WebGL2RenderingContext;
+  const px = new Uint8Array(cfg.width * cfg.height * 4);
+  const { trimStart, trimEnd } = tl.meta;
+  const frames = Math.ceil(Math.min(trimEnd - trimStart, cfg.limitSeconds ?? Infinity) * cfg.fps);
+  let all = 0x811c9dc5;
+  for (let f = 0; f < frames; f++) {
+    engine.render(trimStart + f / cfg.fps);
+    gl.readPixels(0, 0, cfg.width, cfg.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < px.length; i += 4) h = Math.imul(h ^ (px[i] | (px[i + 1] << 8) | (px[i + 2] << 16)), 0x01000193);
+    all = Math.imul(all ^ h, 0x01000193);
+    if (f % 120 === 0) window.__progress({ stage: 'hash', frame: f, frames });
+  }
+  engine.dispose();
+  return { frames, digest: (all >>> 0).toString(16).padStart(8, '0'), gpu: gpuName(canvas) };
 };
 
 window.__renderAudio = async () => {

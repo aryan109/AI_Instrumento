@@ -6,7 +6,9 @@ import type { Aspect } from './Stage';
 
 export type ExportSource =
   | { kind: 'example'; name: string }
-  | { kind: 'upload'; id: string; title: string; fileName: string };
+  | { kind: 'upload'; id: string; title: string; fileName: string }
+  /** a song kept in the browser (e.g. a recorded performance): its MIDI bytes, base64 */
+  | { kind: 'bytes'; title: string; base64: string };
 
 interface Props {
   source: ExportSource | null;
@@ -16,6 +18,10 @@ interface Props {
   keyLabels: LabelMode;
   view: ViewMode;
   aspect: Aspect;
+  /** learning (incoming notes, default) or performance (light from the keys) */
+  mode?: 'learning' | 'performance';
+  /** visual pack id (P4.6) */
+  pack?: string;
 }
 
 interface Progress {
@@ -28,7 +34,7 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack }: Props) {
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -42,7 +48,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();

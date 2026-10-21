@@ -3,8 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "keysutra-export": "src/export.mjs" },
+  "bin": {
+    "keysutra-export": "src/export.mjs"
+  },
   "dependencies": {
+    "@fontsource/cinzel": "5.1.0",
+    "@fontsource/outfit": "5.1.0",
     "@keysutra/audio": "0.1.0",
     "@keysutra/engine": "0.1.0",
     "@keysutra/timeline-schema": "0.1.0",
