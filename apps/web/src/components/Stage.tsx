@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Engine, LabelMode, Quality, ThemeId, ViewMode, EngineMode } from '@keysutra/engine';
+import type { Engine, LabelMode, Quality, ThemeId, ViewMode, EngineMode, KeyboardFraming } from '@keysutra/engine';
 import type { PerformancePlayer } from '@keysutra/audio';
 import type { Timeline } from '@keysutra/timeline-schema';
 
@@ -24,10 +24,12 @@ interface Props {
   mode?: EngineMode;
   /** visual pack id (P4.6); applies its theme and settings */
   pack?: string;
+  /** keyboard shown: all 88 keys (default), the song's range, or follow the notes */
+  framing?: KeyboardFraming;
 }
 
 /** Owns the WebGL canvas + engine and runs the rAF loop, reading time from the audio clock. */
-export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame, mode = 'learning', pack }: Props) {
+export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame, mode = 'learning', pack, framing = 'full' }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -112,6 +114,7 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, view
   useEffect(() => engineRef.current?.setLabels(labels), [labels]);
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => engineRef.current?.setView(view), [view]);
+  useEffect(() => engineRef.current?.setFraming(framing), [framing, timeline]);
   useEffect(() => {
     const e = engineRef.current;
     if (!e) return;

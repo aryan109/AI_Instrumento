@@ -15,7 +15,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
-import { keyX, noteWidth, pitchToX } from './layout';
+import { PITCH_MAX, PITCH_MIN, keyX, noteWidth, pitchToX } from './layout';
 import { THEMES, samplePalette, type Theme, type ThemeId } from './themes';
 import { TimelineIndex } from './timeline-index';
 import { WallLayer, MAX_ACTIVE, MAX_BEATS } from './layers/wall';
@@ -32,11 +32,14 @@ import { dropSchedule, dropState, type Drop } from './drops';
 import { composeScene, validateSettings, type EngineMode, type ModuleId, type ModuleSettings, type SceneComposition, type SettingsResult } from './modules';
 import type { VisualPreset } from './packs';
 import { PostChain } from './post';
-import { CinematicDirector, VIEWS, classicRig, runwayRig, topdownRig, type Rig, type ViewMode } from './views';
+import { CinematicDirector, VIEWS, classicRig, fitKeyboard, runwayRig, topdownRig, type Rig, type ViewMode } from './views';
 
 export type Quality = 'high' | 'medium' | 'low';
 
 /** What the timeline itself is allowed to show (learning modes switch guidance off). */
+/** how much keyboard the camera shows (Learn lets the learner choose) */
+export type KeyboardFraming = 'follow' | 'song' | 'full';
+
 export interface GuideOptions {
   /** falling/incoming note strips and their sparks */
   notesVisible: boolean;
@@ -93,6 +96,8 @@ export interface EngineOptions {
   preserveDrawingBuffer?: boolean;
   /** learning (incoming notes) or performance (energy from the keys) */
   mode?: EngineMode;
+  /** how much keyboard is shown; default: all 88 keys, fitted to any aspect ratio */
+  framing?: KeyboardFraming;
 }
 
 const FOV = 22;
@@ -149,6 +154,8 @@ export class Engine {
   private energyEvents: EnergyEvent[] = [];
   private drops: Drop[] = [];
   private guides: GuideOptions = { notesVisible: true, autoKeys: true, title: true };
+  private framing: KeyboardFraming = 'full';
+  private fitted: { key: string; rig: Rig } | null = null;
   private live: LiveOverlay | null = null;
   private readonly wrongColor = new Color('#ff3b5c');
   private readonly hintColor = new Color('#ffffff');
@@ -160,6 +167,7 @@ export class Engine {
     this.labels = opts.labels ?? 'none';
     this.keyLabels = opts.keyLabels ?? 'none';
     this.view = opts.view ?? 'classic';
+    this.framing = opts.framing ?? 'full';
     this.mode = opts.mode ?? 'learning';
     this.composition = composeScene(this.mode, this.view);
     this.quality = opts.quality ?? 'high';
@@ -244,6 +252,32 @@ export class Engine {
   /** live learner input for the next frames; pass null to clear */
   setLiveOverlay(live: LiveOverlay | null) {
     this.live = live;
+  }
+
+  /**
+   * How much keyboard the camera shows: all 88 keys (default) or the whole song's range, both still
+   * and fitted so every key is in frame at any aspect ratio; or follow the music (zooms to the notes
+   * being played). The cinematic view always directs its own shots.
+   */
+  setFraming(framing: KeyboardFraming) {
+    this.framing = framing;
+  }
+
+  /** fixed x range for 'song' / 'full' framing, or null when following the music */
+  private framedRange(): { lo: number; hi: number } | null {
+    if (this.framing === 'full') return { lo: PITCH_MIN, hi: PITCH_MAX };
+    if (this.framing === 'song' && this.timeline) {
+      let lo = Math.max(PITCH_MIN, this.timeline.meta.pitchMin - 2);
+      let hi = Math.min(PITCH_MAX, this.timeline.meta.pitchMax + 2);
+      // at least two octaves, so a narrow tune still shows where it sits on the keyboard
+      while (hi - lo < 24) {
+        if (lo > PITCH_MIN) lo--;
+        if (hi < PITCH_MAX) hi++;
+        if (lo === PITCH_MIN && hi === PITCH_MAX) break;
+      }
+      return { lo, hi };
+    }
+    return null;
   }
 
   setView(view: ViewMode) {
@@ -417,16 +451,36 @@ export class Engine {
 
     const aspect = this.width / this.height;
     const tanHalf = Math.tan(((FOV / 2) * Math.PI) / 180);
-    const input = {
-      t,
-      cx: pitchToX(center) + Math.sin(t * 0.21) * 0.12,
-      width: ((span * 7) / 12) * 1.5 * (1 - 0.03 * Math.min(1.2, pulse)),
-      aspect,
-      tanHalf,
-    };
+    const framed = this.framedRange();
+    const input = framed
+      ? {
+          t,
+          cx: (keyX(framed.lo) + keyX(framed.hi)) / 2,
+          width: (keyX(framed.hi) - keyX(framed.lo) + 1) * 1.12, // margin: the near edge of the keys is wider than the target plane
+          aspect,
+          tanHalf,
+        }
+      : {
+          t,
+          cx: pitchToX(center) + Math.sin(t * 0.21) * 0.12,
+          width: ((span * 7) / 12) * 1.5 * (1 - 0.03 * Math.min(1.2, pulse)),
+          aspect,
+          tanHalf,
+        };
     let rig: Rig;
     let classic: ReturnType<typeof classicRig> | null = null;
-    if (this.view === 'classic') rig = classic = classicRig(input);
+    if (framed && this.view !== 'cinematic') {
+      // the whole range in frame, whatever the aspect ratio (cached: it only changes with the size)
+      const xLo = keyX(framed.lo) - 0.5;
+      const xHi = keyX(framed.hi) + 0.5;
+      const key = `${this.view}|${aspect.toFixed(4)}|${xLo}|${xHi}`;
+      if (this.fitted?.key !== key) {
+        const fn = this.view === 'classic' ? classicRig : this.view === 'runway' ? runwayRig : topdownRig;
+        this.fitted = { key, rig: fitKeyboard(fn, xLo, xHi, aspect, FOV) };
+      }
+      rig = this.fitted.rig;
+      if (this.view === 'classic') classic = rig as ReturnType<typeof classicRig>;
+    } else if (this.view === 'classic') rig = classic = classicRig(input);
     else if (this.view === 'runway') rig = runwayRig(input);
     else if (this.view === 'topdown') rig = topdownRig(input);
     else rig = this.director!.rig(input);

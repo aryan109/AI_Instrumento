@@ -1,13 +1,17 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, type Texture } from 'three';
-import { SARGAM_NAMES, WESTERN_NAMES } from './layout';
+import { FLAT_NAMES, KEY_FIFTHS, SARGAM_NAMES, SHARP_NAMES } from './layout';
 
 export type LabelMode = 'none' | 'western' | 'sargam';
 
 /**
  * Glyph atlas shared by note and key labels, 12 columns x ATLAS_ROWS rows, white ink on black:
- *   row 0: western pitch classes, row 1: sargam syllables, row 2: octave-tagged C0..C8.
+ *   row 0: pitch classes spelled with flats, row 1: sargam syllables,
+ *   row 2: octave-tagged C0..C8 then E♯, row 3: pitch classes spelled with sharps.
+ * Western names follow the song's key signature, so the 3D keys and notes match the sheet music
+ * (a D♭-major song says D♭, never C♯).
  */
-export const ATLAS_ROWS = 3;
+export const ATLAS_ROWS = 4;
+const E_SHARP = 24 + 9;
 const CELL = 128;
 
 /** atlas cell for a pitch, or -1 for no label. `octaveOnC` tags every C with its octave (C4 = middle C). */
@@ -16,7 +20,9 @@ export function labelIndex(pitch: number, mode: LabelMode, tonicPc: number, octa
   const pc = ((pitch % 12) + 12) % 12;
   if (mode === 'sargam') return 12 + ((pc - tonicPc + 12) % 12);
   if (octaveOnC && pc === 0) return 24 + Math.min(8, Math.max(0, Math.floor(pitch / 12) - 1));
-  return pc;
+  const fifths = KEY_FIFTHS[((tonicPc % 12) + 12) % 12];
+  if (fifths >= 6 && pc === 5) return E_SHARP; // F♯ major spells F as E♯
+  return fifths < 0 ? pc : 36 + pc;
 }
 
 export function makeLabelAtlas(): Texture {
@@ -34,7 +40,7 @@ export function makeLabelAtlas(): Texture {
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const rows = [WESTERN_NAMES, SARGAM_NAMES, Array.from({ length: 9 }, (_, i) => `C${i}`)];
+  const rows = [FLAT_NAMES, SARGAM_NAMES, [...Array.from({ length: 9 }, (_, i) => `C${i}`), 'E♯'], SHARP_NAMES];
   rows.forEach((names, row) => {
     names.forEach((name, i) => {
       ctx.font = `700 ${name.length > 2 ? 54 : 68}px Outfit, "Segoe UI", sans-serif`;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { Engine, GuideOptions, LabelMode, LiveOverlay, ThemeId, ViewMode } from '@keysutra/engine';
+import type { Engine, GuideOptions, LabelMode, LiveOverlay, ThemeId, ViewMode, KeyboardFraming } from '@keysutra/engine';
 import type { Timeline } from '@keysutra/timeline-schema';
 
 export interface Frame {
@@ -13,6 +13,8 @@ interface Props {
   timeline: Timeline | null;
   theme: ThemeId;
   view: ViewMode;
+  /** how much keyboard to show: follow the notes, the song's range, or all 88 keys */
+  framing?: KeyboardFraming;
   noteLabels: LabelMode;
   keyLabels: LabelMode;
   guides: GuideOptions;
@@ -21,14 +23,14 @@ interface Props {
 }
 
 /** WebGL stage for the learning modes. The parent owns time; this just renders frames. */
-export default function LearnStage({ timeline, theme, view, noteLabels, keyLabels, guides, getFrame }: Props) {
+export default function LearnStage({ timeline, theme, view, framing = 'full', noteLabels, keyLabels, guides, getFrame }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const frameRef = useRef(getFrame);
   frameRef.current = getFrame;
-  const optsRef = useRef({ timeline, theme, view, noteLabels, keyLabels, guides });
-  optsRef.current = { timeline, theme, view, noteLabels, keyLabels, guides };
+  const optsRef = useRef({ timeline, theme, view, framing, noteLabels, keyLabels, guides });
+  optsRef.current = { timeline, theme, view, framing, noteLabels, keyLabels, guides };
 
   useEffect(() => {
     let raf = 0;
@@ -51,6 +53,7 @@ export default function LearnStage({ timeline, theme, view, noteLabels, keyLabel
         quality: 'high',
       });
       engine.setGuides(o.guides);
+      engine.setFraming(o.framing);
       if (o.timeline) engine.load(o.timeline);
       engineRef.current = engine;
       ro = new ResizeObserver(([e]) => {
@@ -81,6 +84,7 @@ export default function LearnStage({ timeline, theme, view, noteLabels, keyLabel
   }, [timeline]);
   useEffect(() => engineRef.current?.setTheme(theme), [theme]);
   useEffect(() => engineRef.current?.setView(view), [view]);
+  useEffect(() => engineRef.current?.setFraming(framing), [framing]);
   useEffect(() => engineRef.current?.setLabels(noteLabels), [noteLabels]);
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => engineRef.current?.setGuides(guides), [guides]);

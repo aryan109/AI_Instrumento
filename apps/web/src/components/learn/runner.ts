@@ -98,11 +98,15 @@ export interface RunnerDeps {
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const FLAT_KEYS = new Set([5, 10, 3, 8, 1, 6]);
-/** note name spelled for the song's key: flats in F, B♭, E♭, A♭, D♭, G♭; sharps in sharp keys */
+const FLAT_KEYS = new Set([5, 10, 3, 8, 1]);
+/**
+ * Note name spelled like the sheet music (music-core `keySignatureFor`): flats in F, B♭, E♭, A♭,
+ * D♭; sharps in C and the sharp keys, where F♯ major writes F as E♯.
+ */
 export const noteName = (p: number, tonicPc?: number) => {
   const names = tonicPc === undefined ? NAMES : FLAT_KEYS.has(tonicPc) ? FLAT_NAMES : SHARP_NAMES;
-  return `${names[p % 12]}${Math.floor(p / 12) - 1}`;
+  const name = tonicPc === 6 && p % 12 === 5 ? 'E♯' : names[p % 12];
+  return `${name}${Math.floor(p / 12) - 1}`;
 };
 
 export class ModeRunner {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import type { LabelMode, ThemeId, ViewMode, GuideOptions } from '@keysutra/engine';
+import type { LabelMode, ThemeId, ViewMode, GuideOptions, KeyboardFraming } from '@keysutra/engine';
 import type { PerformancePlayer, PianoChain } from '@keysutra/audio';
 import type { TimelineNote } from '@keysutra/timeline-schema';
 import {
@@ -91,8 +91,17 @@ interface Prefs {
   tempoMode: TempoMode;
   hands: HandChoice;
   hearOtherHand: boolean;
+  /** camera: player's seat (falling or runway) or top-down */
+  view: ViewMode;
+  /** how much keyboard the stage shows */
+  framing: KeyboardFraming;
 }
-const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true };
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true, view: 'classic', framing: 'full' };
+const VIEW_CHOICES: { id: ViewMode; label: string; title: string }[] = [
+  { id: 'classic', label: 'Player · falling', title: "Player's seat: notes fall onto the keys" },
+  { id: 'runway', label: 'Player · runway', title: "Player's seat: notes glide toward you along the floor" },
+  { id: 'topdown', label: 'Top-down', title: 'From above: the whole keyboard, notes travel down the screen' },
+];
 function loadPrefs(): Prefs {
   try {
     return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
@@ -119,7 +128,6 @@ export default function LearnApp() {
   const [mode, setMode] = useState<LearnMode>('learn');
   const [loops, setLoops] = useState<LoopCount>(3);
   const [tempo, setTempo] = useState(0.75);
-  const [view, setView] = useState<ViewMode>('classic');
   const [theme, setTheme] = useState<ThemeId>('aurora');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [noteLabels, setNoteLabels] = useState<LabelMode>('western');
@@ -866,8 +874,26 @@ export default function LearnApp() {
             </span>
           </div>
 
+          <div className="stage-tools">
+            <div className="seg" role="tablist" aria-label="View">
+              {VIEW_CHOICES.map((v) => (
+                <button key={v.id} role="tab" aria-selected={prefs.view === v.id} className={prefs.view === v.id ? 'on' : ''} title={v.title} onClick={() => updatePrefs({ view: v.id })}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <label className="row framing">
+              Keyboard
+              <select value={prefs.framing} onChange={(e) => updatePrefs({ framing: e.target.value as KeyboardFraming })} aria-label="Keyboard shown">
+                <option value="full">All 88 keys</option>
+                <option value="song">Whole song range</option>
+                <option value="follow">Follow the notes (zooms)</option>
+              </select>
+            </label>
+          </div>
+
           <div className="stage-box">
-            <LearnStage timeline={timeline} theme={theme} view={view} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
+            <LearnStage timeline={timeline} theme={theme} view={prefs.view} framing={prefs.framing} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
             {ui?.callout && <div className={`callout ${ui.state === 'countIn' ? 'count' : ''}`}>{ui.callout}</div>}
             {ui?.followMe && ui.practise && (
               <div className="live-score" aria-live="polite" data-testid="followme-score">
@@ -1040,10 +1066,12 @@ export default function LearnApp() {
             <h3>Look</h3>
             <label className="row">
               View
-              <select value={view} onChange={(e) => setView(e.target.value as ViewMode)}>
-                <option value="classic">Classic (falling)</option>
-                <option value="runway">Runway (toward you)</option>
-                <option value="topdown">Top-down</option>
+              <select value={prefs.view} onChange={(e) => updatePrefs({ view: e.target.value as ViewMode })}>
+                {VIEW_CHOICES.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="row">

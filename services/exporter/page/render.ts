@@ -2,7 +2,7 @@
  * Headless render page (bundled by esbuild, driven by Puppeteer). Renders every frame with the
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
-import { createEngine, packById, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
+import { createEngine, packById, type KeyboardFraming, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
 import { encodeWav, renderOfflineAudio } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 
@@ -22,6 +22,8 @@ interface ExportConfig {
   overlayDemo?: 'practise' | 'test';
   /** learning (incoming notes, default) or performance (energy from the keys, P4.2) */
   mode?: 'learning' | 'performance';
+  /** all 88 keys (default), the song's range, or follow the notes */
+  framing?: KeyboardFraming;
   /** visual pack id (P4.6): theme + mode + module settings */
   pack?: string;
 }
@@ -130,6 +132,7 @@ window.__export = async (cfg) => {
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
     view: cfg.view,
+    framing: cfg.framing,
     mode: cfg.mode,
     quality: 'high',
     preserveDrawingBuffer: true,

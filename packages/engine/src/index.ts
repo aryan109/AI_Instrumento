@@ -1,4 +1,4 @@
-export { Engine, createEngine, type EngineOptions, type Quality, type GuideOptions, type LiveOverlay, type LivePulse, type LiveEnergyEvent } from './engine';
+export { Engine, createEngine, type EngineOptions, type Quality, type GuideOptions, type KeyboardFraming, type LiveOverlay, type LivePulse, type LiveEnergyEvent } from './engine';
 export * from './modules';
 export { energyFrame, DEFAULT_ENERGY, type EnergyEvent, type EnergySettings } from './energy-model';
 export { THEMES, type Theme, type ThemeId } from './themes';

@@ -206,7 +206,9 @@ Test mode with the metronome at 40 %, 60 % and 100 % tempo. **Expect:** the beat
 1. **D1 Studio export** ✅ (F0.2 manual): `/` → load Jan Gan Man → export 1080p60. Compare with an earlier export: same look, in sync, no glitches.
 2. **D2 Command-line 4K** ✅: `npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 4k --fps 60`. Check the bitrate with `ffprobe` (≈ 50 Mbps) and play it fully.
 3. **D3 Views and labels** ✅: export a short 9:16 cinematic clip with sargam labels (`--view cinematic --aspect 9:16 --labels sargam --seconds 20`). Record: anything ugly or hard to read.
-4. **D4 Learning visuals** ✅: during Test mode, are the judged-note colours (green / cyan / amber / red ghost) readable in Classic, Runway and Top-down? Which view would you make the default lesson view (plan L3.7)?
+4. **D5 Every key, every screen** ✅ (2026-10-22): on your desktop, a phone and a tablet, open Learn and switch *Player · falling / Player · runway / Top-down* (the buttons above the stage). With *Keyboard → All 88 keys* (the default) every key from the lowest A to the top C must be fully visible, sitting at the bottom of the stage, whatever the window shape; rotate the phone too. In the Studio check 16:9, 9:16 (keys stay above the captions band) and 1:1. *Whole song range* shows just the song's keys (at least two octaves); *Follow the notes* is the old zooming camera. The Cinematic view directs its own shots and is the one exception.
+5. **D6 Note names match the sheet** ✅ (2026-10-22): in Learn with Jan Gan Man (D♭ major) the keys, the falling notes, the hints and the sheet all say D♭, E♭, G♭ … (never C♯ or F♯). Try a song in a sharp key too.
+6. **D4 Learning visuals** ✅: during Test mode, are the judged-note colours (green / cyan / amber / red ghost) readable in Classic, Runway and Top-down? Which view would you make the default lesson view (plan L3.7)?
 
 ---
 

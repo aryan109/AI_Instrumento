@@ -39,6 +39,7 @@ const { values: opt } = parseArgs({
     mode: { type: 'string', default: 'learning' },
     pack: { type: 'string' },
     drops: { type: 'string' },
+    framing: { type: 'string', default: 'full' },
     bench: { type: 'string' },
     hash: { type: 'boolean', default: false },
     'bench-out': { type: 'string' },
@@ -64,6 +65,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --still 0,5,30         render PNG stills at these video-relative seconds instead
   --still-dir <dir>      where stills are written (default out/stills)
   --pack cosmic-piano|golden-stage|minimal-studio|monsoon|festival   visual pack (theme + Performance Mode settings)
+  --framing full|song|follow   keyboard shown: all 88 keys (default), the song's range, or zoom with the notes
   --drops <s,s,...>      Performance Mode drop points (song seconds; snapped to downbeats)
   --mode learning|performance   learning: incoming notes (default); performance: light radiates from the keys
   --overlay-demo practise|test   QA: draw the learning overlay with canned key presses on stills
@@ -231,13 +233,13 @@ try {
   await page.setViewport({ width: 800, height: 450 });
 
   if (opt.hash) {
-    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, pack: opt.pack, limitSeconds: opt.seconds ? Number(opt.seconds) : undefined };
+    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, framing: opt.framing, pack: opt.pack, limitSeconds: opt.seconds ? Number(opt.seconds) : undefined };
     const r = await page.evaluate((c) => window.__hash(c), cfg);
     process.stdout.write(`HASH ${JSON.stringify(r)}\n`);
     ok = true;
     process.exitCode = 0;
   } else if (opt.bench) {
-    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, pack: opt.pack };
+    const cfg = { width, height, fps, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, mode: opt.mode, framing: opt.framing, pack: opt.pack };
     const { frameMs, gpu, notes } = await page.evaluate((c, s) => window.__bench(c, s), cfg, Number(opt.bench));
     const sorted = [...frameMs].sort((a, b) => a - b);
     const avg = frameMs.reduce((a, b) => a + b, 0) / frameMs.length;
@@ -259,7 +261,7 @@ try {
   } else if (opt.still) {
     // song-relative seconds, e.g. --still 0,4.5,30  (0 = first frame of the video)
     const times = opt.still.split(',').map((s) => timeline.meta.trimStart + Number(s));
-    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'], mode: opt.mode, pack: opt.pack };
+    const cfg = { width, height, fps, bitrate, theme: opt.theme, labels: opt.labels, keyLabels: opt['key-labels'], view: opt.view, title: opt.title, overlayDemo: opt['overlay-demo'], mode: opt.mode, framing: opt.framing, pack: opt.pack };
     const { images, gpu } = await page.evaluate((c, t) => window.__stills(c, t), cfg, times);
     const dir = opt['still-dir'] ? path.resolve(opt['still-dir']) : path.join(ROOT, 'out', 'stills');
     mkdirSync(dir, { recursive: true });
@@ -285,7 +287,7 @@ try {
       labels: opt.labels,
       keyLabels: opt['key-labels'],
       view: opt.view,
-      mode: opt.mode,
+      mode: opt.mode, framing: opt.framing,
       pack: opt.pack,
       title: opt.title,
       limitSeconds: opt.seconds ? Number(opt.seconds) : undefined,

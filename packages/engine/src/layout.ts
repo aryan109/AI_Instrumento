@@ -45,6 +45,10 @@ export function noteWidth(pitch: number): number {
   return isBlack(pitch) ? 0.5 : 0.82;
 }
 
-export const WESTERN_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+/** pitch-class names in flat keys and in sharp keys (C major counts as sharp, like the sheet music) */
+export const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+/** circle-of-fifths position of the major key on each tonic (same choice as music-core's notation) */
+export const KEY_FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 // Hindustani sargam relative to the tonic (komal = flat, tivra = sharp Ma)
 export const SARGAM_NAMES = ['Sa', 're', 'Re', 'ga', 'Ga', 'ma', 'Ma′', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];

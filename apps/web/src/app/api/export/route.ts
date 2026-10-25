@@ -40,6 +40,7 @@ interface Body {
   fps: number;
   /** Performance Mode drop points, song seconds (P4.3 / P5.3) */
   drops?: number[];
+  framing?: 'full' | 'song' | 'follow';
 }
 
 function resolveSource(src: Body['source']): { file: string; title?: string } | null {
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
     !['lead', 'all'].includes(body.selection) ||
     (body.mode !== undefined && !['learning', 'performance'].includes(body.mode)) ||
     (body.pack !== undefined && !PACKS.includes(body.pack)) ||
+    (body.framing !== undefined && !['full', 'song', 'follow'].includes(body.framing)) ||
     (body.drops !== undefined && (!Array.isArray(body.drops) || body.drops.length > 64 || !body.drops.every((d) => typeof d === 'number' && Number.isFinite(d) && d >= 0 && d < 36000)))
   ) {
     return new Response('invalid export request', { status: 400 });
@@ -96,6 +98,7 @@ export async function POST(req: Request) {
     '--fps', String(body.fps),
     '--mode', body.mode ?? 'learning',
     ...(body.pack ? ['--pack', body.pack] : []),
+    '--framing', body.framing ?? 'full',
     ...(body.drops?.length ? ['--drops', body.drops.map((d) => d.toFixed(4)).join(',')] : []),
     '--json-progress',
   ];

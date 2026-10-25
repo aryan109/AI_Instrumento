@@ -1,6 +1,6 @@
 {
- "at": "2026-10-21T17:04:03.434Z",
- "file": "performance_2026_10_21_17_03_runway_synthwave_9x16_720p30.mp4",
+ "at": "2026-10-22T06:05:38.848Z",
+ "file": "performance_2026_10_22_06_05_runway_synthwave_9x16_720p30.mp4",
  "frames": 163,
  "expectedFrames": 163,
  "onsetErrorsMs": [
@@ -8,7 +8,7 @@
   16,
   17,
   17,
-  22,
+  20,
   11
  ]
 }

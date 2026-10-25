@@ -24,6 +24,8 @@ interface Props {
   pack?: string;
   /** drop points from markers or reviewed song sections (song seconds) */
   drops?: number[];
+  /** keyboard shown in the video */
+  framing?: 'full' | 'song' | 'follow';
 }
 
 interface Progress {
@@ -36,7 +38,7 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops, framing = 'full' }: Props) {
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -50,7 +52,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, drops: drops?.length ? drops : undefined }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, framing, drops: drops?.length ? drops : undefined }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();

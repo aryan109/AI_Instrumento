@@ -439,3 +439,7 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .coach .encourage { margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); font-size: 13px; }
 .coach .evidence { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
 .coach .evidence b { color: var(--text); font-weight: 600; }
+/* Learn: view and keyboard framing above the stage */
+.stage-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stage-tools .seg button { font-size: 12px; }
+.stage-tools .framing { display: flex; grid-template-columns: none; gap: 8px; }

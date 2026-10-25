@@ -63,6 +63,7 @@ export default function Studio() {
   const [theme, setTheme] = useState<ThemeId>('aurora');
   const [mode, setMode] = useState<'learning' | 'performance'>('learning');
   const [pack, setPack] = useState('');
+  const [framing, setFraming] = useState<'full' | 'song' | 'follow'>('full');
   const [labels, setLabels] = useState<LabelMode>('none');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [aspect, setAspect] = useState<Aspect>('16:9');
@@ -288,6 +289,7 @@ export default function Studio() {
             onFrame={onFrame}
             mode={pack ? 'performance' : mode}
             pack={pack || undefined}
+            framing={framing}
           />
           {error && <div className="toast error">{error}</div>}
           {dragging && <div className="drop-hint">Drop a .mid file to analyse it</div>}
@@ -421,6 +423,16 @@ export default function Studio() {
           )}
 
           <section>
+            <h3>Keyboard</h3>
+            <select value={framing} onChange={(e) => setFraming(e.target.value as 'full' | 'song' | 'follow')} aria-label="Keyboard shown">
+              <option value="full">All 88 keys</option>
+              <option value="song">Whole song range</option>
+              <option value="follow">Follow the notes (zooms)</option>
+            </select>
+            <p className="hint">Every key stays in frame at any shape (16:9, 9:16, 1:1). The Cinematic view directs its own shots.</p>
+          </section>
+
+          <section>
             <h3>Mode</h3>
             <div className="seg" role="tablist" aria-label="Mode">
               <button role="tab" aria-selected={mode === 'learning' && !pack} className={mode === 'learning' && !pack ? 'on' : ''} onClick={() => (setMode('learning'), setPack(''))} title="Incoming notes fall onto the keys">
@@ -492,7 +504,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} drops={drops} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} drops={drops} framing={framing} />
         </aside>
       </main>
     </div>

@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { hash01 } from './random';
 
@@ -108,8 +108,100 @@ export function topdownRig(i: RigInput): Rig {
   // ground length covered by the frame, roughly; keep the key fronts just above the bottom edge
   const ground = (2 * halfH) / Math.sin(elevation);
   const keysFront = 4.4;
-  const target = new Vector3(i.cx, 0, keysFront + 0.6 - ground * (portrait ? 0.4 : 0.44));
+  const target = new Vector3(i.cx, 0, keysFront + 0.6 - ground * (portrait ? 0.38 : 0.41)); // the front rail stays inside the frame
   return { pos: orbit(target, width, elevation, 0, i.aspect, i.tanHalf), target, fade: ground * 1.05 + 4, fadeLen: 6 };
+}
+
+// ------------------------------------------------------------------ fit the whole keyboard
+
+/** the keyboard's bounding box in world units (keys from the felt at z = 0 to the front rail) */
+export const KEYBOARD_BOX = { yLo: -0.75, yHi: 0.95, zLo: -0.15, zHi: 4.7 };
+/** keep the keys this far inside the frame edges (NDC) */
+const FIT_MARGIN = 0.96;
+
+const fitCam = new PerspectiveCamera();
+const tmp = new Vector3();
+
+/** NDC extent of the keyboard box's corners for this rig (|x|, |y| ≤ 1 means fully in frame) */
+export function keyboardExtent(rig: Rig, xLo: number, xHi: number, aspect: number, fovDeg: number): { x: number; y: number; yMin: number; yMax: number; behind: boolean } {
+  fitCam.fov = fovDeg;
+  fitCam.aspect = aspect;
+  fitCam.near = 0.1;
+  fitCam.far = 1000;
+  fitCam.updateProjectionMatrix();
+  fitCam.position.copy(rig.pos);
+  fitCam.lookAt(rig.target);
+  fitCam.updateMatrixWorld();
+  let x = 0;
+  let yMin = Infinity;
+  let yMax = -Infinity;
+  let behind = false;
+  for (const px of [xLo, xHi])
+    for (const py of [KEYBOARD_BOX.yLo, KEYBOARD_BOX.yHi])
+      for (const pz of [KEYBOARD_BOX.zLo, KEYBOARD_BOX.zHi]) {
+        tmp.set(px, py, pz).applyMatrix4(fitCam.matrixWorldInverse);
+        if (tmp.z >= -0.1) behind = true;
+        tmp.applyMatrix4(fitCam.projectionMatrix);
+        x = Math.max(x, Math.abs(tmp.x));
+        yMin = Math.min(yMin, tmp.y);
+        yMax = Math.max(yMax, tmp.y);
+      }
+  return { x, y: Math.max(Math.abs(yMin), Math.abs(yMax)), yMin, yMax, behind };
+}
+
+/**
+ * Where the bottom of the keyboard sits in the frame (NDC): low, so the notes' lane gets the room.
+ * In tall (9:16) frames the bottom ~20 % is covered by Shorts/Reels captions and buttons, so the
+ * keys sit just above that band.
+ */
+export const keysBottomFor = (aspect: number) => (portraitOf(aspect) ? -0.58 : -0.9);
+
+/**
+ * Slide the shot along the camera's own up axis (no rotation) until the bottom of the keyboard
+ * sits at `keysBottomFor(aspect)`. A wide fitted shot otherwise floats the keys mid-frame with an empty floor
+ * below them (worst on tall phone screens).
+ */
+function seatKeyboard(rig: Rig, xLo: number, xHi: number, aspect: number, fovDeg: number): Rig {
+  const tanHalf = Math.tan(((fovDeg / 2) * Math.PI) / 180);
+  let r = rig;
+  for (let k = 0; k < 6; k++) {
+    const e = keyboardExtent(r, xLo, xHi, aspect, fovDeg);
+    const err = e.yMin - keysBottomFor(aspect); // > 0: keys too high in the frame
+    if (Math.abs(err) < 0.004) break;
+    fitCam.position.copy(r.pos);
+    fitCam.lookAt(r.target);
+    fitCam.updateMatrixWorld();
+    const up = new Vector3(0, 1, 0).applyQuaternion(fitCam.quaternion);
+    const depth = r.pos.distanceTo(new Vector3((xLo + xHi) / 2, 0, KEYBOARD_BOX.zHi));
+    const d = err * depth * tanHalf; // moving the camera up moves the scene down the frame
+    r = { ...r, pos: r.pos.clone().addScaledVector(up, d), target: r.target.clone().addScaledVector(up, d) };
+  }
+  return r;
+}
+
+/**
+ * The tightest shot of `rigFn` that shows every key from xLo to xHi in full, at any aspect ratio
+ * (portrait phones, square, ultra-wide), with the keys seated near the bottom of the frame. Binary
+ * search on the framed width: a wider shot moves the camera back, so the keyboard shrinks.
+ */
+export function fitKeyboard(rigFn: (i: RigInput) => Rig, xLo: number, xHi: number, aspect: number, fovDeg: number): Rig {
+  const tanHalf = Math.tan(((fovDeg / 2) * Math.PI) / 180);
+  const cx = (xLo + xHi) / 2;
+  const span = xHi - xLo;
+  const make = (width: number) => seatKeyboard(rigFn({ t: 0, cx, width, aspect, tanHalf }), xLo, xHi, aspect, fovDeg);
+  const fits = (r: Rig) => {
+    const e = keyboardExtent(r, xLo, xHi, aspect, fovDeg);
+    return !e.behind && e.x <= FIT_MARGIN && e.y <= FIT_MARGIN;
+  };
+  let lo = span * 0.3;
+  let hi = span * 2;
+  while (!fits(make(hi)) && hi < span * 64) hi *= 2;
+  for (let k = 0; k < 30; k++) {
+    const mid = (lo + hi) / 2;
+    if (fits(make(mid))) hi = mid;
+    else lo = mid;
+  }
+  return make(hi);
 }
 
 type ShotKind = 'establish' | 'hero' | 'crane' | 'side' | 'macro' | 'orbit' | 'overhead' | 'pullback';
