@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-keysutra-midi"
+version = "0.1.0"
+description = "MIDI input for KeySutra on Android (android.media.midi) and iOS (CoreMIDI)"
+edition = "2021"
+links = "tauri-plugin-keysutra-midi"
+
+[dependencies]
+tauri = { version = "2" }
+serde = { version = "1", features = ["derive"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

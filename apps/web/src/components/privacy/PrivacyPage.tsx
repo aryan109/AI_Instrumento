@@ -6,6 +6,7 @@ import { DB_NAME, DOC_TABLES, docBackend } from '@keysutra/storage';
 import { EXPORT_RIGHTS_NOTE, IMPORT_RIGHTS_NOTE, INVENTORY } from './notes';
 import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
 import { dbPath, logsDir } from '../desktop/bridge';
+import Updates from '../desktop/Updates';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -93,6 +94,7 @@ export default function PrivacyPage() {
                 <code data-testid="desktop-db">{db}</code>
               </>
             )}
+            <Updates />
           </section>
         )}
         <section className="analysis">

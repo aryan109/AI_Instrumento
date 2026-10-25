@@ -15,8 +15,17 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-midir = "0.10"
+tauri-plugin-keysutra-midi = { path = "../plugins/keysutra-midi" }
 rusqlite = { version = "0.32", features = ["bundled"] }
+
+# desktop MIDI (CoreMIDI on macOS, WinMM on Windows, ALSA on Linux); phones use the plugin
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+midir = "0.10"
+# signed auto-updates (opt-in: --features updater with tauri.updater.conf.json)
+tauri-plugin-updater = { version = "2", optional = true }
+
+[features]
+updater = ["dep:tauri-plugin-updater"]
 
 [profile.release]
 codegen-units = 1

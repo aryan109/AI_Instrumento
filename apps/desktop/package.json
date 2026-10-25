@@ -7,7 +7,15 @@
     "tauri": "tauri",
     "build": "tauri build",
     "build:exe": "tauri build --no-bundle",
-    "dev": "tauri dev"
+    "dev": "tauri dev",
+    "build:signed": "tauri build --config src-tauri/tauri.signing.conf.json",
+    "build:release": "tauri build --features updater --config src-tauri/tauri.signing.conf.json --config src-tauri/tauri.updater.conf.json && node scripts/make-latest-json.mjs",
+    "android:init": "tauri android init && node scripts/android-signing.mjs",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build --apk --aab",
+    "ios:init": "tauri ios init",
+    "ios:dev": "tauri ios dev",
+    "ios:build": "tauri ios build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

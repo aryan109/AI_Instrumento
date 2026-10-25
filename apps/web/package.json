@@ -23,6 +23,7 @@
     "@keysutra/timeline-schema": "0.1.0",
     "@keysutra/ui": "0.1.0",
     "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-updater": "^2.14.0",
     "mp4-muxer": "^5.2.2",
     "next": "^15.1.6",
     "react": "^19.0.0",

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- MIDI is optional: the app also works with the on-screen piano -->
+    <uses-feature android:name="android.software.midi" android:required="false" />
+    <!-- Bluetooth LE MIDI keyboards (Android 12+ asks for this at use) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+</manifest>

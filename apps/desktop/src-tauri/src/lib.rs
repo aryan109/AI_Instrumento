@@ -11,30 +11,26 @@
 mod store;
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::Duration;
 
-use midir::{MidiInput, MidiInputConnection};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
+
+#[cfg(desktop)]
+mod midi_desktop;
+#[cfg(desktop)]
+use midi_desktop::{midi_start, Midi};
+
+/// phones and tablets: MIDI comes from the keysutra-midi plugin; this answers for old callers
+#[cfg(mobile)]
+#[tauri::command]
+fn midi_start() -> Vec<Port> {
+    Vec::new()
+}
 
 #[derive(Clone, Serialize, PartialEq, Debug)]
 pub struct Port {
     pub id: String,
     pub name: String,
-}
-
-#[derive(Clone, Serialize)]
-struct Message {
-    id: String,
-    data: Vec<u8>,
-}
-
-#[derive(Default)]
-struct Midi {
-    connections: Mutex<HashMap<String, MidiInputConnection<()>>>,
-    watching: Mutex<bool>,
 }
 
 /// a stable id for a port: its name, numbered when two devices share one
@@ -51,73 +47,9 @@ pub fn port_ids(names: &[String]) -> Vec<Port> {
         .collect()
 }
 
-fn list() -> Vec<(Port, usize)> {
-    let Ok(input) = MidiInput::new("KeySutra") else { return vec![] };
-    let ports = input.ports();
-    let names: Vec<String> = ports.iter().map(|p| input.port_name(p).unwrap_or_else(|_| "MIDI device".into())).collect();
-    port_ids(&names).into_iter().enumerate().map(|(i, p)| (p, i)).collect()
-}
-
-/// connect to inputs not connected yet, drop the ones that went away; true when anything changed
-fn refresh(app: &AppHandle, midi: &Midi) -> bool {
-    let now = list();
-    let mut conns = midi.connections.lock().unwrap();
-    let ids: Vec<String> = now.iter().map(|(p, _)| p.id.clone()).collect();
-    let before = conns.len();
-    conns.retain(|id, _| ids.contains(id));
-    let mut changed = conns.len() != before;
-    for (port, index) in now {
-        if conns.contains_key(&port.id) {
-            continue;
-        }
-        let Ok(mut input) = MidiInput::new("KeySutra") else { continue };
-        input.ignore(midir::Ignore::SysexAndTime);
-        let Some(p) = input.ports().get(index).cloned() else { continue };
-        let app2 = app.clone();
-        let id = port.id.clone();
-        if let Ok(conn) = input.connect(
-            &p,
-            "keysutra-in",
-            move |_stamp, data, _| {
-                let _ = app2.emit("midi-message", Message { id: id.clone(), data: data.to_vec() });
-            },
-            (),
-        ) {
-            conns.insert(port.id.clone(), conn);
-            changed = true;
-        }
-    }
-    changed
-}
-
-fn ports(midi: &Midi) -> Vec<Port> {
-    let conns = midi.connections.lock().unwrap();
-    let mut out: Vec<Port> = list().into_iter().map(|(p, _)| p).filter(|p| conns.contains_key(&p.id)).collect();
-    out.sort_by(|a, b| a.id.cmp(&b.id));
-    out
-}
-
-#[tauri::command]
-fn midi_start(app: AppHandle, midi: State<'_, Arc<Midi>>) -> Vec<Port> {
-    refresh(&app, &midi);
-    let mut watching = midi.watching.lock().unwrap();
-    if !*watching {
-        *watching = true;
-        let midi = Arc::clone(&midi);
-        let app = app.clone();
-        thread::spawn(move || loop {
-            thread::sleep(Duration::from_secs(2));
-            if refresh(&app, &midi) {
-                let _ = app.emit("midi-ports", ports(&midi));
-            }
-        });
-    }
-    ports(&midi)
-}
-
 // ------------------------------------------------------------------ error and crash logs
 
-/// the app's log folder (e.g. %LOCALAPPDATA%\io.keysutra.app\logs); nothing in it is sent anywhere
+/// the app's log folder (e.g. %LOCALAPPDATA%\io.keysutra.studio\logs); nothing in it is sent anywhere
 fn log_dir(app: &AppHandle) -> std::path::PathBuf {
     let dir = data_override().map(|d| d.join("logs")).unwrap_or_else(|| app.path().app_log_dir().unwrap_or_else(|_| std::env::temp_dir().join("keysutra-logs")));
     let _ = std::fs::create_dir_all(&dir);
@@ -204,9 +136,14 @@ fn db_file(app: &AppHandle) -> std::path::PathBuf {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(tauri_plugin_keysutra_midi::init());
+    // signed updates, when built with --features updater (and tauri.updater.conf.json)
+    #[cfg(all(desktop, feature = "updater"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .setup(|app| {
-            app.manage(Arc::new(Midi::default()));
+            #[cfg(desktop)]
+            app.manage(std::sync::Arc::new(Midi::default()));
             app.manage(store::Store::open(&db_file(app.handle()))?);
             // a crash writes crash-<time>.log with the message and a backtrace before the app closes
             let dir = log_dir(app.handle());

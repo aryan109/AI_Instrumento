@@ -8,7 +8,8 @@
  *     code works unchanged — needed on macOS, where the system webview has no Web MIDI
  * In a normal browser it does nothing.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { addPluginListener, invoke } from '@tauri-apps/api/core';
+import { MidiFramer } from '@keysutra/learning-engine';
 import { listen } from '@tauri-apps/api/event';
 import { copyLibrary, DocLibraryStore, DocResultsStore, IndexedDbLibraryStore, IndexedDbResultsStore, setDocBackend, hasIndexedDb, type DocBackend } from '@keysutra/storage';
 
@@ -72,15 +73,28 @@ function installMidi() {
       }
     if (changed) access.onstatechange?.({ port: null });
   };
+  const deliver = (id: string, data: number[]) => {
+    const inp = inputs.get(id);
+    if (!inp) return;
+    // the time it reached the page (the native layer adds well under a millisecond)
+    const msg = { data: new Uint8Array(data), timeStamp: performance.now() };
+    inp.onmidimessage?.(msg);
+    for (const f of inp.listeners) f(msg);
+  };
   const start = async () => {
-    await listen<{ id: string; data: number[] }>('midi-message', (ev) => {
-      const inp = inputs.get(ev.payload.id);
-      if (!inp) return;
-      // the time it reached the page (the native layer adds well under a millisecond)
-      const msg = { data: new Uint8Array(ev.payload.data), timeStamp: performance.now() };
-      inp.onmidimessage?.(msg);
-      for (const f of inp.listeners) f(msg);
-    });
+    const os = (await invoke<{ os: string }>('app_info').catch(() => ({ os: '' }))).os;
+    if (os === 'android' || os === 'ios') {
+      // phones and tablets: the keysutra-midi plugin (Android MIDI / CoreMIDI) sends raw bytes
+      const framers = new Map<string, MidiFramer>();
+      await addPluginListener<{ id: string; data: number[] }>('keysutra-midi', 'message', ({ id, data }) => {
+        if (!framers.has(id)) framers.set(id, new MidiFramer((m) => deliver(id, m)));
+        framers.get(id)!.feed(data);
+      });
+      await addPluginListener<{ ports: Port[] }>('keysutra-midi', 'ports', ({ ports }) => sync(ports));
+      sync((await invoke<{ ports: Port[] }>('plugin:keysutra-midi|start')).ports);
+      return;
+    }
+    await listen<{ id: string; data: number[] }>('midi-message', (ev) => deliver(ev.payload.id, ev.payload.data));
     await listen<Port[]>('midi-ports', (ev) => sync(ev.payload));
     sync(await invoke<Port[]>('midi_start'));
   };
@@ -136,6 +150,11 @@ function installStore() {
     await store.setKv('migratedFromIndexedDb', { at: Date.now(), copied });
     if (copied) location.reload();
   })();
+}
+
+/** Android: open a paired Bluetooth LE MIDI device by its address (iOS pairs them in Settings) */
+export async function openBluetoothMidi(address: string): Promise<void> {
+  await invoke('plugin:keysutra-midi|open_bluetooth', { address });
 }
 
 /** the app's database file (desktop only) */
