@@ -907,6 +907,7 @@ export default function LearnApp() {
                     <span className="sec-name">{s.name}</span>
                     <span className="sec-meta">
                       Bars {s.startBar}–{s.endBar} · {s.noteCount} notes
+                      {s.repeatOf !== undefined && <span className="sec-repeat" title="The same melody as an earlier section (it may start on another note)"> · = Section {s.repeatOf + 1}</span>}
                     </span>
                     {badges(s.key)}
                   </button>

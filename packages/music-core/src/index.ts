@@ -23,3 +23,4 @@ export * from './guitar';
 export * from './drums';
 export * from './compose';
 export * from './instruments';
+export * from './motifs';

@@ -4,7 +4,7 @@
  * playback windows, bar labels and stable keys.
  */
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
-import { planSections, sizeOptions, SECTION_SIZES, type SectionSize } from '@keysutra/music-core';
+import { planSections, repeatsOf, sizeOptions, SECTION_SIZES, type SectionSize } from '@keysutra/music-core';
 
 export { SECTION_SIZES, type SectionSize };
 
@@ -32,6 +32,8 @@ export interface LearnSection {
   endBar: number;
   /** song-form label ("A", "Chorus") when the sections follow the song form */
   label?: string;
+  /** the earlier section whose melody this one repeats (same intervals and rhythm, any pitch) */
+  repeatOf?: number;
 }
 
 export interface SectionOptions {
@@ -101,6 +103,10 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
       : planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
   const groups = opts.edits ? applySectionEdits(timeline, auto, opts.edits) : auto;
   const sections = groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
+  // a section that repeats an earlier one (motif matching, plan L1.5): the learner already knows it
+  repeatsOf(groups, beatSec).forEach((j, i) => {
+    if (j !== null) sections[i].repeatOf = j;
+  });
   if (opts.steps?.length) {
     const named = new Map(opts.steps.map((st) => [st.startNoteId, st.name?.trim()]));
     for (const sec of sections) {
