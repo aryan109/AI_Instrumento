@@ -1,0 +1,37 @@
+# KeySutra desktop (plan X1)
+
+A Tauri 2 window around the static web build, with native MIDI (Rust `midir`). Offline by default:
+songs, lessons, results and recordings live in the app's own storage, as in the browser.
+
+## Build (Windows)
+
+Needs Rust (`rustup`; this machine uses the `x86_64-pc-windows-gnu` toolchain) and the WebView2
+runtime (built into Windows 11).
+
+```bash
+npm install
+npm run build:exe -w @keysutra/desktop   # the app: apps/desktop/src-tauri/target/release/keysutra-desktop.exe
+npm run build -w @keysutra/desktop       # + an NSIS installer (Tauri downloads NSIS the first time)
+```
+
+`beforeBuildCommand` runs `npm run build:static -w @keysutra/web` (Next.js `output: 'export'` into
+`apps/web/.next-static`). `npm run dev -w @keysutra/desktop` opens the window on the dev server
+(`npm run dev:web`) instead.
+
+## How it fits
+
+- `apps/web/src/components/desktop/bridge.ts` runs before any page code, only inside the app:
+  `/api/analyzer/…` goes to the analyzer directly (`http://127.0.0.1:8000`, or localStorage
+  `keysutra.analyzer`), and `navigator.requestMIDIAccess` is answered by the native MIDI commands,
+  so every page's MIDI code is unchanged.
+- `src-tauri/src/lib.rs`: `midi_start` connects to every MIDI input; events `midi-message` and
+  `midi-ports` (devices plugged in or out, checked every 2 s).
+- The analyzer and the API allow the app's origin (`http://tauri.localhost`).
+
+## Not yet (see `docs/release/checklist-desktop.md`)
+
+- Video export: it needs the Node exporter; in the app it shows "not available" — a sidecar later.
+- Code signing (Windows Authenticode, Apple Developer ID + notarisation): needs your certificates.
+- Auto-update and crash reporting: need a release server.
+- SQLite storage adapter: IndexedDB in WebView2 is used meanwhile.
+- macOS build: needs a Mac (the same code; `midir` uses CoreMIDI there).

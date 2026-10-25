@@ -10,6 +10,7 @@ import '@fontsource/outfit/500.css';
 import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
 import './globals.css';
+import DesktopBridge from '@/components/desktop/DesktopBridge';
 
 export const metadata: Metadata = {
   title: 'AI Instrumento Studio',
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <DesktopBridge />
+        {children}
+      </body>
     </html>
   );
 }

@@ -911,7 +911,12 @@ Still open in C6.4: your check with a real recording of a song you also have as 
 - **[HW]** Mac with the reference keyboard: latency report, 1-hour soak, sleep/wake with the keyboard plugged in.
 - **Gate:** Mac is commercially important (§9.1). Mac at Supported+tested for MIDI, audio and visuals is a release prerequisite for any desktop launch.
 
-### X2 Mobile app (Expo): iPad first, then iPhone, then Android (XL)
+**Status of X1 after the 2026-10-25 build (in progress).** Decision: **Tauri 2 for desktop and mobile** (one shell around the same web code; Flutter or Expo would mean a second code base). Built: the static web build (`npm run build:static -w @keysutra/web`, Next.js export of all 16 pages into `apps/web/.next-static`), the desktop bridge (`apps/web/src/components/desktop/bridge.ts`: analyzer address, `requestMIDIAccess` answered by native MIDI), the Tauri project `apps/desktop` (window, icons, NSIS bundle config) and native MIDI in Rust (`midir`: every input, hot-plug every 2 s). **Not yet building on this machine:** Rust is installed with the GNU toolchain, whose build of Tauri needs MinGW's `dlltool`; with LLVM's dlltool the `tauri` build script crashes. Tauri supports the MSVC toolchain, which needs Microsoft's C++ Build Tools (your licence acceptance). Then: build, run, the web journeys against the window, your keyboard (latency, 1-hour soak), signing.
+
+### X2 Mobile app (Tauri 2 mobile, was Expo): iPad first, then iPhone, then Android (XL)
+
+Plan for Android: [`docs/release/android-plan.md`](release/android-plan.md).
+
 - iPad is first because a tablet on a piano stand is the realistic learner setup *(hypothesis)*.
 - Shared packages. Native adapters for CoreMIDI and Android MIDI (USB/BLE).
 - Rendering via the expo-gl/Three path proven in S6, or a WebView fallback.

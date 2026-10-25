@@ -1,0 +1,23 @@
+[package]
+name = "keysutra-desktop"
+version = "0.1.0"
+description = "KeySutra desktop app (plan X1)"
+edition = "2021"
+
+[lib]
+name = "keysutra_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+midir = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

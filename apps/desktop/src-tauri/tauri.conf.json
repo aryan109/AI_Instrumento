@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KeySutra",
+  "version": "0.1.0",
+  "identifier": "io.keysutra.app",
+  "build": {
+    "frontendDist": "../../web/.next-static",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run build:static -w @keysutra/web"
+  },
+  "app": {
+    "windows": [{ "label": "main", "title": "KeySutra", "url": "library", "width": 1280, "height": 820, "minWidth": 800, "minHeight": 560 }],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "publisher": "KeySutra",
+    "shortDescription": "Learn piano, guitar and drums from any MIDI song"
+  }
+}

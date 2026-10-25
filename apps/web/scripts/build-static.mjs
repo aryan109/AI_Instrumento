@@ -1,0 +1,19 @@
+/**
+ * Static build for the desktop / mobile shells (plan X1/X2): `next build` with output 'export'.
+ * Route handlers (the video export endpoint) need the Node server, so src/app/api is moved aside
+ * during the build and always put back.
+ */
+import { execSync } from 'node:child_process';
+import { existsSync, renameSync } from 'node:fs';
+import path from 'node:path';
+
+const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
+const api = path.join(here, '..', 'src', 'app', 'api');
+const aside = path.join(here, '..', '.api-aside');
+if (existsSync(aside)) throw new Error(`${aside} exists: a previous static build did not finish; move it back to src/app/api first`);
+renameSync(api, aside);
+try {
+  execSync('npx next build', { stdio: 'inherit', cwd: path.join(here, '..'), env: { ...process.env, KEYSUTRA_STATIC: '1', NEXT_DIST_DIR: '.next-static' } });
+} finally {
+  renameSync(aside, api);
+}

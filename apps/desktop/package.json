@@ -1,0 +1,15 @@
+{
+  "name": "@keysutra/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KeySutra desktop app (plan X1): Tauri 2 shell around the static web build, with native MIDI",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build",
+    "build:exe": "tauri build --no-bundle",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

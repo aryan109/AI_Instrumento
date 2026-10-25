@@ -23,6 +23,8 @@ Thumbs.db
 # Node / build
 node_modules/
 .next/
+.next-static/
+.api-aside/
 next-env.d.ts
 *.tsbuildinfo
 
@@ -36,3 +38,7 @@ services/analyzer/.data/
 # Local Claude Code settings
 .claude/settings.local.json*
 services/api/.data/
+
+# Rust / Tauri
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/

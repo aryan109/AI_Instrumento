@@ -160,7 +160,7 @@ def create_app(state: State | None = None) -> FastAPI:
 
     app = FastAPI(title="KeySutra API", version="0.1.0", lifespan=lifespan)
     app.state.keysutra = st
-    origins = ["http://localhost:3000", "http://127.0.0.1:3000", *[o.strip() for o in os.environ.get("KEYSUTRA_API_ORIGINS", "").split(",") if o.strip()]]
+    origins = ["http://localhost:3000", "http://127.0.0.1:3000", "http://tauri.localhost", "https://tauri.localhost", "tauri://localhost", *[o.strip() for o in os.environ.get("KEYSUTRA_API_ORIGINS", "").split(",") if o.strip()]]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
 
     def limit(group: str):

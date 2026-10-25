@@ -1,4 +1,6 @@
 const ANALYZER = process.env.ANALYZER_URL ?? 'http://127.0.0.1:8000';
+/** desktop / mobile shells (Tauri, plan X1/X2): a static export, no Node server; the analyzer is called directly */
+const STATIC = process.env.KEYSUTRA_STATIC === '1';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,9 +15,18 @@ const nextConfig = {
     '@keysutra/ui',
     '@keysutra/sync',
   ],
-  async rewrites() {
-    return [{ source: '/api/analyzer/:path*', destination: `${ANALYZER}/:path*` }];
-  },
+  ...(STATIC
+    ? {
+        output: 'export',
+        // its own build folder, so a static build never clobbers the dev server's .next
+        distDir: process.env.NEXT_DIST_DIR ?? '.next',
+        images: { unoptimized: true },
+      }
+    : {
+        async rewrites() {
+          return [{ source: '/api/analyzer/:path*', destination: `${ANALYZER}/:path*` }];
+        },
+      }),
 };
 
 export default nextConfig;

@@ -33,7 +33,8 @@ ID_RE = re.compile(r"^[0-9a-f]{16}$")
 app = FastAPI(title="AI Instrumento Analyzer", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    # the web app, and the desktop app (Tauri serves its pages from these origins)
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
