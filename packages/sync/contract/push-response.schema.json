@@ -1,0 +1,150 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "results": {
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "opId": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "const": "accepted"
+       },
+       "rev": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "opId",
+       "status",
+       "rev"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "opId": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "const": "duplicate"
+       },
+       "rev": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "opId",
+       "status",
+       "rev"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "opId": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "const": "conflict"
+       },
+       "server": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "attempt",
+           "event",
+           "song",
+           "settings",
+           "position",
+           "lesson",
+           "arrangement",
+           "sectionEdits",
+           "lyrics",
+           "analysisReview",
+           "mediaEdits"
+          ]
+         },
+         "id": {
+          "type": "string"
+         },
+         "rev": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "data": {},
+         "deleted": {
+          "type": "boolean"
+         },
+         "fields": {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "object",
+           "properties": {
+            "v": {},
+            "hlc": {
+             "type": "string",
+             "pattern": "^\\d{15}-\\d{5}-[\\w.-]+$"
+            }
+           },
+           "required": [
+            "v",
+            "hlc"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "lastOp": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "id",
+         "rev",
+         "seq"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "opId",
+       "status",
+       "server"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   }
+  }
+ },
+ "required": [
+  "results"
+ ],
+ "additionalProperties": false
+}

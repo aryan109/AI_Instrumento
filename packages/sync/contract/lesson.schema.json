@@ -1,0 +1,253 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "kind": {
+   "type": "string",
+   "const": "keysutra-lesson"
+  },
+  "version": {
+   "type": "number",
+   "const": 1
+  },
+  "id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "author": {
+   "default": "",
+   "type": "string",
+   "maxLength": 80
+  },
+  "createdAt": {
+   "type": "number"
+  },
+  "updatedAt": {
+   "type": "number"
+  },
+  "source": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "const": "example"
+      },
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "required": [
+      "kind",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "const": "midi"
+      },
+      "fileName": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "hash": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 80
+      },
+      "base64": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 6990515
+      }
+     },
+     "required": [
+      "kind",
+      "fileName",
+      "hash",
+      "base64"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "selection": {
+   "default": "lead",
+   "type": "string",
+   "enum": [
+    "lead",
+    "all"
+   ]
+  },
+  "hands": {
+   "default": "R",
+   "type": "string",
+   "enum": [
+    "R",
+    "L",
+    "both"
+   ]
+  },
+  "difficulty": {
+   "default": "beginner",
+   "type": "string",
+   "enum": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ]
+  },
+  "steps": {
+   "minItems": 1,
+   "maxItems": 200,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "startNoteId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "title": {
+      "default": "",
+      "type": "string",
+      "maxLength": 80
+     },
+     "instructions": {
+      "default": "",
+      "type": "string",
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "startNoteId",
+     "title",
+     "instructions"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "mastery": {
+   "type": "object",
+   "properties": {
+    "minAccuracy": {
+     "type": "number",
+     "minimum": 0.3,
+     "maximum": 1
+    },
+    "minTiming": {
+     "type": "number",
+     "minimum": 0.3,
+     "maximum": 1
+    },
+    "passesToMaster": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "criticalMissesAllowed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10
+    }
+   },
+   "required": [
+    "minAccuracy",
+    "minTiming",
+    "passesToMaster",
+    "criticalMissesAllowed"
+   ],
+   "additionalProperties": false
+  },
+  "schedule": {
+   "type": "object",
+   "properties": {
+    "plan": {
+     "default": "single",
+     "type": "string",
+     "enum": [
+      "single",
+      "bracket"
+     ]
+    },
+    "joinPrevious": {
+     "default": true,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "plan",
+    "joinPrevious"
+   ],
+   "additionalProperties": false
+  },
+  "tempo": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "number",
+     "minimum": 0.25,
+     "maximum": 1.5
+    },
+    "target": {
+     "type": "number",
+     "minimum": 0.25,
+     "maximum": 1.5
+    }
+   },
+   "required": [
+    "start",
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "criticalNoteIds": {
+   "maxItems": 5000,
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 9007199254740991
+   }
+  },
+  "provenance": {
+   "default": "userEdit",
+   "type": "string",
+   "const": "userEdit"
+  }
+ },
+ "required": [
+  "kind",
+  "version",
+  "id",
+  "title",
+  "author",
+  "createdAt",
+  "updatedAt",
+  "source",
+  "selection",
+  "hands",
+  "difficulty",
+  "steps",
+  "mastery",
+  "schedule",
+  "tempo",
+  "provenance"
+ ],
+ "additionalProperties": false
+}

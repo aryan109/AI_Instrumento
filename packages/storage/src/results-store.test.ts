@@ -32,3 +32,12 @@ it('IndexedDB results survive reopening the database (reload)', async () => {
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ sectionIndex: 2, mode: 'test', accuracy: 0.9 });
 });
+
+it('results: listAll across songs, put keeps a synced row’s id (X4)', async () => {
+  for (const s of [new MemoryResultsStore(), new IndexedDbResultsStore(new IDBFactory())]) {
+    await s.add({ songId: 'a', songTitle: 'A', sectionIndex: 0, mode: 'learn', tempo: 1, at: 2, durationSec: 1 });
+    await s.put({ id: 'r-remote', songId: 'b', songTitle: 'B', sectionIndex: 0, mode: 'test', tempo: 1, at: 1, durationSec: 1 });
+    expect((await s.listAll()).map((r) => r.songId)).toEqual(['b', 'a']);
+    expect((await s.list('b'))[0].id).toBe('r-remote');
+  }
+});

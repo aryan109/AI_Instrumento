@@ -48,6 +48,7 @@ import CoachPanel from './CoachPanel';
 import type { AnalysisReview, LyricTrack, SongAnalysis } from '@keysutra/music-core';
 import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
 import Karaoke from '../lyrics/Karaoke';
+import SyncBadge from '../sync/SyncBadge';
 import type { Lesson } from '@keysutra/timeline-schema';
 import { lessonCritical, lessonMastery, lessonSections, stepForSection } from '@keysutra/learning-engine';
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
@@ -680,6 +681,7 @@ export default function LearnApp() {
           <Link href="/media" className="ghost">
             Recordings
           </Link>
+          <SyncBadge />
           {song && (
             <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">
               Results

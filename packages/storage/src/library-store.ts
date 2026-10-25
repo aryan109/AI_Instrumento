@@ -125,6 +125,13 @@ export interface LibraryStore {
   /** the song's lyric track (C6.2, music-core `LyricTrack`); undefined removes it */
   getLyrics<T>(songId: string): Promise<T | undefined>;
   setLyrics<T>(songId: string, lyrics: T | undefined): Promise<void>;
+  /** every section-edit / drop-marker override (sync, X4) */
+  listOverrides(): Promise<SectionOverride[]>;
+  /** every lyric track / analysis review, with its song (sync, X4) */
+  listAnalysisRows<T>(kind: 'lyrics' | 'review'): Promise<{ songId: string; data: T }[]>;
+  /** small device-local values (the sync engine's state) */
+  getKv<T>(key: string): Promise<T | undefined>;
+  setKv<T>(key: string, value: T | undefined): Promise<void>;
   /** imported audio / video (C6.4) */
   saveMedia(meta: SavedMedia, bytes?: ArrayBuffer): Promise<void>;
   getMedia(id: string): Promise<SavedMedia | undefined>;
@@ -148,6 +155,20 @@ export class MemoryLibraryStore implements LibraryStore {
   private analysis = new Map<string, AnalysisRow>();
   private lessons = new Map<string, unknown>();
   private media = new Map<string, SavedMedia>();
+  private kv = new Map<string, unknown>();
+  async listOverrides() {
+    return [...this.overrides.values()];
+  }
+  async listAnalysisRows<T>(kind: 'lyrics' | 'review') {
+    return [...this.analysis.values()].filter((r) => r.kind === kind).map((r) => ({ songId: r.songId, data: r.data as T }));
+  }
+  async getKv<T>(key: string) {
+    return this.kv.get(key) as T | undefined;
+  }
+  async setKv<T>(key: string, value: T | undefined) {
+    if (value === undefined) this.kv.delete(key);
+    else this.kv.set(key, structuredClone(value));
+  }
   private mediaBytes = new Map<string, ArrayBuffer>();
   async saveMedia(meta: SavedMedia, bytes?: ArrayBuffer) {
     this.media.set(meta.id, structuredClone(meta));
@@ -329,6 +350,21 @@ export class IndexedDbLibraryStore implements LibraryStore {
   }
   async saveLesson<T extends { id: string }>(lesson: T) {
     await req((await this.store('lessons', 'readwrite')).put(lesson));
+  }
+  async listOverrides() {
+    return (await req((await this.store('overrides', 'readonly')).getAll())) as SectionOverride[];
+  }
+  async listAnalysisRows<T>(kind: 'lyrics' | 'review') {
+    const rows = (await req((await this.store('analysis', 'readonly')).getAll())) as AnalysisRow[];
+    return rows.filter((r) => r.kind === kind).map((r) => ({ songId: r.songId, data: r.data as T }));
+  }
+  async getKv<T>(key: string) {
+    return ((await req((await this.store('kv', 'readonly')).get(key))) as { value: T } | undefined)?.value;
+  }
+  async setKv<T>(key: string, value: T | undefined) {
+    const store = await this.store('kv', 'readwrite');
+    if (value === undefined) await req(store.delete(key));
+    else await req(store.put({ key, value }));
   }
   async saveMedia(meta: SavedMedia, bytes?: ArrayBuffer) {
     const db = await this.db;

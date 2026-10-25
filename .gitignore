@@ -35,3 +35,4 @@ services/analyzer/.data/
 
 # Local Claude Code settings
 .claude/settings.local.json*
+services/api/.data/

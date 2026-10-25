@@ -208,3 +208,23 @@ for (const [name, make] of [
     expect(await s.getMediaBytes('m1')).toBeUndefined();
   });
 }
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`sync helpers: list overrides and analysis rows, a small key-value store (${name})`, async () => {
+    const s = make();
+    await s.setOverride('upload:a', 'medium', { add: [3], remove: [] });
+    await s.setDrops('upload:a', [12.5]);
+    expect((await s.listOverrides()).map((o) => o.key).sort()).toEqual(['upload:a|drops', 'upload:a|medium']);
+    await s.setLyrics('upload:a', { lines: [] });
+    await s.setAnalysisReview('upload:b', { r: 1 });
+    expect(await s.listAnalysisRows('lyrics')).toEqual([{ songId: 'upload:a', data: { lines: [] } }]);
+    expect(await s.listAnalysisRows('review')).toEqual([{ songId: 'upload:b', data: { r: 1 } }]);
+    await s.setKv('sync', { cursor: 4 });
+    expect(await s.getKv('sync')).toEqual({ cursor: 4 });
+    await s.setKv('sync', undefined);
+    expect(await s.getKv('sync')).toBeUndefined();
+  });
+}

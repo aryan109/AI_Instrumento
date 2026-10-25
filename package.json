@@ -8,19 +8,20 @@
     "services/exporter"
   ],
   "scripts": {
-    "dev": "concurrently -k -n analyzer,web -c magenta,cyan \"npm:dev:analyzer\" \"npm:dev:web\"",
+    "dev": "concurrently -k -n analyzer,web,api -c magenta,cyan,green \"npm:dev:analyzer\" \"npm:dev:web\" \"npm:dev:api\"",
     "dev:analyzer": "uv run --project services/analyzer uvicorn analyzer.main:app --host 127.0.0.1 --port 8000",
     "dev:web": "npm run dev -w @keysutra/web",
     "export": "node services/exporter/src/export.mjs",
-    "typecheck": "tsc -p packages/timeline-schema --noEmit && tsc -p packages/audio --noEmit && tsc -p packages/engine --noEmit && tsc -p packages/music-core --noEmit && tsc -p packages/learning-engine --noEmit && tsc -p packages/storage --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
+    "typecheck": "tsc -p packages/timeline-schema --noEmit && tsc -p packages/audio --noEmit && tsc -p packages/engine --noEmit && tsc -p packages/music-core --noEmit && tsc -p packages/learning-engine --noEmit && tsc -p packages/storage --noEmit && tsc -p packages/ui --noEmit && tsc -p packages/sync --noEmit && tsc -p apps/web --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:golden": "vitest run --config vitest.golden.config.ts",
-    "test": "uv run --project services/analyzer pytest services/analyzer -q && npm run typecheck && npm run test:unit",
+    "test": "uv run --project services/analyzer pytest services/analyzer -q && uv run --project services/api pytest services/api -q && npm run typecheck && npm run test:unit",
     "test:all": "npm run test && npm run test:golden",
     "fixtures:midi": "uv run --project services/analyzer python fixtures/midi/generate.py",
     "dev:https": "concurrently -k -n analyzer,web -c magenta,cyan \"npm:dev:analyzer\" \"npm run dev:https -w @keysutra/web\"",
-    "test:perf": "node scripts/perf-check.mjs"
+    "test:perf": "node scripts/perf-check.mjs",
+    "dev:api": "uv run --project services/api python -m api.dev"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

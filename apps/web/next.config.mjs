@@ -11,6 +11,7 @@ const nextConfig = {
     '@keysutra/learning-engine',
     '@keysutra/storage',
     '@keysutra/ui',
+    '@keysutra/sync',
   ],
   async rewrites() {
     return [{ source: '/api/analyzer/:path*', destination: `${ANALYZER}/:path*` }];

@@ -57,6 +57,10 @@ export interface ResultsStore {
   add(result: Omit<LearnResult, 'id'>): Promise<LearnResult>;
   list(songId: string): Promise<LearnResult[]>;
   clear(songId: string): Promise<void>;
+  /** every result on the device (sync, X4) */
+  listAll(): Promise<LearnResult[]>;
+  /** store a result with its own id (a result synced from another device) */
+  put(result: LearnResult): Promise<void>;
 }
 
 const newId = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -73,6 +77,12 @@ export class MemoryResultsStore implements ResultsStore {
   }
   async clear(songId: string) {
     this.rows = this.rows.filter((r) => r.songId !== songId);
+  }
+  async listAll() {
+    return [...this.rows].sort((a, b) => a.at - b.at);
+  }
+  async put(result: LearnResult) {
+    this.rows = [...this.rows.filter((r) => r.id !== result.id), result];
   }
 }
 
@@ -104,6 +114,15 @@ export class IndexedDbResultsStore implements ResultsStore {
     const store = await this.tx('readwrite');
     const keys = await req(store.index('songId').getAllKeys(songId));
     await Promise.all(keys.map((k) => req(store.delete(k))));
+  }
+
+  async listAll() {
+    const rows = (await req((await this.tx('readonly')).getAll())) as LearnResult[];
+    return rows.sort((a, b) => a.at - b.at);
+  }
+
+  async put(result: LearnResult) {
+    await req((await this.tx('readwrite')).put(result));
   }
 }
 

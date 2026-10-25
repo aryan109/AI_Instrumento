@@ -306,6 +306,22 @@ New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn heade
 ### I2 Teacher pilot = E5 ✅ (C6.1 [HUMAN])
 Give 2–3 music teachers the steps in I1. Each builds a lesson for a real student and the student plays it. Measure the time to build it, where they got stuck, and what they would pay. Notes go in `evidence/phase-C6/teacher-pilot.md`.
 
+## Session J — Sync between two devices (≈ 30 min; laptop + tablet or phone on your Wi-Fi)
+
+New in X3/X4 (2026-10-25). Sync is **off by default**; nothing leaves this computer until you turn it on, and then only to the sync server running on this computer.
+
+### J1 One computer, two browsers ✅
+1. `npm run dev` now also starts the sync server (port 8100). Open **/sync** in Chrome and in Edge (or a second Chrome profile): read *What stays where*, tick the consent box, enter the same e-mail in both, **Turn sync on**.
+2. In Chrome make a lesson (Lessons page) and practise a section. **Sync now**. In Edge **Sync now**: the lesson, the results and your Learn settings arrive.
+3. Edit the same lesson's title in both, sync Chrome, then sync Edge: Edge lists a conflict with both titles. Try *keep mine*, *keep theirs* and (on a second conflict) *keep both*.
+4. **Delete my data on the server** in one browser: the server forgets the account; each browser keeps its own copy.
+
+### J2 Laptop + tablet, offline in between ✅ (X4 [MANUAL])
+1. Start the sync server for your network: in PowerShell `$env:KEYSUTRA_API_HOST="0.0.0.0"; $env:KEYSUTRA_API_ORIGINS="http://<this computer's IP>:3000"; npm run dev:api`, and the app as in Session C.
+2. On the tablet open `http://<IP>:3000/sync`, set *Sync server* to `http://<IP>:8100`, sign in with the same e-mail. (Plain-http pages cannot hash files, so imported songs only sync from the laptop's `localhost` page.)
+3. Turn the tablet's Wi-Fi off, practise and edit a lesson on both; turn Wi-Fi back on; sync both; settle the conflict.
+4. Record: anything lost? anything duplicated? was the conflict prompt clear?
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |
@@ -339,7 +355,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| C6.5 / X3–X7 | Model-based analysis (beyond templates and rules), transcription (needs the DGX), cloud, sync, teacher studio | later phases |
+| C6.5 / X1 / X2 / X5 / X6 | Transcription and the DGX runner (need the DGX), desktop app (needs Rust/Tauri), iPad/Android app (needs the devices), teacher studio; a cloud deployment of the sync server | later phases |
 
 ---
 

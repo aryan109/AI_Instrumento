@@ -4,14 +4,42 @@
     {
       "name": "analyzer",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--project", "services/analyzer", "uvicorn", "analyzer.main:app", "--host", "127.0.0.1", "--port", "8000"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "services/analyzer",
+        "uvicorn",
+        "analyzer.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
       "port": 8000
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@keysutra/web"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@keysutra/web"
+      ],
       "port": 3000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "services/api",
+        "python",
+        "-m",
+        "api.dev"
+      ],
+      "port": 8100
     }
   ]
 }
