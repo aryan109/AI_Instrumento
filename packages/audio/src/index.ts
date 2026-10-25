@@ -5,7 +5,20 @@ import { leadingSilence } from './trim';
 export { leadingSilence } from './trim';
 
 /** Salamander Grand Piano V3 (CC-BY 3.0, Alexander Holm), hosted by the Tone.js project. */
+/** where the samples came from (the Tone.js project); kept for reference and as a last resort */
 export const SALAMANDER_BASE_URL = 'https://tonejs.github.io/audio/salamander/';
+
+/**
+ * The Salamander samples ship with the app (apps/web/public/audio/salamander, CC-BY 3.0), so the
+ * piano needs no network and tells no outside site anything. A page can point elsewhere with
+ * `globalThis.__KEYSUTRA_SAMPLES__` (the exporter serves them at its root).
+ */
+export function sampleBaseUrl(): string {
+  const g = globalThis as { __KEYSUTRA_SAMPLES__?: string; location?: { protocol: string } };
+  if (g.__KEYSUTRA_SAMPLES__) return g.__KEYSUTRA_SAMPLES__;
+  if (g.location && /^(https?|tauri):$/.test(g.location.protocol)) return '/audio/salamander/';
+  return SALAMANDER_BASE_URL;
+}
 const SAMPLE_NOTES = [
   'A0', 'C1', 'D#1', 'F#1', 'A1', 'C2', 'D#2', 'F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4',
   'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6', 'D#6', 'F#6', 'A6', 'C7', 'D#7', 'F#7', 'A7', 'C8',
@@ -41,7 +54,7 @@ function trimSampleLeads(sampler: Tone.Sampler) {
 }
 
 /** Sampler -> concert-hall reverb -> limiter, built in whatever Tone context is current. */
-export function createPianoChain(baseUrl = SALAMANDER_BASE_URL): PianoChain {
+export function createPianoChain(baseUrl = sampleBaseUrl()): PianoChain {
   const urls = Object.fromEntries(SAMPLE_NOTES.map((n) => [n, `${n.replace('#', 's')}.mp3`]));
   const reverb = new Tone.Reverb({ decay: 3.4, preDelay: 0.025, wet: 0.22 });
   const limiter = new Tone.Limiter(-0.8);

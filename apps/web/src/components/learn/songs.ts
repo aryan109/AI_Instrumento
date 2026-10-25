@@ -10,13 +10,39 @@ import { buildPerformanceTimeline } from '@keysutra/music-core';
 /** `timelineAll` (every non-drum part) is what hand selection is built from */
 export type Song = { id: string; title: string; timeline: Timeline; timelineAll?: Timeline };
 
+/** the example songs ship with the app (public/examples); the analyzer's list is the fallback */
 export async function listExamples(): Promise<string[]> {
+  const local = await fetch('/examples/index.json').catch(() => null);
+  if (local?.ok) return ((await local.json()) as { name: string }[]).map((e) => e.name);
   const r = await fetch('/api/analyzer/examples');
   if (!r.ok) throw new Error('Analyzer is not running (port 8000). Start it with npm run dev.');
   return ((await r.json()) as { name: string }[]).map((e) => e.name);
 }
 
+/** an example's original MIDI file, from the app (or the analyzer) */
+export async function exampleBytes(name: string): Promise<Uint8Array | null> {
+  for (const url of [`/examples/${encodeURIComponent(name)}`, `/api/analyzer/examples/${encodeURIComponent(name)}/file.mid`]) {
+    const r = await fetch(url).catch(() => null);
+    if (r?.ok) return new Uint8Array(await r.arrayBuffer());
+  }
+  return null;
+}
+
+/** an example's timeline, built on this device (the same builder as the analyzer's, parity-tested) */
+export async function exampleTimeline(name: string, selection: 'lead' | 'all'): Promise<Timeline> {
+  const bytes = await exampleBytes(name);
+  if (bytes) return assertTimeline(buildPerformanceTimeline(bytes, name, selection));
+  const r = await fetch(`/api/analyzer/examples/${encodeURIComponent(name)}/timeline?selection=${selection}`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText);
+  return assertTimeline(await r.json());
+}
+
 export async function loadExample(name: string): Promise<Song> {
+  const bytes = await exampleBytes(name);
+  if (bytes) {
+    const tl = assertTimeline(buildPerformanceTimeline(bytes, name, 'lead'));
+    return { id: `example:${name}`, title: tl.meta.title, timeline: tl, timelineAll: allTimeline(bytes.buffer as ArrayBuffer, name) };
+  }
   const url = (sel: string) => `/api/analyzer/examples/${encodeURIComponent(name)}/timeline?selection=${sel}`;
   const [r, rAll] = await Promise.all([fetch(url('lead')), fetch(url('all')).catch(() => null)]);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? r.statusText);

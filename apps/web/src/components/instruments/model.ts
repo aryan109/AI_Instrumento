@@ -6,7 +6,7 @@ import { fingerGuitar, instrumentParts, instrumentTimeline, laneOf, LANE_NOTE, a
 import type { DrumViewNote, GuitarViewNote } from '@keysutra/engine';
 import type { Timeline } from '@keysutra/timeline-schema';
 import type { LibraryStore } from '@keysutra/storage';
-import { songBytes } from '../learn/songs';
+import { exampleBytes, songBytes } from '../learn/songs';
 
 export type { ViewInstrument };
 export const INSTRUMENT_LABELS: Record<ViewInstrument, string> = { piano: 'Piano', guitar: 'Guitar', drums: 'Drums' };
@@ -14,10 +14,7 @@ export const INSTRUMENT_LABELS: Record<ViewInstrument, string> = { piano: 'Piano
 const cache = new Map<string, { parts: InstrumentPart[]; timelines: Partial<Record<'guitar' | 'drums', Timeline>> }>();
 
 async function bytesOf(songId: string, library: LibraryStore): Promise<Uint8Array | null> {
-  if (songId.startsWith('example:')) {
-    const r = await fetch(`/api/analyzer/examples/${encodeURIComponent(songId.slice('example:'.length))}/file.mid`).catch(() => null);
-    if (r?.ok) return new Uint8Array(await r.arrayBuffer());
-  }
+  if (songId.startsWith('example:')) return exampleBytes(songId.slice('example:'.length));
   return songBytes(songId, library);
 }
 

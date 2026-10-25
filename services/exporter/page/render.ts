@@ -396,6 +396,8 @@ window.__hash = async (cfg) => {
 
 window.__renderAudio = async () => {
   const tl = await loadTimeline();
+  // the samples are served next to this page (export.mjs copies them)
+  (globalThis as { __KEYSUTRA_SAMPLES__?: string }).__KEYSUTRA_SAMPLES__ = '/';
   const buffer = await renderOfflineAudio(tl, 48000);
   const wav = new Uint8Array(encodeWav(buffer));
   const CHUNK = 1 << 20;

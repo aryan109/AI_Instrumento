@@ -84,7 +84,7 @@ export default function PrivacyPage() {
               ))}
               <tr>
                 <th scope="row">Piano sounds</th>
-                <td>downloaded from the Tone.js project’s site the first time you use them (no personal data is sent)</td>
+                <td>included with KeySutra (Salamander Grand Piano, CC-BY 3.0): nothing is downloaded</td>
               </tr>
             </tbody>
           </table>

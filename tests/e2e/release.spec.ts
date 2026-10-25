@@ -23,7 +23,7 @@ test('metrics: events are recorded on the device and shown in Insights; opting o
   const remote: string[] = [];
   page.on('request', (r) => {
     const u = new URL(r.url());
-    if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.hostname.endsWith('tonejs.github.io') && u.protocol.startsWith('http')) remote.push(r.url());
+    if (!['localhost', '127.0.0.1'].includes(u.hostname) && u.protocol.startsWith('http')) remote.push(r.url()); // the piano samples ship with the app now
   });
   await practiseOnce(page);
   await page.goto('/insights');
@@ -35,7 +35,7 @@ test('metrics: events are recorded on the device and shown in Insights; opting o
   await practiseOnce(page);
   await page.goto('/insights');
   await expect(page.getByTestId('metrics-count')).toHaveText(before); // nothing new while off
-  expect(remote, remote.join('\n')).toEqual([]); // and nothing left this computer (piano samples aside)
+  expect(remote, remote.join('\n')).toEqual([]); // and nothing left this computer
   await page.getByRole('button', { name: 'Delete recorded events' }).click();
   await expect(page.getByTestId('metrics-count')).toHaveText('0 events recorded');
 });

@@ -11,6 +11,7 @@ const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const api = path.join(here, '..', 'src', 'app', 'api');
 const aside = path.join(here, '..', '.api-aside');
 if (existsSync(aside)) throw new Error(`${aside} exists: a previous static build did not finish; move it back to src/app/api first`);
+execSync('node scripts/sync-assets.mjs', { stdio: 'inherit', cwd: path.join(here, '..') });
 renameSync(api, aside);
 try {
   execSync('npx next build', { stdio: 'inherit', cwd: path.join(here, '..'), env: { ...process.env, KEYSUTRA_STATIC: '1', NEXT_DIST_DIR: '.next-static' } });

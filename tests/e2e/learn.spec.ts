@@ -204,3 +204,12 @@ test('learn mode plays a section and finishes after the chosen repeats', async (
   await expect(page.locator('.callout')).toHaveText('Done', { timeout: 30_000 });
   await expect(page.locator('.history li').first()).toContainText('learn');
 });
+
+test('the example songs ship with the app: Learn opens them with the analyzer unreachable', async ({ page }) => {
+  await page.route('**/api/analyzer/**', (r) => r.abort());
+  await page.goto('/learn');
+  await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.learn-top')).toContainText('131 notes');
+  await page.goto('/library');
+  await expect(page.locator('.song-row', { hasText: 'jan gan man_piano_lead' })).toBeVisible();
+});

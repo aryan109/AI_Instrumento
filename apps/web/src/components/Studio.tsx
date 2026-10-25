@@ -13,6 +13,7 @@ import { applyReview, keyName, type AnalysisReview, type LyricTrack, type SongAn
 import Karaoke from './lyrics/Karaoke';
 import { effectiveDrops, requestAnalysis } from './analysis/songAnalysis';
 import { IMPORT_RIGHTS_NOTE } from './privacy/notes';
+import { exampleTimeline, listExamples } from './learn/songs';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
 
@@ -101,10 +102,8 @@ export default function Studio() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/analyzer/examples')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Analyzer is not running on :8000'))))
-      .then((list: { name: string }[]) => {
-        const names = list.map((e) => e.name);
+    listExamples()
+      .then((names) => {
         setExamples(names);
         const preferred = names.find((n) => n.includes('piano_lead')) ?? names[0];
         if (preferred) setSource({ kind: 'example', name: preferred });
@@ -115,18 +114,20 @@ export default function Studio() {
   // (re)load the timeline whenever the source or part selection changes
   useEffect(() => {
     if (!source) return;
-    const url =
+    // examples are built on this device (they ship with the app); uploads come from the analyzer
+    const load =
       source.kind === 'example'
-        ? `/api/analyzer/examples/${encodeURIComponent(source.name)}/timeline?selection=${selection}`
+        ? () => exampleTimeline(source.name, selection)
         : source.kind === 'upload'
-          ? `/api/analyzer/scores/${source.id}/timeline?selection=${selection}`
+          ? () =>
+              fetch(`/api/analyzer/scores/${source.id}/timeline?selection=${selection}`).then(async (r) =>
+                r.ok ? assertTimeline(await r.json()) : Promise.reject(new Error((await r.json()).detail ?? r.statusText)),
+              )
           : null; // device-held songs are not opened in the Studio
-    if (!url) return;
+    if (!load) return;
     setBusy(true);
-    fetch(url)
-      .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error((await r.json()).detail ?? r.statusText))))
-      .then((json) => {
-        const tl = assertTimeline(json);
+    load()
+      .then((tl) => {
         if (source.kind === 'upload') tl.meta.title = source.title;
         setTimeline(tl);
         setError(null);

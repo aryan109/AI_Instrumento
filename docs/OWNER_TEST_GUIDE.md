@@ -339,7 +339,7 @@ In Chrome DevTools → Rendering → *Emulate vision deficiencies* → Deuterano
 Windows Settings → Accessibility → Visual effects → *Animation effects* off (or **/privacy** → Motion → Reduce). In Performance mode and the Cinematic view: no shaking, no bursts, no flying camera. Is it still pleasant?
 
 ### K5 Nothing leaves the computer ✅
-With sync off, open DevTools → Network, use the app for a few minutes: the only outside requests should be the piano samples (tonejs.github.io) the first time.
+With sync off, open DevTools → Network, use the app for a few minutes: there should be no outside requests at all (the piano samples and example songs ship with the app).
 
 ## Session L — Composer: chords, guitar and drums from your playing (≈ 45 min; your keyboard)
 

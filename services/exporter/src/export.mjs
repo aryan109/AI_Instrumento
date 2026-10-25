@@ -7,7 +7,7 @@
  *   video.h264 + audio.wav ──FFmpeg──▶ out/<name>.mp4
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -169,6 +169,9 @@ const fontFaces = FONTS.map(([family, weight, pkg]) => {
   copyFileSync(path.join(ROOT, 'node_modules', '@fontsource', pkg, 'files', file), path.join(pageDir, file));
   return `@font-face{font-family:${family};font-weight:${weight};font-style:normal;font-display:block;src:url(/${file}) format('woff2')}`;
 }).join('');
+// the piano samples too (bundled with the web app): the audio render needs no network either
+const SAMPLES = path.join(ROOT, 'apps', 'web', 'public', 'audio', 'salamander');
+for (const f of readdirSync(SAMPLES)) if (f.endsWith('.mp3')) copyFileSync(path.join(SAMPLES, f), path.join(pageDir, f));
 writeFileSync(
   path.join(pageDir, 'index.html'),
   `<!doctype html><html><head><meta charset="utf-8">
