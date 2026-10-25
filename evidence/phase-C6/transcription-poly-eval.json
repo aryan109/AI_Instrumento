@@ -1,0 +1,141 @@
+{
+ "gateNoteF1": 0.9,
+ "summary": {
+  "baseline-clean": {
+   "onsetF1": 0.639,
+   "noteF1": 0.605,
+   "noteF1Offset": 0.351,
+   "songs": 6,
+   "passesGate": false
+  },
+  "baseline-room": {
+   "onsetF1": 0.612,
+   "noteF1": 0.457,
+   "noteF1Offset": 0.258,
+   "songs": 6,
+   "passesGate": false
+  }
+ },
+ "rows": [
+  {
+   "song": "tonal_00",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.6456,
+   "noteF1": 0.6456,
+   "noteF1Offset": 0.3924,
+   "refNotes": 80,
+   "estNotes": 78
+  },
+  {
+   "song": "tonal_00",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.6359,
+   "noteF1": 0.4608,
+   "noteF1Offset": 0.2212,
+   "refNotes": 80,
+   "estNotes": 137
+  },
+  {
+   "song": "tonal_01",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.6115,
+   "noteF1": 0.586,
+   "noteF1Offset": 0.3439,
+   "refNotes": 80,
+   "estNotes": 77
+  },
+  {
+   "song": "tonal_01",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.5796,
+   "noteF1": 0.4082,
+   "noteF1Offset": 0.2776,
+   "refNotes": 80,
+   "estNotes": 165
+  },
+  {
+   "song": "tonal_02",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.7013,
+   "noteF1": 0.6753,
+   "noteF1Offset": 0.3636,
+   "refNotes": 80,
+   "estNotes": 74
+  },
+  {
+   "song": "tonal_02",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.6893,
+   "noteF1": 0.5728,
+   "noteF1Offset": 0.2816,
+   "refNotes": 80,
+   "estNotes": 126
+  },
+  {
+   "song": "tonal_03",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.6108,
+   "noteF1": 0.5749,
+   "noteF1Offset": 0.3353,
+   "refNotes": 80,
+   "estNotes": 87
+  },
+  {
+   "song": "tonal_03",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.6266,
+   "noteF1": 0.4893,
+   "noteF1Offset": 0.2918,
+   "refNotes": 80,
+   "estNotes": 153
+  },
+  {
+   "song": "tonal_04",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.6517,
+   "noteF1": 0.573,
+   "noteF1Offset": 0.3258,
+   "refNotes": 80,
+   "estNotes": 98
+  },
+  {
+   "song": "tonal_04",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.5287,
+   "noteF1": 0.3678,
+   "noteF1Offset": 0.2605,
+   "refNotes": 80,
+   "estNotes": 181
+  },
+  {
+   "song": "tonal_05",
+   "engine": "baseline",
+   "room": false,
+   "onsetF1": 0.6135,
+   "noteF1": 0.5767,
+   "noteF1Offset": 0.3436,
+   "refNotes": 80,
+   "estNotes": 83
+  },
+  {
+   "song": "tonal_05",
+   "engine": "baseline",
+   "room": true,
+   "onsetF1": 0.6091,
+   "noteF1": 0.4455,
+   "noteF1Offset": 0.2182,
+   "refNotes": 80,
+   "estNotes": 140
+  }
+ ]
+}

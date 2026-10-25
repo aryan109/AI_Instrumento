@@ -192,3 +192,42 @@ def test_draft_transcription_of_a_melody():
     r = client.post("/transcribe", files={"file": ("take.wav", write_wav(synth(ref[:10], "pluck", 3), SR), "audio/wav")})
     assert r.status_code == 200 and r.json()["gate"]["draft"] and r.json()["midiBase64"]
     assert client.post("/transcribe", files={"file": ("x.mid", b"MThd....", "audio/midi")}).status_code == 415
+
+
+def test_polyphonic_piano_baseline_and_the_model_decoder():
+    import numpy as np
+
+    from analyzer.transcribe import write_wav
+    from analyzer.transcribe_eval import SR, chords, score, synth
+    from analyzer.transcribe_model import PRESETS, stitch, windows
+    from analyzer.transcribe_poly import posteriorgram_notes, transcribe_poly
+
+    # the CPU baseline finds most chord notes of a clean recording
+    ref = chords(ROOT / "fixtures" / "eval" / "tonal_00.mid", 40)
+    t0 = min(n["start"] for n in ref)
+    s = score(ref, transcribe_poly(synth(ref, "piano", 3, snr_db=None, reverb=False), SR), t0)
+    assert s["noteF1"] >= 0.55, s
+    # a model's posteriorgrams: two notes, one re-struck
+    fps = 50.0
+    onset = np.zeros((100, 88), np.float32)
+    frame = np.zeros((100, 88), np.float32)
+    onset[10, 60 - 21] = 0.9
+    frame[10:40, 60 - 21] = 0.8
+    onset[50, 64 - 21] = 0.8
+    frame[50:90, 64 - 21] = 0.7
+    onset[70, 64 - 21] = 0.9  # re-strike while held
+    notes = posteriorgram_notes(onset, frame, fps)
+    assert [(n["pitch"], n["start"]) for n in notes] == [(60, 0.2), (64, 1.0), (64, 1.4)]
+    # windows overlap and stitching restores one frame per hop
+    p = PRESETS["basic-pitch"]
+    ws = windows(100_000, p)
+    assert ws[0] == (0, p.window) and ws[-1][1] >= 100_000
+    per = p.window // p.hop
+    parts = [np.full((per, 88), i, np.float32) for i in range(len(ws))]
+    total = int(np.ceil(100_000 / p.hop))
+    st = stitch(parts, p, total)
+    assert st.shape == (total, 88) if st.shape[0] >= total else st.shape[0] > total * 0.95
+    # the endpoint in piano mode
+    client = TestClient(main.app)
+    r = client.post("/transcribe?mode=piano", files={"file": ("p.wav", write_wav(synth(ref[:12], "piano", 4), SR), "audio/wav")})
+    assert r.status_code == 200 and r.json()["kind"] == "polyphonic" and r.json()["engine"] == "baseline"

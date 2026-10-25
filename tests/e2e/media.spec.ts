@@ -82,10 +82,20 @@ test('draft notes from a recording of one melody line: a draft song, labelled as
   await page.getByLabel('Import audio or video').setInputFiles(path.resolve(process.cwd(), 'fixtures/media/melody_12.wav'));
   await expect(page.getByTestId('media-list')).toContainText('melody_12.wav', { timeout: 20_000 });
   await page.getByTestId('media-list').getByRole('button', { name: /melody_12\.wav/ }).click();
-  await page.getByTestId('draft-notes').getByRole('button', { name: /Draft the notes/ }).click();
+  await page.getByTestId('draft-notes').getByRole('button', { name: 'Draft the notes' }).click();
   const status = page.getByTestId('draft-notes').getByRole('status');
   await expect(status).toContainText(/1[0-4] notes, saved as/, { timeout: 60_000 });
   await expect(status).toContainText('a draft');
   await status.getByRole('link').click();
   await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
+});
+
+test('draft notes of a piano recording with chords (polyphonic mode)', async ({ page }) => {
+  test.slow();
+  await page.goto('/media');
+  await page.getByLabel('Import audio or video').setInputFiles(path.resolve(process.cwd(), 'fixtures/media/melody_12.wav'));
+  await page.getByTestId('media-list').getByRole('button', { name: /melody_12\.wav/ }).first().click();
+  await page.getByTestId('draft-mode').selectOption('piano');
+  await page.getByTestId('draft-notes').getByRole('button', { name: 'Draft the notes' }).click();
+  await expect(page.getByTestId('draft-notes').getByRole('status')).toContainText(/\d+ notes, saved as/, { timeout: 90_000 });
 });

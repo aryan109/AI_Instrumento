@@ -210,6 +210,23 @@ def transcribe_wav(data: bytes) -> dict:
     }
 
 
+def transcribe_piano_wav(data: bytes) -> dict:
+    """piano with chords: the trained model when installed (transcribe_model), else the CPU baseline"""
+    from . import transcribe_model
+    from .transcribe_poly import transcribe_poly
+
+    x, sr = read_wav(data)
+    engine = "model" if transcribe_model.available() else "baseline"
+    notes = transcribe_model.transcribe_with_model(x, sr) if engine == "model" else transcribe_poly(x, sr)
+    return {
+        "notes": notes,
+        "kind": "polyphonic",
+        "engine": engine,
+        "gate": {"draft": True, "noteF1Needed": GATE_NOTE_F1, "note": "Draft transcription of piano — check and edit before you use it. Not used for scoring."},
+        "seconds": round(len(x) / sr, 3),
+    }
+
+
 def notes_to_midi(notes: list[dict], bpm: float = 120.0) -> bytes:
     """a one-track MIDI file of the draft (120 BPM, so 1 s = 2 beats)"""
     import mido

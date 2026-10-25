@@ -139,7 +139,48 @@ def run(limit_files: int | None = None, timbres=("sine", "piano", "flute", "pluc
     return {"gateNoteF1": GATE_NOTE_F1, "byTimbre": by, "rows": rows}
 
 
+def chords(path: Path, limit: int = 80) -> list[dict]:
+    """every note of a file in the piano's middle range (chords and melody): the polyphonic reference"""
+    parsed = parse_midi(str(path))
+    notes = sorted(({"pitch": n.pitch, "start": n.start, "end": min(n.key_up, n.start + 2.0), "velocity": n.velocity} for t in parsed.tracks for n in t.notes if 36 <= n.pitch <= 96), key=lambda n: (n["start"], n["pitch"]))
+    return notes[:limit]
+
+
+def run_poly(limit_files: int = 6) -> dict:
+    """polyphonic piano: the CPU baseline (and the model, when installed), clean and in a room"""
+    from . import transcribe_model
+    from .transcribe_poly import transcribe_poly
+
+    labels = json.loads((ROOT / "fixtures" / "eval" / "labels.json").read_text(encoding="utf-8"))
+    files = [ROOT / "fixtures" / "eval" / f"{k}.mid" for k, v in labels.items() if v["kind"] == "tonal"][:limit_files]
+    engines = {"baseline": transcribe_poly}
+    if transcribe_model.available():
+        engines["model"] = transcribe_model.transcribe_with_model
+    rows = []
+    for f in files:
+        ref = chords(f)
+        t0 = min(n["start"] for n in ref)
+        for room in (False, True):
+            audio = synth(ref, "piano", seed=3, snr_db=35 if room else None, reverb=room)
+            for name, fn in engines.items():
+                rows.append({"song": f.stem, "engine": name, "room": room, **score(ref, fn(audio, SR), t0)})
+    summary = {}
+    for name in engines:
+        for room in (False, True):
+            rs = [r for r in rows if r["engine"] == name and r["room"] == room]
+            mean = lambda k: round(sum(r[k] for r in rs) / len(rs), 3)  # noqa: E731
+            summary[f"{name}-{'room' if room else 'clean'}"] = {"onsetF1": mean("onsetF1"), "noteF1": mean("noteF1"), "noteF1Offset": mean("noteF1Offset"), "songs": len(rs), "passesGate": mean("noteF1") >= GATE_NOTE_F1}
+    return {"gateNoteF1": GATE_NOTE_F1, "summary": summary, "rows": rows}
+
+
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "poly":
+        rp = run_poly(int(sys.argv[2]) if len(sys.argv) > 2 else 6)
+        out = ROOT / "evidence" / "phase-C6" / "transcription-poly-eval.json"
+        out.write_text(json.dumps(rp, indent=1) + "\n", encoding="utf-8")
+        json.dump(rp["summary"], sys.stdout, indent=1)
+        print()
+        return
     r = run(int(sys.argv[1]) if len(sys.argv) > 1 else 10)
     out = ROOT / "evidence" / "phase-C6" / "transcription-eval.json"
     out.write_text(json.dumps(r, indent=1) + "\n", encoding="utf-8")

@@ -89,12 +89,12 @@ MAX_AUDIO = 60 * 1024 * 1024  # a few minutes of 16 kHz mono WAV
 
 
 @app.post("/transcribe")
-async def transcribe_audio(file: UploadFile) -> dict:
+async def transcribe_audio(file: UploadFile, mode: str = Query("melody", pattern="^(melody|piano)$")) -> dict:
     """a draft of the notes of a single melody line in a WAV recording (plan C6.5 baseline); always
     labelled a draft, never used for scoring; includes the notes as a MIDI file (base64)"""
     import base64
 
-    from .transcribe import notes_to_midi, transcribe_wav
+    from .transcribe import notes_to_midi, transcribe_piano_wav, transcribe_wav
 
     data = await file.read(MAX_AUDIO + 1)
     if len(data) > MAX_AUDIO:
@@ -102,7 +102,7 @@ async def transcribe_audio(file: UploadFile) -> dict:
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise HTTPException(415, "send a PCM WAV file")
     try:
-        out = transcribe_wav(data)
+        out = transcribe_wav(data) if mode == "melody" else transcribe_piano_wav(data)
     except Exception as exc:  # noqa: BLE001 — a bad WAV is the sender's problem
         raise HTTPException(422, f"could not read this recording: {exc}") from exc
     return {**out, "midiBase64": base64.b64encode(notes_to_midi(out["notes"])).decode()}

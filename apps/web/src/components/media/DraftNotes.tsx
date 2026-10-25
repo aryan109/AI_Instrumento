@@ -11,6 +11,7 @@ import { importMidi } from '../learn/songs';
  * line come back as a draft MIDI song — clearly a draft, never used for scoring.
  */
 export default function DraftNotes({ media }: { media: SavedMedia }) {
+  const [mode, setMode] = useState<'melody' | 'piano'>('melody');
   const [state, setState] = useState<{ busy: boolean; notes?: number; error?: string; saved?: { id: string; title: string } }>({ busy: false });
 
   const run = async () => {
@@ -29,9 +30,9 @@ export default function DraftNotes({ media }: { media: SavedMedia }) {
       const wav = encodeWav(await ctx.startRendering());
       const body = new FormData();
       body.append('file', new Blob([wav], { type: 'audio/wav' }), 'recording.wav');
-      const r = await fetch('/api/analyzer/transcribe', { method: 'POST', body });
+      const r = await fetch(`/api/analyzer/transcribe?mode=${mode}`, { method: 'POST', body });
       if (!r.ok) throw new Error(r.status === 404 || r.status >= 500 ? 'The analyzer is not running (port 8000).' : (await r.json().catch(() => ({}))).detail ?? 'Could not transcribe this recording.');
-      const out = (await r.json()) as { notes: unknown[]; midiBase64: string };
+      const out = (await r.json()) as { notes: unknown[]; midiBase64: string; engine?: string };
       if (!out.notes.length) throw new Error('No melody notes were found (is it a single melody line?).');
       const midi = Uint8Array.from(atob(out.midiBase64), (c) => c.charCodeAt(0));
       const name = `${media.name.replace(/\.[^.]+$/, '')}_draft_notes.mid`;
@@ -44,8 +45,12 @@ export default function DraftNotes({ media }: { media: SavedMedia }) {
 
   return (
     <div className="an-row" data-testid="draft-notes">
+      <select value={mode} onChange={(e) => setMode(e.target.value as 'melody' | 'piano')} aria-label="What the recording is" data-testid="draft-mode">
+        <option value="melody">One melody line (voice, flute, one hand)</option>
+        <option value="piano">Piano with chords</option>
+      </select>
       <button className="ghost" disabled={state.busy} onClick={() => void run()}>
-        {state.busy ? 'Listening for notes…' : 'Draft the notes (one melody line)'}
+        {state.busy ? 'Listening for notes…' : 'Draft the notes'}
       </button>
       {state.saved && (
         <span role="status">
