@@ -415,6 +415,15 @@ In the app, open a song in the Studio (← Studio), choose 720p and press **Rend
 ### P3 Latency and a long session ✅
 Run Calibration (Learn → Input delay) in the app and in Chrome; record both. Leave a song looping in Learn for an hour: any stutter, growing memory (Task Manager), or audio drift? Sleep the PC with the keyboard plugged in, wake it: does MIDI still work?
 
+### P4 Phone and tablet app (when you have set it up)
+Follow [`docs/setup/ANDROID.md`](setup/ANDROID.md) or [`docs/setup/APPLE.md`](setup/APPLE.md) (install the tools, build to your device). Then its "What to check first" list: the app opens and plays, the on-screen piano, a USB keyboard, a Bluetooth keyboard, the analyzer over Wi-Fi (**Privacy & data → Song analyzer address**), calibration, both orientations. Any build error: copy the text into `evidence/owner-tests/P4-build.txt`.
+
+### P5 Signed installer and an update (when you have certificates)
+[`docs/setup/SIGNING_AND_UPDATES.md`](setup/SIGNING_AND_UPDATES.md): build signed, check *Digital Signatures*, then publish 0.1.1 and update an installed 0.1.0 from the app.
+
+### P6 The piano transcription model on the DGX
+[`docs/setup/TRANSCRIPTION_MODELS.md`](setup/TRANSCRIPTION_MODELS.md): run `transcribe_eval poly` with the model; send `evidence/phase-C6/transcription-poly-eval.json`. Then *Draft the notes → Piano with chords* on a recording of yours.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |
@@ -446,9 +455,9 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 
 | Plan item | What | Why not yet |
 |---|---|---|
-| S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
-| S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| C6.5 / X1 / X2 / X5 / X6 | Transcription and the DGX runner (need the DGX), desktop app (needs Rust/Tauri), iPad/Android app (needs the devices), teacher studio; a cloud deployment of the sync server | later phases |
+| X1 (macOS) | The Mac build | needs a Mac — code ready, see `docs/setup/APPLE.md` |
+| X2 | iPad / iPhone / Android app | code ready, not compiled here — see `docs/setup/` (P4) |
+| — | A cloud deployment of the sync server | later |
 
 ---
 

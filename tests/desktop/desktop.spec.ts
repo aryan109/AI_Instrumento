@@ -90,6 +90,12 @@ test('the desktop app: pages, analyzer, native MIDI, songs kept across a restart
     expect(dbFile).toMatch(/keysutra\.db$/);
     expect(statSync(dbFile).size).toBeGreaterThan(0);
     expect(dbFile.startsWith(dataDir)).toBe(true);
+    // the analyzer address: shown, checked against the analyzer, and not the Android Bluetooth picker
+    const addr = page.getByTestId('analyzer-address');
+    await expect(addr.getByRole('textbox')).toHaveValue('http://127.0.0.1:8000');
+    await addr.getByRole('button', { name: 'Save' }).click();
+    await expect(addr.getByRole('status')).toContainText(/Connected|does not answer/);
+    await expect(page.getByTestId('bluetooth-midi')).toHaveCount(0);
     const marker = `test-error-${Date.now()}`;
     await page.evaluate((m) => setTimeout(() => { throw new Error(m); }, 0), marker);
     await expect.poll(() => (existsSync(path.join(logDir, 'errors.log')) ? readFileSync(path.join(logDir, 'errors.log'), 'utf8') : ''), { timeout: 10_000 }).toContain(marker);

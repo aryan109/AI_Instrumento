@@ -2,4 +2,4 @@
 
 [default]
 description = "List the MIDI inputs (USB and Bluetooth keyboards, MIDI guitars, e-drum kits) and receive their messages."
-permissions = ["allow-start", "allow-open-bluetooth"]
+permissions = ["allow-start", "allow-open-bluetooth", "allow-paired-devices"]

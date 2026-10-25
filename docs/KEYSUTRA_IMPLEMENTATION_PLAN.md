@@ -919,7 +919,9 @@ Still open in C6.4: your check with a real recording of a song you also have as 
 
 ### X2 Mobile app (Tauri 2 mobile, was Expo): iPad first, then iPhone, then Android (XL)
 
-Plan for Android: [`docs/release/android-plan.md`](release/android-plan.md).
+Plan for Android: [`docs/release/android-plan.md`](release/android-plan.md). How to install the tools and build each platform: [`docs/setup/`](setup/README.md).
+
+**Status of X2 after the 2026-10-26 build (code written, not compiled here).** The `keysutra-midi` Tauri plugin (`apps/desktop/plugins/keysutra-midi`): Kotlin on `android.media.midi` (USB devices at start and as they are plugged in, Bluetooth LE MIDI opened from the paired-device list with the *Nearby devices* permission) and Swift on CoreMIDI (every source, hot-plug); both send raw bytes, split into messages by one tested TypeScript framer (`MidiFramer`, learning-engine). The bridge picks the plugin on Android/iOS and `midir` elsewhere. App settings: min Android 8 (SDK 26), iOS 14, iPad orientations, Bluetooth / local-network prompts, plain http to the analyzer on your own Wi-Fi. In the app: the analyzer address and (Android) the Bluetooth MIDI picker on Privacy & data. Signing: Windows `scripts/sign-windows.ps1` (pfx, store thumbprint or any signer), Apple via Tauri's env vars (Developer ID + notarisation), Android `scripts/android-signing.mjs` (keystore.properties). Signed updates: the `updater` feature + `tauri.updater.conf.json` + `make-latest-json.mjs`. Open: compiling the Kotlin/Swift on real toolchains, device tests (owner guide P4), real certificates and an update round-trip (P5).
 
 - iPad is first because a tablet on a piano stand is the realistic learner setup *(hypothesis)*.
 - Shared packages. Native adapters for CoreMIDI and Android MIDI (USB/BLE).

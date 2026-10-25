@@ -82,6 +82,13 @@ class MidiPlugin: Plugin {
   }
 }
 
+extension MidiPlugin {
+  /// iOS pairs Bluetooth MIDI itself: nothing to list
+  @objc public func pairedDevices(_ invoke: Invoke) {
+    invoke.resolve(["devices": [] as [Any]])
+  }
+}
+
 @_cdecl("init_plugin_keysutra_midi")
 func initPlugin() -> Plugin {
   return MidiPlugin()

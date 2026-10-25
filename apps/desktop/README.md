@@ -37,8 +37,10 @@ npx playwright test -c playwright.desktop.config.ts   # launches the exe, drives
 - Data: `keysutra.db` (SQLite) in the app data folder via `src-tauri/src/store.rs` and the web side's Doc stores; logs in the app log folder. `KEYSUTRA_DATA_DIR=<folder>` moves both.
 - Video export runs in the page (WebCodecs + mp4-muxer).
 
-## Not yet (see `docs/release/checklist-desktop.md`)
+## Other platforms, signing and updates
 
-- Code signing (Windows Authenticode, Apple Developer ID + notarisation): needs your certificates.
-- Auto-update and crash reporting: need a release server.
-- macOS build: needs a Mac (the same code; `midir` uses CoreMIDI there).
+Written and configured, but they need tools or accounts this machine does not have — Android
+Studio, a Mac with Xcode, your certificates, an update host. Step by step: [`docs/setup/`](../../docs/setup/README.md).
+
+- `plugins/keysutra-midi`: MIDI on Android (Kotlin) and iOS (Swift); `npm run android:init|dev|build`, `npm run ios:init|dev|build`.
+- `npm run build:signed` (Windows Authenticode via `scripts/sign-windows.ps1`), `npm run build:release` (+ signed updates).

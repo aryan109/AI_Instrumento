@@ -152,6 +152,17 @@ function installStore() {
   })();
 }
 
+/** the platform the app runs on ('windows', 'macos', 'linux', 'android', 'ios'), '' in a browser */
+export async function appOs(): Promise<string> {
+  if (!isDesktop()) return '';
+  return (await invoke<{ os: string }>('app_info').catch(() => ({ os: '' }))).os;
+}
+
+/** Android: the Bluetooth devices paired with the phone (asks for the Bluetooth permission) */
+export async function pairedBluetoothDevices(): Promise<{ name: string; address: string }[]> {
+  return (await invoke<{ devices: { name: string; address: string }[] }>('plugin:keysutra-midi|paired_devices')).devices;
+}
+
 /** Android: open a paired Bluetooth LE MIDI device by its address (iOS pairs them in Settings) */
 export async function openBluetoothMidi(address: string): Promise<void> {
   await invoke('plugin:keysutra-midi|open_bluetooth', { address });

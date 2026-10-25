@@ -14,7 +14,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import app.tauri.PermissionState
 import app.tauri.annotation.Command
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
 import app.tauri.annotation.TauriPlugin
@@ -132,6 +134,32 @@ class MidiPlugin(private val activity: Activity) : Plugin(activity) {
         // devices open asynchronously: answer with what is open now, `ports` follows for the rest
         main.postDelayed({ emitPorts() }, 300)
         invoke.resolve(JSObject().put("ports", portList()))
+    }
+
+    /** the Bluetooth devices paired with this phone (name, address), to pick a MIDI one from;
+     *  asks for the Bluetooth permission first on Android 12+ */
+    @Command
+    fun pairedDevices(invoke: Invoke) {
+        if (Build.VERSION.SDK_INT >= 31 && getPermissionState("bluetooth") != PermissionState.GRANTED) {
+            requestPermissionForAlias("bluetooth", invoke, "pairedDevicesAfterPermission")
+            return
+        }
+        listPaired(invoke)
+    }
+
+    @PermissionCallback
+    private fun pairedDevicesAfterPermission(invoke: Invoke) {
+        if (getPermissionState("bluetooth") == PermissionState.GRANTED) listPaired(invoke)
+        else invoke.reject("KeySutra needs the Nearby devices permission for Bluetooth MIDI")
+    }
+
+    @Suppress("MissingPermission")
+    private fun listPaired(invoke: Invoke) {
+        val bt = (activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+            ?: return invoke.reject("No Bluetooth on this device")
+        val list = JSArray()
+        for (d in bt.bondedDevices.orEmpty()) list.put(JSObject().put("name", d.name ?: d.address).put("address", d.address))
+        invoke.resolve(JSObject().put("devices", list))
     }
 
     /** a paired Bluetooth LE MIDI device, by its address (Android lists BLE MIDI only once opened) */

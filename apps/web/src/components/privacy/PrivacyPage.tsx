@@ -8,6 +8,7 @@ import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
 import { dbPath, logsDir } from '../desktop/bridge';
 import Updates from '../desktop/Updates';
 import AnalyzerAddress from '../desktop/AnalyzerAddress';
+import BluetoothMidi from '../desktop/BluetoothMidi';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -96,6 +97,7 @@ export default function PrivacyPage() {
               </>
             )}
             <AnalyzerAddress />
+            <BluetoothMidi />
             <Updates />
           </section>
         )}
