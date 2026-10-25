@@ -34,11 +34,11 @@ npx playwright test -c playwright.desktop.config.ts   # launches the exe, drives
 - `src-tauri/src/lib.rs`: `midi_start` connects to every MIDI input; events `midi-message` and
   `midi-ports` (devices plugged in or out, checked every 2 s).
 - The analyzer and the API allow the app's origin (`http://tauri.localhost`).
+- Data: `keysutra.db` (SQLite) in the app data folder via `src-tauri/src/store.rs` and the web side's Doc stores; logs in the app log folder. `KEYSUTRA_DATA_DIR=<folder>` moves both.
+- Video export runs in the page (WebCodecs + mp4-muxer).
 
 ## Not yet (see `docs/release/checklist-desktop.md`)
 
-- Video export: it needs the Node exporter; in the app the export panel says so — a sidecar later.
 - Code signing (Windows Authenticode, Apple Developer ID + notarisation): needs your certificates.
 - Auto-update and crash reporting: need a release server.
-- SQLite storage adapter: IndexedDB in WebView2 is used meanwhile.
 - macOS build: needs a Mac (the same code; `midir` uses CoreMIDI there).

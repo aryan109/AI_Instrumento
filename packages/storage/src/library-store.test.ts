@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { IndexedDbLibraryStore, MemoryLibraryStore, contentHash, fnv1a64, type LibraryStore, type Position } from './library-store';
 import { IndexedDbResultsStore } from './results-store';
 import { DB_NAME } from './db';
+import { DocLibraryStore, DocResultsStore, MemoryDocBackend } from './doc-store';
 
 const song = (id: string, hash: string, addedAt: number) => ({
   id,
@@ -19,6 +20,7 @@ const pos = (songId: string, at: number): Position => ({ songId, songTitle: song
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   describe(`library store (${name})`, () => {
     it('saves songs with their original bytes, finds by hash, lists newest first', async () => {
@@ -100,6 +102,7 @@ it('content hash: SHA-256 hex, FNV fallback is stable', async () => {
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`drop markers per song, sorted; empty = automatic (${name})`, async () => {
     const s = make();
@@ -115,6 +118,7 @@ for (const [name, make] of [
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`analysis result and review are separate rows; re-analysis keeps the review (${name})`, async () => {
     const s = make();
@@ -159,6 +163,7 @@ it('a v3 database upgrades to v4 and keeps its overrides', async () => {
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`lessons are kept on the device, newest first, and can be removed (${name})`, async () => {
     const s = make();
@@ -175,6 +180,7 @@ for (const [name, make] of [
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`lyrics per song, separate from analysis and reviews, removed with the song (${name})`, async () => {
     const s = make();
@@ -194,6 +200,7 @@ for (const [name, make] of [
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`media: metadata and bytes kept apart; edits (segments, grid, alignment) persist; delete removes both (${name})`, async () => {
     const s = make();
@@ -212,6 +219,7 @@ for (const [name, make] of [
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
   ['memory', () => new MemoryLibraryStore()],
+  ['SQLite-style document store', () => new DocLibraryStore(new MemoryDocBackend())],
 ] as [string, () => LibraryStore][]) {
   it(`sync helpers: list overrides and analysis rows, a small key-value store (${name})`, async () => {
     const s = make();
@@ -228,3 +236,38 @@ for (const [name, make] of [
     expect(await s.getKv('sync')).toBeUndefined();
   });
 }
+
+describe('moving to the desktop SQLite store', () => {
+  it('copies songs, positions, events, overrides, analysis, lyrics, metrics, recordings, lessons and results once', async () => {
+    const { copyLibrary, DocLibraryStore: Doc, DocResultsStore: DocR, MemoryDocBackend: Mem } = await import('./doc-store');
+    const { MemoryResultsStore } = await import('./results-store');
+    const from = new MemoryLibraryStore();
+    const fromR = new MemoryResultsStore();
+    await from.saveSong(song('upload:a', 'h1', 1));
+    await from.setPosition(pos('upload:a', 5));
+    await from.logEvent({ songId: 'upload:a', at: 1, kind: 'coach', accepted: false, detail: { rule: 'x' } });
+    await from.setOverride('upload:a', 'medium', { add: [3], remove: [] });
+    await from.setAnalysis('upload:a', { key: 'Db major' });
+    await from.setAnalysisReview('upload:a', { songId: 'upload:a' });
+    await from.setLyrics('upload:a', { version: 1, lines: [] });
+    await from.addMetric({ id: 'm1', at: 1, type: 'x' });
+    await from.saveMedia({ id: 'media-1', name: 'a.wav', type: 'audio/wav', kind: 'audio', size: 3, addedAt: 1, updatedAt: 1, duration: 1, peaks: [], segments: [] }, new Uint8Array([1, 2, 3]).buffer);
+    await from.saveLesson({ id: 'lesson-1', updatedAt: 1 });
+    await fromR.add({ songId: 'upload:a', songTitle: 'A', sectionIndex: 0, mode: 'test', tempo: 1, at: 1, durationSec: 3 });
+    const db = new Mem();
+    const to = new Doc(db);
+    const toR = new DocR(db);
+    expect(await copyLibrary(from, to, fromR, toR)).toEqual({ songs: 1, results: 1 });
+    expect(new Uint8Array((await to.getSong('upload:a'))!.bytes!)).toEqual(new Uint8Array([77, 84, 104, 100]));
+    expect((await to.getPosition('upload:a'))?.stepIndex).toBe(5);
+    expect(await to.listEvents('upload:a')).toHaveLength(1);
+    expect((await to.getOverride('upload:a', 'medium'))?.add).toEqual([3]);
+    expect(await to.getAnalysis('upload:a')).toEqual({ key: 'Db major' });
+    expect(await to.getAnalysisReview('upload:a')).toEqual({ songId: 'upload:a' });
+    expect(await to.getLyrics('upload:a')).toEqual({ version: 1, lines: [] });
+    expect(await to.listMetrics()).toHaveLength(1);
+    expect(new Uint8Array((await to.getMediaBytes('media-1'))!)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(await to.listLessons()).toHaveLength(1);
+    expect(await toR.list('upload:a')).toHaveLength(1);
+  });
+});

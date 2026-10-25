@@ -10,6 +10,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { copyLibrary, DocLibraryStore, DocResultsStore, IndexedDbLibraryStore, IndexedDbResultsStore, setDocBackend, hasIndexedDb, type DocBackend } from '@keysutra/storage';
 
 type Listener = (e: { data: Uint8Array; timeStamp: number }) => void;
 
@@ -106,7 +107,45 @@ export async function logsDir(): Promise<string | null> {
   return invoke<string>('logs_dir').catch(() => null);
 }
 
+/**
+ * The app's data in its own SQLite file (app data folder), not the WebView2 profile. The first
+ * time, whatever an earlier version kept in IndexedDB is copied across, then the page reloads.
+ */
+function installStore() {
+  const backend: DocBackend = {
+    get: (table, key) => invoke<string | null>('doc_get', { table, key }),
+    put: (table, key, json, index) => invoke('doc_put', { table, key, json, index: index ?? null }),
+    delete: (table, key) => invoke('doc_delete', { table, key }),
+    list: (table, index) => invoke<string[]>('doc_list', { table, index: index ?? null }),
+    deleteWhere: (table, index) => invoke('doc_delete_where', { table, index }),
+    clear: (table) => invoke('doc_clear', { table }),
+  };
+  setDocBackend(backend);
+  void (async () => {
+    const store = new DocLibraryStore(backend);
+    if (await store.getKv('migratedFromIndexedDb')) return;
+    let copied = 0;
+    try {
+      if (hasIndexedDb()) {
+        const r = await copyLibrary(new IndexedDbLibraryStore(), store, new IndexedDbResultsStore(), new DocResultsStore(backend));
+        copied = r.songs + r.results;
+      }
+    } catch {
+      /* nothing to move */
+    }
+    await store.setKv('migratedFromIndexedDb', { at: Date.now(), copied });
+    if (copied) location.reload();
+  })();
+}
+
+/** the app's database file (desktop only) */
+export async function dbPath(): Promise<string | null> {
+  if (!isDesktop()) return null;
+  return invoke<string>('db_path').catch(() => null);
+}
+
 if (isDesktop()) {
+  installStore();
   installFetch();
   installMidi();
   installErrorLog();

@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { IndexedDbResultsStore, MemoryResultsStore, type ResultsStore } from './results-store';
+import { DocLibraryStore, DocResultsStore, MemoryDocBackend } from './doc-store';
 
 const base = { songTitle: 'Jan Gan Man', tempo: 0.75, durationSec: 12, accuracy: 0.9 };
 
 for (const [name, make] of [
   ['IndexedDB', () => new IndexedDbResultsStore(new IDBFactory())],
   ['memory', () => new MemoryResultsStore()],
+  ['SQLite-style document store', () => new DocResultsStore(new MemoryDocBackend())],
 ] as [string, () => ResultsStore][]) {
   describe(`results store (${name})`, () => {
     it('adds, lists per song in time order, and clears', async () => {

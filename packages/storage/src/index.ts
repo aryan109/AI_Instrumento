@@ -8,3 +8,4 @@ export * from './memory-repo';
 export * from './results-store';
 export * from './library-store';
 export * from './db';
+export * from './doc-store';

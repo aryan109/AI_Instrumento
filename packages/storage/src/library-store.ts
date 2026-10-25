@@ -3,6 +3,7 @@
  * L3.5, L3.8). Imports keep the original file bytes untouched and are deduplicated by content hash.
  */
 import { openDb, req, hasIndexedDb } from './db';
+import { DocLibraryStore, docBackend } from './doc-store';
 
 export interface SavedSong<T = unknown> {
   /** "upload:<hash>" */
@@ -461,6 +462,9 @@ export class IndexedDbLibraryStore implements LibraryStore {
 }
 
 export function openLibraryStore(): LibraryStore {
+  // the desktop app's SQLite file, when its backend is installed
+  const doc = docBackend();
+  if (doc) return new DocLibraryStore(doc);
   try {
     if (hasIndexedDb()) return new IndexedDbLibraryStore();
   } catch {

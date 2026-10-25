@@ -1,6 +1,6 @@
 import { test, expect, chromium, type Browser, type Page } from '@playwright/test';
 import { execSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -15,7 +15,8 @@ const PORT = 9333;
 
 async function launch(dataDir: string): Promise<{ proc: ChildProcess; browser: Browser; page: Page }> {
   const proc = spawn(EXE, [], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, WEBVIEW2_USER_DATA_FOLDER: dataDir },
+    // a fresh profile and a fresh app database for every run (never the real app's data)
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, WEBVIEW2_USER_DATA_FOLDER: dataDir, KEYSUTRA_DATA_DIR: path.join(dataDir, 'app') },
     stdio: 'ignore',
   });
   let browser: Browser | null = null;
@@ -83,7 +84,12 @@ test('the desktop app: pages, analyzer, native MIDI, songs kept across a restart
     await page.goto(page.url().replace(/\/(\?.*)?$/, '/library'));
     // the error log: a page error is written to a file in the app's log folder
     await page.goto(page.url().replace(/\/(\?.*)?$/, '').replace(/\/[^/]*$/, '/privacy'));
-    const logDir = (await page.getByTestId('desktop-logs').locator('code').innerText()).trim();
+    const logDir = (await page.getByTestId('desktop-logs').locator('code').first().innerText()).trim();
+    // the library lives in the app's SQLite file, not the browser profile
+    const dbFile = (await page.getByTestId('desktop-db').innerText()).trim();
+    expect(dbFile).toMatch(/keysutra\.db$/);
+    expect(statSync(dbFile).size).toBeGreaterThan(0);
+    expect(dbFile.startsWith(dataDir)).toBe(true);
     const marker = `test-error-${Date.now()}`;
     await page.evaluate((m) => setTimeout(() => { throw new Error(m); }, 0), marker);
     await expect.poll(() => (existsSync(path.join(logDir, 'errors.log')) ? readFileSync(path.join(logDir, 'errors.log'), 'utf8') : ''), { timeout: 10_000 }).toContain(marker);

@@ -3,6 +3,7 @@
  * Local-first per Master Doc §10–11: nothing here touches the network.
  */
 import { openDb, req, hasIndexedDb } from './db';
+import { DocResultsStore, docBackend } from './doc-store';
 
 export type LearnMode = 'learn' | 'practise' | 'test' | 'rhythm';
 
@@ -128,6 +129,8 @@ export class IndexedDbResultsStore implements ResultsStore {
 
 /** IndexedDB when available (browsers), otherwise in-memory (tests, SSR). */
 export function openResultsStore(): ResultsStore {
+  const doc = docBackend();
+  if (doc) return new DocResultsStore(doc);
   try {
     if (hasIndexedDb()) return new IndexedDbResultsStore();
   } catch {

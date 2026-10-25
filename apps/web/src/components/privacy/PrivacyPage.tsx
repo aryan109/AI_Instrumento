@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { DB_NAME } from '@keysutra/storage';
+import { DB_NAME, DOC_TABLES, docBackend } from '@keysutra/storage';
 import { EXPORT_RIGHTS_NOTE, IMPORT_RIGHTS_NOTE, INVENTORY } from './notes';
 import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
-import { logsDir } from '../desktop/bridge';
+import { dbPath, logsDir } from '../desktop/bridge';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -27,6 +27,8 @@ export default function PrivacyPage() {
   useEffect(() => setMotion(getMotionPref()), []);
   const [logs, setLogs] = useState<string | null>(null);
   useEffect(() => void logsDir().then(setLogs), []);
+  const [db, setDb] = useState<string | null>(null);
+  useEffect(() => void dbPath().then(setDb), []);
 
   const report = () => {
     const body = {
@@ -51,6 +53,9 @@ export default function PrivacyPage() {
       const r = indexedDB.deleteDatabase(DB_NAME);
       r.onsuccess = r.onerror = r.onblocked = () => resolve();
     });
+    // the desktop app keeps its data in a SQLite file: empty every table there too
+    const doc = docBackend();
+    if (doc) for (const t of DOC_TABLES) await doc.clear(t);
     for (const k of Object.keys(localStorage)) if (k.startsWith('keysutra')) localStorage.removeItem(k);
     setWiped(true);
   };
@@ -82,6 +87,12 @@ export default function PrivacyPage() {
               If the app hits an error or crashes, it writes what happened to a file on this computer — nothing is sent anywhere. To report a problem, attach the newest file from:
             </p>
             <code>{logs}</code>
+            {db && (
+              <>
+                <p className="hint">Your songs, lessons, results and recordings are in one database file (back it up to keep them):</p>
+                <code data-testid="desktop-db">{db}</code>
+              </>
+            )}
           </section>
         )}
         <section className="analysis">

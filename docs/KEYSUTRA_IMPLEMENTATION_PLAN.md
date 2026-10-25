@@ -903,7 +903,7 @@ Still open in C6.4: your check with a real recording of a song you also have as 
 
 ### X1 Desktop app (Tauri), Windows + macOS (L)
 
-*Update 2026-10-26:* video export now runs inside the app (WebCodecs), with a local crash / error log and a first-run welcome — see the checklist.
+*Update 2026-10-26:* video export now runs inside the app (WebCodecs), with a local crash / error log, a first-run welcome, and the library in a SQLite file (same storage contract tests as IndexedDB; a one-time copy from IndexedDB) — see the checklist. Still open: signing, auto-update, macOS (a Mac), and the hardware sessions.
 - Shell wrapping the web build.
 - Native plugins:
   - MIDI (`midir`), required on macOS, where WKWebView lacks Web MIDI

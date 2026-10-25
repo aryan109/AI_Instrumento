@@ -8,6 +8,8 @@
 //! Native MIDI is required on macOS (the system webview has no Web MIDI) and gives the same path
 //! on Windows.
 
+mod store;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -117,7 +119,7 @@ fn midi_start(app: AppHandle, midi: State<'_, Arc<Midi>>) -> Vec<Port> {
 
 /// the app's log folder (e.g. %LOCALAPPDATA%\io.keysutra.app\logs); nothing in it is sent anywhere
 fn log_dir(app: &AppHandle) -> std::path::PathBuf {
-    let dir = app.path().app_log_dir().unwrap_or_else(|_| std::env::temp_dir().join("keysutra-logs"));
+    let dir = data_override().map(|d| d.join("logs")).unwrap_or_else(|| app.path().app_log_dir().unwrap_or_else(|_| std::env::temp_dir().join("keysutra-logs")));
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
@@ -153,11 +155,59 @@ fn app_info() -> serde_json::Value {
     serde_json::json!({ "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH })
 }
 
+// ------------------------------------------------------------------ the app's database (store.rs)
+
+type Db<'a> = State<'a, store::Store>;
+fn err(e: rusqlite::Error) -> String {
+    e.to_string()
+}
+
+#[tauri::command]
+fn doc_get(db: Db, table: String, key: String) -> Result<Option<String>, String> {
+    db.get(&table, &key).map_err(err)
+}
+#[tauri::command]
+fn doc_put(db: Db, table: String, key: String, json: String, index: Option<String>) -> Result<(), String> {
+    db.put(&table, &key, &json, index.as_deref()).map_err(err)
+}
+#[tauri::command]
+fn doc_delete(db: Db, table: String, key: String) -> Result<(), String> {
+    db.delete(&table, &key).map_err(err)
+}
+#[tauri::command]
+fn doc_list(db: Db, table: String, index: Option<String>) -> Result<Vec<String>, String> {
+    db.list(&table, index.as_deref()).map_err(err)
+}
+#[tauri::command]
+fn doc_delete_where(db: Db, table: String, index: String) -> Result<(), String> {
+    db.delete_where(&table, &index).map_err(err)
+}
+#[tauri::command]
+fn doc_clear(db: Db, table: String) -> Result<(), String> {
+    db.clear(&table).map_err(err)
+}
+#[tauri::command]
+fn db_path(app: AppHandle) -> String {
+    db_file(&app).display().to_string()
+}
+
+/// KEYSUTRA_DATA_DIR puts the database and logs elsewhere (tests; a portable install)
+fn data_override() -> Option<std::path::PathBuf> {
+    std::env::var_os("KEYSUTRA_DATA_DIR").map(std::path::PathBuf::from)
+}
+
+fn db_file(app: &AppHandle) -> std::path::PathBuf {
+    let dir = data_override().unwrap_or_else(|| app.path().app_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("keysutra")));
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join("keysutra.db")
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             app.manage(Arc::new(Midi::default()));
+            app.manage(store::Store::open(&db_file(app.handle()))?);
             // a crash writes crash-<time>.log with the message and a backtrace before the app closes
             let dir = log_dir(app.handle());
             let default = std::panic::take_hook();
@@ -168,7 +218,7 @@ pub fn run() {
             }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![midi_start, app_info, log_client_error, logs_dir])
+        .invoke_handler(tauri::generate_handler![midi_start, app_info, log_client_error, logs_dir, doc_get, doc_put, doc_delete, doc_list, doc_delete_where, doc_clear, db_path])
         .run(tauri::generate_context!())
         .expect("error while running KeySutra");
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { LabelMode, ThemeId, ViewMode } from '@keysutra/engine';
 import type { Aspect } from './Stage';
 import type { LyricTrack } from '@keysutra/music-core';
@@ -88,7 +88,13 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [running, setRunning] = useState(false);
-  const desktop = isDesktop();
+  // known only in the browser (the server renders without them): set after mounting
+  const [desktop, setDesktop] = useState(false);
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    setDesktop(isDesktop());
+    setInApp(canExportInApp());
+  }, []);
   const [local, setLocal] = useState<{ pct: number; stage: string; url?: string; name?: string; error?: string } | null>(null);
 
   /** render and encode in this page (desktop app; or the web app without its exporter) */
@@ -204,7 +210,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
           {running ? 'Rendering…' : `Render ${aspect === '9:16' ? 'vertical' : aspect} MP4`}
         </button>
       )}
-      {canExportInApp() && (
+      {inApp && (
         <button className={desktop ? 'primary' : 'ghost'} disabled={!source || running} onClick={() => void startInApp()} data-testid="export-in-app">
           {desktop ? `Render ${aspect === '9:16' ? 'vertical' : aspect} MP4` : 'Make it in this browser (no server)'}
         </button>
