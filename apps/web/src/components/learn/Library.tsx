@@ -7,6 +7,7 @@ import { openLibraryStore, openResultsStore, type LibraryStore, type Position } 
 import { listExamples, importMidi } from './songs';
 import { exportLearningData, download } from './exportData';
 import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
+import Welcome from './Welcome';
 
 type Row = { id: string; title: string; source: 'example' | 'import'; sub: string; position?: Position };
 
@@ -123,6 +124,7 @@ export default function Library() {
       {error && <div className="toast error">{error}</div>}
 
       <main className="library-main">
+        <Welcome />
         {recent?.position && (
           <section className="continue" data-testid="continue">
             <div>

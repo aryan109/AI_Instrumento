@@ -296,6 +296,9 @@ New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn heade
 3. **Download MIDI** and open it in a DAW or player you like (GarageBand, Reaper, MuseScore…): the melody and the parts should play in time. **Keep as a new song** puts it in your library to learn or render.
 4. Do this for **5 songs** and, if you can, ask **3 musicians** to rate each style per song: usable / needs edits / unusable, and why. Notes in `evidence/phase-C6/arrangements.md`.
 
+### I5b Draft notes from a recording ✅
+On **/media**, import a recording of one melody line (you humming or singing, a flute, one hand on the piano) and press **Draft the notes**. Open the draft song: how many notes are right? (It is a draft by design; record what it gets wrong — fast runs, soft starts, held notes.)
+
 ### I5 Recordings ✅ (C6.4)
 1. Open **/media** (*Recordings* in the Learn header) and import a real recording (MP3, WAV, M4A, or an MP4 video) of a song you also have as MIDI.
 2. Play it; press **M** at each new part to mark sections, rename them.
@@ -405,6 +408,9 @@ Does it install, start from the Start menu, and open on your songs? Close it and
 
 ### P2 Your instruments ✅
 Plug in the keyboard *after* the app is open: is it listed within a few seconds (Learn → the input line at the bottom)? Play Practise and Test: do presses register? Repeat with the MIDI guitar and the e-kit (Guitar / Drums views). Unplug and plug back in while it is open.
+
+### P3a Video and logs in the app ✅
+In the app, open a song in the Studio (← Studio), choose 720p and press **Render MP4**: does it finish and play in your video player? Open **Privacy**: the error log folder is shown there; is it empty after normal use?
 
 ### P3 Latency and a long session ✅
 Run Calibration (Learn → Input delay) in the app and in Chrome; record both. Leave a song looping in Learn for an hour: any stutter, growing memory (Task Manager), or audio drift? Sleep the PC with the keyboard plugged in, wake it: does MIDI still work?

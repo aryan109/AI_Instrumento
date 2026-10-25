@@ -1,0 +1,467 @@
+{
+ "gateNoteF1": 0.9,
+ "byTimbre": {
+  "sine": {
+   "onsetF1": 0.859,
+   "noteF1": 0.81,
+   "noteF1Offset": 0.736,
+   "songs": 12,
+   "passesGate": false
+  },
+  "piano": {
+   "onsetF1": 0.922,
+   "noteF1": 0.9,
+   "noteF1Offset": 0.834,
+   "songs": 12,
+   "passesGate": true
+  },
+  "flute": {
+   "onsetF1": 0.706,
+   "noteF1": 0.674,
+   "noteF1Offset": 0.484,
+   "songs": 12,
+   "passesGate": false
+  },
+  "pluck": {
+   "onsetF1": 0.884,
+   "noteF1": 0.794,
+   "noteF1Offset": 0.441,
+   "songs": 12,
+   "passesGate": false
+  }
+ },
+ "rows": [
+  {
+   "song": "jan gan man_piano_lead",
+   "timbre": "sine",
+   "onsetF1": 0.7438,
+   "noteF1": 0.6942,
+   "noteF1Offset": 0.3471,
+   "refNotes": 60,
+   "estNotes": 61
+  },
+  {
+   "song": "jan gan man_piano_lead",
+   "timbre": "piano",
+   "onsetF1": 0.8333,
+   "noteF1": 0.8333,
+   "noteF1Offset": 0.2833,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "jan gan man_piano_lead",
+   "timbre": "flute",
+   "onsetF1": 0.7188,
+   "noteF1": 0.7188,
+   "noteF1Offset": 0.0938,
+   "refNotes": 60,
+   "estNotes": 68
+  },
+  {
+   "song": "jan gan man_piano_lead",
+   "timbre": "pluck",
+   "onsetF1": 0.9,
+   "noteF1": 0.8333,
+   "noteF1Offset": 0.3833,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_00",
+   "timbre": "sine",
+   "onsetF1": 0.8033,
+   "noteF1": 0.7705,
+   "noteF1Offset": 0.7705,
+   "refNotes": 60,
+   "estNotes": 62
+  },
+  {
+   "song": "tonal_00",
+   "timbre": "piano",
+   "onsetF1": 0.9,
+   "noteF1": 0.9,
+   "noteF1Offset": 0.9,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_00",
+   "timbre": "flute",
+   "onsetF1": 0.672,
+   "noteF1": 0.592,
+   "noteF1Offset": 0.432,
+   "refNotes": 60,
+   "estNotes": 65
+  },
+  {
+   "song": "tonal_00",
+   "timbre": "pluck",
+   "onsetF1": 0.8871,
+   "noteF1": 0.7581,
+   "noteF1Offset": 0.4194,
+   "refNotes": 60,
+   "estNotes": 64
+  },
+  {
+   "song": "tonal_01",
+   "timbre": "sine",
+   "onsetF1": 0.8,
+   "noteF1": 0.7538,
+   "noteF1Offset": 0.6462,
+   "refNotes": 60,
+   "estNotes": 70
+  },
+  {
+   "song": "tonal_01",
+   "timbre": "piano",
+   "onsetF1": 0.9333,
+   "noteF1": 0.9333,
+   "noteF1Offset": 0.9167,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_01",
+   "timbre": "flute",
+   "onsetF1": 0.9412,
+   "noteF1": 0.9412,
+   "noteF1Offset": 0.9076,
+   "refNotes": 60,
+   "estNotes": 59
+  },
+  {
+   "song": "tonal_01",
+   "timbre": "pluck",
+   "onsetF1": 0.878,
+   "noteF1": 0.7805,
+   "noteF1Offset": 0.439,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_02",
+   "timbre": "sine",
+   "onsetF1": 0.8871,
+   "noteF1": 0.8871,
+   "noteF1Offset": 0.8387,
+   "refNotes": 60,
+   "estNotes": 64
+  },
+  {
+   "song": "tonal_02",
+   "timbre": "piano",
+   "onsetF1": 1.0,
+   "noteF1": 1.0,
+   "noteF1Offset": 0.9833,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_02",
+   "timbre": "flute",
+   "onsetF1": 0.5156,
+   "noteF1": 0.5,
+   "noteF1Offset": 0.25,
+   "refNotes": 60,
+   "estNotes": 68
+  },
+  {
+   "song": "tonal_02",
+   "timbre": "pluck",
+   "onsetF1": 0.878,
+   "noteF1": 0.7967,
+   "noteF1Offset": 0.4715,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_03",
+   "timbre": "sine",
+   "onsetF1": 0.8855,
+   "noteF1": 0.7786,
+   "noteF1Offset": 0.7023,
+   "refNotes": 60,
+   "estNotes": 71
+  },
+  {
+   "song": "tonal_03",
+   "timbre": "piano",
+   "onsetF1": 0.9593,
+   "noteF1": 0.9593,
+   "noteF1Offset": 0.8943,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_03",
+   "timbre": "flute",
+   "onsetF1": 0.535,
+   "noteF1": 0.4841,
+   "noteF1Offset": 0.242,
+   "refNotes": 60,
+   "estNotes": 97
+  },
+  {
+   "song": "tonal_03",
+   "timbre": "pluck",
+   "onsetF1": 0.918,
+   "noteF1": 0.8525,
+   "noteF1Offset": 0.5246,
+   "refNotes": 60,
+   "estNotes": 62
+  },
+  {
+   "song": "tonal_04",
+   "timbre": "sine",
+   "onsetF1": 0.7581,
+   "noteF1": 0.6935,
+   "noteF1Offset": 0.6129,
+   "refNotes": 60,
+   "estNotes": 64
+  },
+  {
+   "song": "tonal_04",
+   "timbre": "piano",
+   "onsetF1": 0.8281,
+   "noteF1": 0.7031,
+   "noteF1Offset": 0.6562,
+   "refNotes": 60,
+   "estNotes": 68
+  },
+  {
+   "song": "tonal_04",
+   "timbre": "flute",
+   "onsetF1": 0.8852,
+   "noteF1": 0.8852,
+   "noteF1Offset": 0.7705,
+   "refNotes": 60,
+   "estNotes": 62
+  },
+  {
+   "song": "tonal_04",
+   "timbre": "pluck",
+   "onsetF1": 0.8504,
+   "noteF1": 0.7717,
+   "noteF1Offset": 0.5354,
+   "refNotes": 60,
+   "estNotes": 67
+  },
+  {
+   "song": "tonal_05",
+   "timbre": "sine",
+   "onsetF1": 0.8769,
+   "noteF1": 0.7538,
+   "noteF1Offset": 0.6923,
+   "refNotes": 60,
+   "estNotes": 70
+  },
+  {
+   "song": "tonal_05",
+   "timbre": "piano",
+   "onsetF1": 0.8943,
+   "noteF1": 0.8455,
+   "noteF1Offset": 0.8293,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_05",
+   "timbre": "flute",
+   "onsetF1": 0.6466,
+   "noteF1": 0.5564,
+   "noteF1Offset": 0.391,
+   "refNotes": 60,
+   "estNotes": 73
+  },
+  {
+   "song": "tonal_05",
+   "timbre": "pluck",
+   "onsetF1": 0.8889,
+   "noteF1": 0.7937,
+   "noteF1Offset": 0.3492,
+   "refNotes": 60,
+   "estNotes": 66
+  },
+  {
+   "song": "tonal_06",
+   "timbre": "sine",
+   "onsetF1": 0.912,
+   "noteF1": 0.848,
+   "noteF1Offset": 0.816,
+   "refNotes": 60,
+   "estNotes": 65
+  },
+  {
+   "song": "tonal_06",
+   "timbre": "piano",
+   "onsetF1": 0.9091,
+   "noteF1": 0.8926,
+   "noteF1Offset": 0.876,
+   "refNotes": 60,
+   "estNotes": 61
+  },
+  {
+   "song": "tonal_06",
+   "timbre": "flute",
+   "onsetF1": 0.6977,
+   "noteF1": 0.6977,
+   "noteF1Offset": 0.5891,
+   "refNotes": 60,
+   "estNotes": 69
+  },
+  {
+   "song": "tonal_06",
+   "timbre": "pluck",
+   "onsetF1": 0.8871,
+   "noteF1": 0.7903,
+   "noteF1Offset": 0.4677,
+   "refNotes": 60,
+   "estNotes": 64
+  },
+  {
+   "song": "tonal_07",
+   "timbre": "sine",
+   "onsetF1": 0.9421,
+   "noteF1": 0.9256,
+   "noteF1Offset": 0.9091,
+   "refNotes": 60,
+   "estNotes": 61
+  },
+  {
+   "song": "tonal_07",
+   "timbre": "piano",
+   "onsetF1": 0.95,
+   "noteF1": 0.95,
+   "noteF1Offset": 0.9333,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_07",
+   "timbre": "flute",
+   "onsetF1": 0.6667,
+   "noteF1": 0.6,
+   "noteF1Offset": 0.3733,
+   "refNotes": 60,
+   "estNotes": 90
+  },
+  {
+   "song": "tonal_07",
+   "timbre": "pluck",
+   "onsetF1": 0.9106,
+   "noteF1": 0.8618,
+   "noteF1Offset": 0.3902,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_08",
+   "timbre": "sine",
+   "onsetF1": 0.9032,
+   "noteF1": 0.8387,
+   "noteF1Offset": 0.8065,
+   "refNotes": 60,
+   "estNotes": 64
+  },
+  {
+   "song": "tonal_08",
+   "timbre": "piano",
+   "onsetF1": 0.9268,
+   "noteF1": 0.878,
+   "noteF1Offset": 0.8618,
+   "refNotes": 60,
+   "estNotes": 63
+  },
+  {
+   "song": "tonal_08",
+   "timbre": "flute",
+   "onsetF1": 0.7344,
+   "noteF1": 0.7188,
+   "noteF1Offset": 0.6562,
+   "refNotes": 60,
+   "estNotes": 68
+  },
+  {
+   "song": "tonal_08",
+   "timbre": "pluck",
+   "onsetF1": 0.9016,
+   "noteF1": 0.8033,
+   "noteF1Offset": 0.5246,
+   "refNotes": 60,
+   "estNotes": 62
+  },
+  {
+   "song": "tonal_09",
+   "timbre": "sine",
+   "onsetF1": 0.7934,
+   "noteF1": 0.7769,
+   "noteF1Offset": 0.7107,
+   "refNotes": 60,
+   "estNotes": 61
+  },
+  {
+   "song": "tonal_09",
+   "timbre": "piano",
+   "onsetF1": 0.9752,
+   "noteF1": 0.9587,
+   "noteF1Offset": 0.9421,
+   "refNotes": 60,
+   "estNotes": 61
+  },
+  {
+   "song": "tonal_09",
+   "timbre": "flute",
+   "onsetF1": 0.8438,
+   "noteF1": 0.8281,
+   "noteF1Offset": 0.7188,
+   "refNotes": 60,
+   "estNotes": 68
+  },
+  {
+   "song": "tonal_09",
+   "timbre": "pluck",
+   "onsetF1": 0.8092,
+   "noteF1": 0.6718,
+   "noteF1Offset": 0.3969,
+   "refNotes": 60,
+   "estNotes": 71
+  },
+  {
+   "song": "tonal_10",
+   "timbre": "sine",
+   "onsetF1": 1.0,
+   "noteF1": 1.0,
+   "noteF1Offset": 0.9833,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_10",
+   "timbre": "piano",
+   "onsetF1": 0.95,
+   "noteF1": 0.95,
+   "noteF1Offset": 0.9333,
+   "refNotes": 60,
+   "estNotes": 60
+  },
+  {
+   "song": "tonal_10",
+   "timbre": "flute",
+   "onsetF1": 0.6133,
+   "noteF1": 0.56,
+   "noteF1Offset": 0.3867,
+   "refNotes": 60,
+   "estNotes": 90
+  },
+  {
+   "song": "tonal_10",
+   "timbre": "pluck",
+   "onsetF1": 0.8943,
+   "noteF1": 0.813,
+   "noteF1Offset": 0.3902,
+   "refNotes": 60,
+   "estNotes": 63
+  }
+ ]
+}

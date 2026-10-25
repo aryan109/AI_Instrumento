@@ -171,3 +171,24 @@ def test_tempo_metre_and_bar_one_from_the_playing():
     assert abs(a["bpm"] - 100) < 2 and a["meter"]["numerator"] == 4 and a["grid"] == "estimate"
     assert a["meter"]["fromFile"] is False and 0 < a["tempoConfidence"] <= 0.95
     assert abs(a["bars"][0]["start"] - 19.22) < 0.1  # bar 1 starts on the first note
+
+
+def test_draft_transcription_of_a_melody():
+    # clean audio of the anthem's melody: every note found; with room reverb and noise most of them;
+    # the result is always labelled a draft
+    from analyzer.transcribe import transcribe, transcribe_wav, write_wav
+    from analyzer.transcribe_eval import SR, melody, score, synth
+
+    ref = melody(ROOT / "examples" / "jan gan man_piano_lead.mid", 40)
+    t0 = min(n["start"] for n in ref)
+    for timbre in ("sine", "piano"):
+        clean = score(ref, transcribe(synth(ref, timbre, 0, snr_db=None, reverb=False), SR), t0)
+        assert clean["noteF1"] >= 0.95, (timbre, clean)
+    room = score(ref, transcribe(synth(ref, "piano", 1), SR), t0)
+    assert room["noteF1"] >= 0.8, room
+    out = transcribe_wav(write_wav(synth(ref[:10], "piano", 2), SR))
+    assert out["gate"]["draft"] is True and len(out["notes"]) >= 8
+    client = TestClient(main.app)
+    r = client.post("/transcribe", files={"file": ("take.wav", write_wav(synth(ref[:10], "pluck", 3), SR), "audio/wav")})
+    assert r.status_code == 200 and r.json()["gate"]["draft"] and r.json()["midiBase64"]
+    assert client.post("/transcribe", files={"file": ("x.mid", b"MThd....", "audio/midi")}).status_code == 415

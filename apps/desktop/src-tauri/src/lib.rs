@@ -113,6 +113,41 @@ fn midi_start(app: AppHandle, midi: State<'_, Arc<Midi>>) -> Vec<Port> {
     ports(&midi)
 }
 
+// ------------------------------------------------------------------ error and crash logs
+
+/// the app's log folder (e.g. %LOCALAPPDATA%\io.keysutra.app\logs); nothing in it is sent anywhere
+fn log_dir(app: &AppHandle) -> std::path::PathBuf {
+    let dir = app.path().app_log_dir().unwrap_or_else(|_| std::env::temp_dir().join("keysutra-logs"));
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// append one line to errors.log, keeping it under 1 MB (the older half moves to errors.1.log)
+pub fn append_log(dir: &std::path::Path, line: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let path = dir.join("errors.log");
+    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::rename(&path, dir.join("errors.1.log"));
+    }
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    writeln!(f, "{line}")
+}
+
+#[tauri::command]
+fn log_client_error(app: AppHandle, message: String, stack: String, page: String) {
+    let one_line = |s: &str| s.replace(['\r', '\n'], " | ");
+    let _ = append_log(&log_dir(&app), &format!("{} page={} {} :: {}", now_secs(), one_line(&page), one_line(&message), one_line(&stack)));
+}
+
+#[tauri::command]
+fn logs_dir(app: AppHandle) -> String {
+    log_dir(&app).display().to_string()
+}
+
 #[tauri::command]
 fn app_info() -> serde_json::Value {
     serde_json::json!({ "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH })
@@ -123,9 +158,17 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             app.manage(Arc::new(Midi::default()));
+            // a crash writes crash-<time>.log with the message and a backtrace before the app closes
+            let dir = log_dir(app.handle());
+            let default = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |info| {
+                let bt = std::backtrace::Backtrace::force_capture();
+                let _ = std::fs::write(dir.join(format!("crash-{}.log", now_secs())), format!("KeySutra {} crashed\n{info}\n\n{bt}\n", env!("CARGO_PKG_VERSION")));
+                default(info);
+            }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![midi_start, app_info])
+        .invoke_handler(tauri::generate_handler![midi_start, app_info, log_client_error, logs_dir])
         .run(tauri::generate_context!())
         .expect("error while running KeySutra");
 }
@@ -133,6 +176,21 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_error_log_appends_and_rotates() {
+        let dir = std::env::temp_dir().join(format!("keysutra-log-test-{}", now_secs()));
+        std::fs::create_dir_all(&dir).unwrap();
+        append_log(&dir, "first").unwrap();
+        append_log(&dir, "second").unwrap();
+        let text = std::fs::read_to_string(dir.join("errors.log")).unwrap();
+        assert_eq!(text.lines().collect::<Vec<_>>(), vec!["first", "second"]);
+        std::fs::write(dir.join("errors.log"), vec![b'x'; 1_000_001]).unwrap();
+        append_log(&dir, "after").unwrap();
+        assert!(dir.join("errors.1.log").exists());
+        assert_eq!(std::fs::read_to_string(dir.join("errors.log")).unwrap().trim(), "after");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn two_devices_with_one_name_get_different_ids() {

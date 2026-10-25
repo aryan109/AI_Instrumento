@@ -888,6 +888,8 @@ Still open in C6.6: **[HW]** your MIDI guitar and e-drum kit (`docs/OWNER_TEST_G
 Still open in C6.4: your check with a real recording of a song you also have as MIDI (`docs/OWNER_TEST_GUIDE.md` Session I5).
 
 ### C6.5 Transcription research (XL, research gate)
+
+**Status after the 2026-10-26 build (baseline).** `services/analyzer/transcribe.py`: a CPU draft transcriber for one melody line (YIN pitch, attack detection robust to room reverb, note segmentation), `POST /transcribe` (WAV in, draft notes and a MIDI file out), and on **/media** *Draft the notes* (decoded in the browser, mono 16 kHz, saved as a draft song). Always labelled a draft; never scored. `transcribe_eval.py` scores it the usual way (onset F1, note F1, note F1 with offsets) on 12 melodies synthesised in four timbres with room reverb and noise — note F1: piano-like 0.90 (passes the 0.90 gate), sine 0.81, plucked 0.79, flute 0.67; clean audio ≈ 1.0 (`evidence/phase-C6/transcription-eval.json`, pytest). Still the research: polyphonic piano and real recordings (MAESTRO and yours) with open models on the DGX, scored with the same harness.
 - On DGX Spark: evaluate open audio-to-MIDI models (monophonic first, then polyphonic piano) on a held-out benchmark, e.g. a MAESTRO subset plus your own recordings.
 - **Metrics:** onset F1, note F1 (with and without offsets).
 - **Gate:** transcription may feed scoring only if note-F1 ≥ a threshold you agree on, e.g. 0.90 *(hypothesis)* for the content type. Otherwise it stays labelled "draft transcription — edit before use".
@@ -900,6 +902,8 @@ Still open in C6.4: your check with a real recording of a song you also have as 
 *Master Doc §9–11. Starts with the F0 proofs. Real shells come after the L3 gate.*
 
 ### X1 Desktop app (Tauri), Windows + macOS (L)
+
+*Update 2026-10-26:* video export now runs inside the app (WebCodecs), with a local crash / error log and a first-run welcome — see the checklist.
 - Shell wrapping the web build.
 - Native plugins:
   - MIDI (`midir`), required on macOS, where WKWebView lacks Web MIDI

@@ -13,8 +13,9 @@ Windows build: 2026-10-26, `apps/desktop` (see its README). macOS needs a Mac (s
 | Native MIDI (`midir`, hot-plug) | ✅ code, ❌ HW check | ❌ (CoreMIDI, same code) | `requestMIDIAccess` answered natively (test: no device → empty list); **[HW]** Session P |
 | Storage survives a restart | ✅ | — | IndexedDB in the app's WebView2 profile (desktop test) |
 | SQLite storage adapter | ❌ | ❌ | IndexedDB meanwhile; same contract tests when added |
-| Video export | ❌ | ❌ | needs the Node exporter: a sidecar later; the button says it is unavailable |
-| Auto-update · crash reporting | ❌ | ❌ | need a release server |
-| First-run onboarding | ❌ | ❌ | the web app's library is the first screen |
+| Video export | ✅ in the app | — | rendered and encoded in the page (WebCodecs H.264/AAC + mp4-muxer): no Node, Chrome or FFmpeg; piano, guitar and drum views; desktop test renders one |
+| Crash and error log | ✅ local | — | crashes write `crash-<time>.log` with a backtrace, page errors go to `errors.log` (rotated at 1 MB) in the app's log folder, shown on /privacy; nothing is sent |
+| Auto-update · crash *upload* | ❌ | ❌ | need a release server |
+| First-run onboarding | ✅ | — | a welcome on the library until dismissed (web and app) |
 | Latency report, 1-hour soak, sleep/wake with the keyboard plugged in | ❌ **[HW]** | ❌ **[HW]** | Session P |
 | Accessibility and privacy lines of the web checklist | ✅ same pages | — | axe runs on the web build of the same pages |

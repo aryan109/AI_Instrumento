@@ -49,7 +49,7 @@ async function close(app: { proc: ChildProcess; browser: Browser }) {
 test.skip(!existsSync(EXE), 'build the app first: npm run build:exe -w @keysutra/desktop');
 
 test('the desktop app: pages, analyzer, native MIDI, songs kept across a restart', async () => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   const dataDir = mkdtempSync(path.join(tmpdir(), 'keysutra-desktop-'));
   try {
     let app = await launch(dataDir);
@@ -73,10 +73,20 @@ test('the desktop app: pages, analyzer, native MIDI, songs kept across a restart
     await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(3000); // the WebGL stage's first frames
     await page.screenshot({ path: 'evidence/desktop/learn-window.png' });
-    // video export is not in the app yet, and says so
+    // video export runs inside the app (WebCodecs in WebView2): no Node, Chrome or FFmpeg needed
     await page.goto(page.url().replace(/\/learn.*$/, '/'));
-    await expect(page.getByTestId('export-desktop-note')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: '720P' }).click();
+    await page.getByRole('button', { name: '30 fps' }).click();
+    await page.getByTestId('export-in-app').click();
+    await expect(page.getByTestId('export-in-app-status')).toContainText('Finished', { timeout: 240_000 });
+    await expect(page.getByTestId('export-in-app-status').getByRole('link', { name: /Download .*\.mp4/ })).toBeVisible();
     await page.goto(page.url().replace(/\/(\?.*)?$/, '/library'));
+    // the error log: a page error is written to a file in the app's log folder
+    await page.goto(page.url().replace(/\/(\?.*)?$/, '').replace(/\/[^/]*$/, '/privacy'));
+    const logDir = (await page.getByTestId('desktop-logs').locator('code').innerText()).trim();
+    const marker = `test-error-${Date.now()}`;
+    await page.evaluate((m) => setTimeout(() => { throw new Error(m); }, 0), marker);
+    await expect.poll(() => (existsSync(path.join(logDir, 'errors.log')) ? readFileSync(path.join(logDir, 'errors.log'), 'utf8') : ''), { timeout: 10_000 }).toContain(marker);
     await close(app);
     app = await launch(dataDir);
     await expect(app.page.locator('.song-row', { hasText: /Band/i })).toBeVisible({ timeout: 30_000 });

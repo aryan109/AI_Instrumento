@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { DB_NAME } from '@keysutra/storage';
 import { EXPORT_RIGHTS_NOTE, IMPORT_RIGHTS_NOTE, INVENTORY } from './notes';
 import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
+import { logsDir } from '../desktop/bridge';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -24,6 +25,8 @@ export default function PrivacyPage() {
   const [wiped, setWiped] = useState(false);
   const [motion, setMotion] = useState<MotionPref>('system');
   useEffect(() => setMotion(getMotionPref()), []);
+  const [logs, setLogs] = useState<string | null>(null);
+  useEffect(() => void logsDir().then(setLogs), []);
 
   const report = () => {
     const body = {
@@ -72,6 +75,15 @@ export default function PrivacyPage() {
         </div>
       </header>
       <main className="lessons-main sync-main">
+        {logs && (
+          <section className="analysis" data-testid="desktop-logs">
+            <h2 className="section-title">Error and crash logs (desktop app)</h2>
+            <p className="hint">
+              If the app hits an error or crashes, it writes what happened to a file on this computer — nothing is sent anywhere. To report a problem, attach the newest file from:
+            </p>
+            <code>{logs}</code>
+          </section>
+        )}
         <section className="analysis">
           <h2 className="section-title">What stays where</h2>
           <table className="attempts inventory" data-testid="privacy-inventory">

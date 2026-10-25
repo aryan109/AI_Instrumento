@@ -143,3 +143,23 @@ test('Studio: Performance Mode and visual packs preview without errors (P4.2/P4.
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
 });
+
+test('in-browser export (the desktop path): an MP4 made in the page, with video and sound', async ({ page }) => {
+  test.slow();
+  await page.goto('/');
+  const make = page.getByTestId('export-in-app');
+  await expect(make).toBeVisible({ timeout: 30_000 });
+  // the whole example song at 720p / 30 fps, rendered and encoded in the page
+  await page.getByRole('button', { name: '720P' }).click();
+  await page.getByRole('button', { name: '30 fps' }).click();
+  await make.click();
+  const link = page.getByTestId('export-in-app-status').getByRole('link', { name: /Download .*\.mp4/ });
+  await expect(link).toBeVisible({ timeout: 300_000 });
+  const dl = page.waitForEvent('download');
+  await link.click();
+  const file = await (await dl).path();
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height:format=duration', '-of', 'json', file!]).toString());
+  const kinds = probe.streams.map((s: any) => s.codec_type).sort();
+  expect(kinds).toEqual(['audio', 'video']);
+  expect(Number(probe.format.duration)).toBeGreaterThan(30);
+});

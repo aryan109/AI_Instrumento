@@ -93,8 +93,22 @@ function installMidi() {
   });
 }
 
+/** page errors go to the app's error log (a file on this computer; nothing is sent anywhere) */
+function installErrorLog() {
+  const send = (message: string, stack?: string) => void invoke('log_client_error', { message: message.slice(0, 2000), stack: (stack ?? '').slice(0, 8000), page: location.pathname }).catch(() => undefined);
+  window.addEventListener('error', (e) => send(e.message || 'error', e.error instanceof Error ? e.error.stack : undefined));
+  window.addEventListener('unhandledrejection', (e) => send(e.reason instanceof Error ? e.reason.message : String(e.reason), e.reason instanceof Error ? e.reason.stack : undefined));
+}
+
+/** where the app keeps its error and crash logs (desktop only) */
+export async function logsDir(): Promise<string | null> {
+  if (!isDesktop()) return null;
+  return invoke<string>('logs_dir').catch(() => null);
+}
+
 if (isDesktop()) {
   installFetch();
   installMidi();
+  installErrorLog();
   document.documentElement.dataset.shell = 'desktop';
 }

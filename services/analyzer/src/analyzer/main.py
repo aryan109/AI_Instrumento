@@ -85,6 +85,29 @@ def example_timeline(name: str, selection: Selection = Query("lead")) -> dict:
     return _timeline(path, selection)
 
 
+MAX_AUDIO = 60 * 1024 * 1024  # a few minutes of 16 kHz mono WAV
+
+
+@app.post("/transcribe")
+async def transcribe_audio(file: UploadFile) -> dict:
+    """a draft of the notes of a single melody line in a WAV recording (plan C6.5 baseline); always
+    labelled a draft, never used for scoring; includes the notes as a MIDI file (base64)"""
+    import base64
+
+    from .transcribe import notes_to_midi, transcribe_wav
+
+    data = await file.read(MAX_AUDIO + 1)
+    if len(data) > MAX_AUDIO:
+        raise HTTPException(413, "recording too long; send 16 kHz mono WAV, up to a few minutes")
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise HTTPException(415, "send a PCM WAV file")
+    try:
+        out = transcribe_wav(data)
+    except Exception as exc:  # noqa: BLE001 — a bad WAV is the sender's problem
+        raise HTTPException(422, f"could not read this recording: {exc}") from exc
+    return {**out, "midiBase64": base64.b64encode(notes_to_midi(out["notes"])).decode()}
+
+
 @app.post("/scores")
 async def upload_score(file: UploadFile, selection: Selection = Query("lead")) -> dict:
     data = await file.read(MAX_UPLOAD + 1)

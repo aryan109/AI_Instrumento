@@ -24,6 +24,7 @@ import { openLibraryStore, type LibraryStore, type SavedMedia } from '@keysutra/
 import type { PerformancePlayer } from '@keysutra/audio';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { listExamples, loadSong } from '../learn/songs';
+import DraftNotes from './DraftNotes';
 
 const BUCKETS = 1200;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -292,6 +293,9 @@ export default function MediaStudio() {
                 title="Click to jump there"
               />
               <p className="hint">Purple: your section marks. White: the beat grid. Gold: the aligned song's notes.</p>
+
+              <h3>Notes from the recording</h3>
+              <DraftNotes media={media} />
 
               <h3>Sections</h3>
               <div className="an-row">

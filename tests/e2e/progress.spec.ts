@@ -216,3 +216,13 @@ test('import builds the lesson on the device: works with the analyzer upload blo
   });
   expect(builder).toEqual(['device']);
 });
+
+test('first run: a welcome on the library until it is dismissed', async ({ page }) => {
+  await page.goto('/library');
+  await expect(page.getByTestId('welcome')).toBeVisible();
+  await page.getByTestId('welcome-dismiss').click();
+  await expect(page.getByTestId('welcome')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.library')).toBeVisible();
+  await expect(page.getByTestId('welcome')).toHaveCount(0);
+});
