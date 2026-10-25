@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drumLanes, fretX, guitarLayout, guitarPosition, renderDrums, renderGuitar, type DrumViewNote, type GuitarViewNote } from './instrument-views';
+import { bendAt, drumLanes, fretX, guitarLayout, guitarPosition, renderDrums, renderGuitar, tabLabel, type DrumViewNote, type GuitarViewNote } from './instrument-views';
 
 /** a 2D context that records every call and property write, to compare frames */
 function recorder() {
@@ -40,6 +40,19 @@ describe('instrument views', () => {
       expect(xs[1] - xs[0]).toBeGreaterThan(xs[L.frets] - xs[L.frets - 1]);
       expect(xs[L.frets]).toBeLessThanOrEqual(L.board.x + L.board.w);
     }
+  });
+  it('bends read like tab: 7b9 up, 7\\5 down; the amount at any moment', () => {
+    const n = { fret: 7, bends: [{ t: 1.1, semitones: 1 }, { t: 1.3, semitones: 2 }, { t: 1.6, semitones: 0 }] };
+    expect(tabLabel(n)).toBe('7b9');
+    expect(tabLabel({ fret: 7, bends: [{ t: 1, semitones: -2 }] })).toBe('7\\5');
+    expect(tabLabel({ fret: 3 })).toBe('3');
+    expect(bendAt(n, 1.0)).toBe(0);
+    expect(bendAt(n, 1.4)).toBe(2);
+    expect(bendAt(n, 1.7)).toBe(0);
+    const r = recorder();
+    renderGuitar(r.ctx, 1280, 720, [{ id: 9, start: 1, end: 2, pitch: 59, velocity: 90, string: 2, fret: 4, bends: n.bends }], 1.4, null);
+    expect(r.log.some((l) => l.startsWith('fillText(4b6,'))).toBe(true);
+    expect(r.log.some((l) => l.startsWith('fillText(↑2,'))).toBe(true);
   });
   it('positions for presses no note expects; kit lanes in kit order', () => {
     expect(guitarPosition(64)).toEqual({ string: 5, fret: 0 });

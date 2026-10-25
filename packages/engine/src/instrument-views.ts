@@ -22,6 +22,26 @@ export interface GuitarViewNote {
   /** 0 = low E … 5 = high e */
   string: number;
   fret: number;
+  /** pitch bends while it sounds (song seconds, semitones): drawn as in tab, "7b9" */
+  bends?: { t: number; semitones: number }[];
+}
+
+/** how far a note is bent at song time t (semitones) */
+export function bendAt(n: Pick<GuitarViewNote, 'bends'>, t: number): number {
+  let v = 0;
+  for (const b of n.bends ?? []) if (b.t <= t) v = b.semitones;
+  return v;
+}
+
+/** the note's text in tab: "7", "7b9" (bent up to fret 9's pitch), "7\\5" (slid / bent down) */
+export function tabLabel(n: Pick<GuitarViewNote, 'fret' | 'bends'>): string {
+  const vals = (n.bends ?? []).map((b) => b.semitones);
+  if (!vals.length) return String(n.fret);
+  const up = Math.max(0, ...vals);
+  const down = Math.min(0, ...vals);
+  if (up >= Math.abs(down) && up >= 0.4) return `${n.fret}b${n.fret + Math.round(up)}`;
+  if (down <= -0.4) return `${n.fret}\\${Math.max(0, n.fret + Math.round(down))}`;
+  return String(n.fret);
 }
 
 export interface DrumViewNote {
@@ -168,7 +188,27 @@ export function renderGuitar(ctx: CanvasRenderingContext2D, w: number, h: number
       ctx.stroke();
     }
     ctx.fillStyle = '#0b0a16';
-    ctx.fillText(String(n.fret), x0, y + 1);
+    const label = tabLabel(n);
+    if (label.length > 2) {
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x0 - noteH * 0.35, y + 1);
+      ctx.textAlign = 'center';
+    } else ctx.fillText(label, x0, y + 1);
+    if (n.bends?.length) {
+      // the bend's shape over the note, like the curve in tab
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let first = true;
+      for (const b of [{ t: n.start, semitones: bendAt(n, n.start) }, ...n.bends, { t: n.end, semitones: bendAt(n, n.end) }]) {
+        const bx = Math.max(x0, Math.min(x1, xOf(b.t)));
+        const by = y - noteH / 2 - 3 - Math.max(-1, Math.min(2, b.semitones)) * noteH * 0.35;
+        if (first) ctx.moveTo(bx, by);
+        else ctx.lineTo(bx, by);
+        first = false;
+      }
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -240,6 +280,13 @@ export function renderGuitar(ctx: CanvasRenderingContext2D, w: number, h: number
     ctx.fill();
     ctx.fillStyle = '#0b0a16';
     ctx.fillText(String(n.fret), x, sY(n.string) + 1);
+    const bend = bendAt(n, t);
+    if (Math.abs(bend) >= 0.25) {
+      // bending now: an arrow toward the string it is pushed to, and how far
+      ctx.fillStyle = '#fff';
+      const half = Math.round(bend * 2) / 2;
+      ctx.fillText(`${half > 0 ? '↑' : '↓'}${Math.abs(half) === 0.5 ? '½' : Math.abs(half)}`, x + r * 2.1, sY(n.string) + 1);
+    }
   }
   // what you are holding: on the expected note's position when the pitch matches, else its lowest position
   if (live) {

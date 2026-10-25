@@ -38,7 +38,7 @@ export async function viewTimeline(songId: string, library: LibraryStore, instru
 export function guitarNotes(tl: Timeline): GuitarViewNote[] {
   const pos = fingerGuitar(tl.notes);
   return tl.notes
-    .map((n) => ({ id: n.id, start: n.start, end: n.end, pitch: n.pitch, velocity: n.velocity, string: pos.get(n.id)?.string ?? 5, fret: pos.get(n.id)?.fret ?? 0 }))
+    .map((n) => ({ id: n.id, start: n.start, end: n.end, pitch: n.pitch, velocity: n.velocity, string: pos.get(n.id)?.string ?? 5, fret: pos.get(n.id)?.fret ?? 0, ...(n.bends ? { bends: n.bends } : {}) }))
     .sort((a, b) => a.start - b.start);
 }
 

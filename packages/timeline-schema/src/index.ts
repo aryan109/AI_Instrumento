@@ -18,6 +18,8 @@ export interface TimelineNote {
   phraseId: number;
   /** the MIDI channel, kept for instrument views (a MIDI guitar sends one channel per string) */
   channel?: number;
+  /** guitar views: pitch bends while the note sounds (song seconds, semitones) */
+  bends?: { t: number; semitones: number }[];
 }
 
 export interface TimelinePart {

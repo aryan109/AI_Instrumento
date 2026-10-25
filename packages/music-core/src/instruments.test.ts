@@ -75,3 +75,37 @@ describe('instruments', () => {
     expect(() => instrumentTimeline(bytes, 't.mid', 'drums')).toThrow(/No matching part/);
   });
 });
+
+describe('pitch bends (MIDI guitar bends and slides)', () => {
+  // one track, channel 3: bend range ±12 by RPN 0, a G string note (55), bent up +6 then back
+  const vlq = (n: number) => (n < 128 ? [n] : [0x80 | (n >> 7), n & 0x7f]);
+  const ev = (dt: number, ...b: number[]) => [...vlq(dt), ...b];
+  const bend = (semis: number, range: number) => {
+    const v = Math.round((semis / range) * 8192) + 8192;
+    return [v & 0x7f, (v >> 7) & 0x7f];
+  };
+  const body = [
+    ...ev(0, 0xb3, 101, 0), ...ev(0, 0xb3, 100, 0), ...ev(0, 0xb3, 6, 12), // RPN 0 = ±12 semitones
+    ...ev(0, 0xc3, 26),
+    ...ev(0, 0x93, 55, 90),
+    ...ev(120, 0xe3, ...bend(3, 12)),
+    ...ev(120, 0xe3, ...bend(6, 12)),
+    ...ev(120, 0xe3, ...bend(0, 12)),
+    ...ev(120, 0x83, 55, 0),
+    ...ev(0, 0x93, 57, 90), ...ev(240, 0x83, 57, 0), // no bend: no bends field
+    ...ev(0, 0xff, 0x2f, 0),
+  ];
+  const smf = new Uint8Array([
+    ...[0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0],
+    ...[0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, body.length], // body < 256 bytes
+    ...body,
+  ]);
+  it('reads the bend range and the bends while a note sounds', () => {
+    const tl = instrumentTimeline(smf, 'bend.mid', 'guitar');
+    const [bent, plain] = tl.notes;
+    expect(bent.pitch).toBe(55);
+    expect(bent.bends?.map((b) => b.semitones)).toEqual([3, 6, 0]);
+    expect(bent.bends![0].t).toBeCloseTo(0.125, 3); // 120 ticks at 480 / beat, 120 BPM
+    expect(plain.bends).toBeUndefined();
+  });
+});

@@ -17,6 +17,8 @@ export interface RawMidiNote {
   releaseTick?: number;
   /** no note-off before the end of the track */
   dangling?: boolean;
+  /** pitch bends while the note sounds (a MIDI guitar's bends and slides), in semitones */
+  bends?: { tick: number; semitones: number }[];
 }
 
 export interface RawTrack {
@@ -27,6 +29,31 @@ export interface RawTrack {
   notes: RawMidiNote[];
   /** tick of the track's last event */
   endTick: number;
+}
+
+/** a pitch-bend message; `semitones` uses the channel's bend range at that moment (RPN 0, default ±2) */
+interface BendEvent {
+  tick: number;
+  channel: number;
+  semitones: number;
+}
+
+/** bends on the note's channel from its start (the bend already in place) until it ends */
+function attachBends(notes: RawMidiNote[], bends: BendEvent[]) {
+  if (!bends.length) return;
+  const byChannel = new Map<number, BendEvent[]>();
+  for (const b of bends) {
+    if (!byChannel.has(b.channel)) byChannel.set(b.channel, []);
+    byChannel.get(b.channel)!.push(b);
+  }
+  for (const n of notes) {
+    const list = byChannel.get(n.channel);
+    if (!list) continue;
+    const before = [...list].reverse().find((b) => b.tick <= n.startTick);
+    const during = list.filter((b) => b.tick > n.startTick && b.tick < n.endTick);
+    const out = [...(before && before.semitones !== 0 ? [{ tick: n.startTick, semitones: before.semitones }] : []), ...during.map((b) => ({ tick: b.tick, semitones: b.semitones }))];
+    if (out.some((b) => Math.abs(b.semitones) >= 0.05)) n.bends = out;
+  }
 }
 
 export interface ParsedSmf {
@@ -142,6 +169,9 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
     const openNotes = new Map<string, { startTick: number; velocity: number }[]>();
     const pedalDown = new Map<number, boolean>();
     const sustainedNotes = new Map<number, RawMidiNote[]>();
+    const bendEvents: BendEvent[] = [];
+    const bendRange = new Map<number, number>(); // channel -> semitones (RPN 0)
+    const rpn = new Map<number, [number, number]>(); // channel -> [MSB, LSB] of the selected RPN
 
     while (offset < trackEnd && offset < bytes.length) {
       const delta = readVarLen();
@@ -264,6 +294,12 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
           // Control Change
           const controller = bytes[offset++];
           const value = bytes[offset++];
+          if (controller === 101 || controller === 100) {
+            const cur = rpn.get(channel) ?? [127, 127];
+            rpn.set(channel, controller === 101 ? [value, cur[1]] : [cur[0], value]);
+          } else if (controller === 6 && (rpn.get(channel) ?? [127, 127]).every((v) => v === 0)) {
+            bendRange.set(channel, value); // RPN 0 data entry: pitch-bend range in semitones
+          }
           if (controller === 64) {
             // Sustain pedal CC64
             const isDown = value >= 64;
@@ -283,8 +319,13 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
           // Program Change
           const program = bytes[offset++];
           if (trackData.program === null) trackData.program = program;
-        } else if (type === 0xa || type === 0xe) {
-          // Aftertouch / Pitch bend (2 bytes)
+        } else if (type === 0xe) {
+          // Pitch bend: 14 bits, 8192 = centre
+          const v = (bytes[offset] | (bytes[offset + 1] << 7)) - 8192;
+          offset += 2;
+          bendEvents.push({ tick, channel, semitones: Math.round(((v / 8192) * (bendRange.get(channel) ?? 2)) * 100) / 100 });
+        } else if (type === 0xa) {
+          // Polyphonic aftertouch (2 bytes)
           offset += 2;
         } else if (type === 0xd) {
           // Channel pressure (1 byte)
@@ -294,6 +335,7 @@ export function parseSmf(buffer: ArrayBuffer | Uint8Array): ParsedSmf {
     }
 
     trackData.endTick = tick;
+    attachBends(trackData.notes, bendEvents);
     // Dangling notes (no note-off): keep their real pitch and channel
     const danglingDur = Math.round(ticksPerBeat * 0.5);
     for (const [key, queue] of openNotes.entries()) {
@@ -361,6 +403,8 @@ export interface TimedNote {
   keyUp: number;
   /** sounding end (sustain pedal) */
   end: number;
+  /** pitch bends while it sounds (song seconds, semitones) */
+  bends?: { t: number; semitones: number }[];
 }
 
 export interface TimedSmf {
@@ -410,7 +454,9 @@ export function smfToSeconds(smf: ParsedSmf): TimedSmf {
         end = n.releaseTick !== undefined ? Math.max(keyUp, tickToSec(n.releaseTick)) : keyUp;
       }
       duration = Math.max(duration, end);
-      return { pitch: n.pitch, velocity: n.velocity, channel: n.channel, trackIndex: n.trackIndex, startTick: n.startTick, start, keyUp, end };
+      const timed: TimedNote = { pitch: n.pitch, velocity: n.velocity, channel: n.channel, trackIndex: n.trackIndex, startTick: n.startTick, start, keyUp, end };
+      if (n.bends) timed.bends = n.bends.map((b) => ({ t: tickToSec(b.tick), semitones: b.semitones }));
+      return timed;
     });
     notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
     count += notes.length;

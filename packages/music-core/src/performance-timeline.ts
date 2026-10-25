@@ -356,7 +356,7 @@ export interface BuildOptions {
   /** choose the parts to include instead of the lead / all-but-drums rule (instrument views) */
   pick?: (parts: PartScore[]) => PartScore[];
   /** rewrite each note (e.g. drum notes to their kit piece) and keep its MIDI channel */
-  mapNote?: (n: TimedNote, p: PartScore) => { pitch: number; channel?: number } | null;
+  mapNote?: (n: TimedNote, p: PartScore) => { pitch: number; channel?: number; bends?: { t: number; semitones: number }[] } | null;
   instrument?: Timeline['meta']['instrument'];
 }
 
@@ -371,7 +371,7 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
   const lead = parts[0];
   const included = opts.pick ? opts.pick(parts) : selection === 'lead' ? [lead] : parts.filter((p) => p.role !== 'DRUMS');
   if (!included.length) throw new Error('No matching part in this MIDI file');
-  const mapped = new Map<TimedNote, { pitch: number; channel?: number }>();
+  const mapped = new Map<TimedNote, { pitch: number; channel?: number; bends?: { t: number; semitones: number }[] }>();
   const tagged = included
     .flatMap((p) =>
       p.notes.flatMap((n) => {
@@ -397,7 +397,7 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
     noteId.set(n, i);
     const m = mapped.get(n);
     const row = { id: i, pitch: m ? m.pitch : n.pitch, start: r4(n.start), end: r4(n.end), keyUp: r4(n.keyUp), velocity: n.velocity, hand: (p === lead || opts.pick ? 'R' : 'L') as 'R' | 'L', part: p.key, phraseId: phraseOf.get(n)! };
-    return m?.channel !== undefined ? { ...row, channel: m.channel } : row;
+    return { ...row, ...(m?.channel !== undefined ? { channel: m.channel } : {}), ...(m?.bends ? { bends: m.bends.map((b) => ({ t: r4(b.t), semitones: b.semitones })) } : {}) };
   });
 
   const phraseRows: Timeline['phrases'] = [];

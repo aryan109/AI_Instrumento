@@ -109,7 +109,8 @@ export function instrumentTimeline(bytes: Uint8Array | ArrayBuffer, fileName: st
         const lane = laneOf(n.pitch);
         return lane ? { pitch: LANE_NOTE[lane] } : null; // notes no kit piece uses are left out
       }
-      return guesses.get(p.key)?.perStringChannels ? { pitch: n.pitch, channel: n.channel } : { pitch: n.pitch };
+      const bends = n.bends ? { bends: n.bends } : {};
+      return guesses.get(p.key)?.perStringChannels ? { pitch: n.pitch, channel: n.channel, ...bends } : { pitch: n.pitch, ...bends };
     },
   });
   if (instrument === 'guitar') {
