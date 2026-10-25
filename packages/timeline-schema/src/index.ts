@@ -80,3 +80,4 @@ export function assertTimeline(value: unknown): Timeline {
 
 export * from './v2';
 
+export * from './lesson';

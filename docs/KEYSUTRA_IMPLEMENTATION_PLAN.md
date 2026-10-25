@@ -795,6 +795,14 @@ Still open in P5: your review of 5 songs (incl. an Indian song), the raga-wordin
   - A teacher-set mastery threshold overrides the defaults in the engine.
 - **[HUMAN]** 2–3 music teachers build a lesson for a real student. Measure how long it takes, where they get stuck, and what they would pay.
 
+**Status of C6.1 after the 2026-10-25 build.**
+
+| Built | Tests / evidence |
+|---|---|
+| Lesson package `timeline-schema/lesson.ts` (zod): source = bundled example or the MIDI file embedded (≤ 5 MB), steps (start note + title + instructions), difficulty, hands, mastery rules, plan, start/target tempo, optional teacher critical notes, `provenance: userEdit`; `parseLesson` / `serializeLesson` with readable errors. `learning-engine/lesson.ts`: steps → practice sections (`buildSections({ steps })`, chords never split), `lessonMastery` overrides the defaults, `lessonCritical`, `checkLesson`, `draftLesson`, `toggleStepAt`, `toggleCritical`. Lessons stored on the device (IndexedDB v5 `lessons`). `/lessons` editor: pick a source, piano roll (click = step start or key note), per-step title + instructions, settings, Save / Export file / Import file / Try it in Learn / Delete. `/learn?lesson=<id>`: the steps are the sections, the instructions show above the stage, the lesson's pass rules drive mastery, the coach and the critical notes; its tempo, plan and hands are applied. | unit: package round trip, invalid files refused, steps → sections, teacher threshold overrides the default, critical notes; storage v5; e2e: create → edit → save → export → delete → import → bad file refused → play in Learn with the teacher's step names, instructions and rule |
+
+Still open in C6.1: the **[HUMAN]** teacher pilot (2–3 teachers build a lesson for a real student) — `docs/OWNER_TEST_GUIDE.md` Session I and E5.
+
 ### C6.2 Lyrics (LRC) import and alignment (M)
 - Import LRC.
 - Line/word timings are stored in **ticks** as a separate lyric track, independent of note timing.

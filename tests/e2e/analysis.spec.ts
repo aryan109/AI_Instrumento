@@ -21,6 +21,7 @@ async function analyse(page: Page) {
 }
 
 test('analysis review: values show confidence; corrections persist, survive re-analysis, and revert', async ({ page }) => {
+  test.slow(); // five page loads, two analyses and a re-analysis
   await openInspector(page);
   const panel = await analyse(page);
   await expect(panel.getByTestId('an-key')).toContainText('sure');

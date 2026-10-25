@@ -47,8 +47,10 @@ import type { Frame } from './LearnStage';
 import CoachPanel from './CoachPanel';
 import type { AnalysisReview, SongAnalysis } from '@keysutra/music-core';
 import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
+import type { Lesson } from '@keysutra/timeline-schema';
+import { lessonCritical, lessonMastery, lessonSections, stepForSection } from '@keysutra/learning-engine';
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
-import { listExamples, loadSong, importMidi, type Song } from './songs';
+import { listExamples, loadSong, importMidi, lessonSong, type Song } from './songs';
 
 const LearnStage = dynamic(() => import('./LearnStage'), { ssr: false });
 
@@ -128,6 +130,8 @@ export default function LearnApp() {
   const [mode, setMode] = useState<LearnMode>('learn');
   const [loops, setLoops] = useState<LoopCount>(3);
   const [tempo, setTempo] = useState(0.75);
+  /** a teacher's lesson (C6.1): its steps, rules, tempo and instructions drive the session */
+  const [lesson, setLesson] = useState<Lesson | null>(null);
   const [theme, setTheme] = useState<ThemeId>('aurora');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [noteLabels, setNoteLabels] = useState<LabelMode>('western');
@@ -211,9 +215,15 @@ export default function LearnApp() {
   }, [song]);
   const useForm = prefs.size === 'form' && !!songForm;
   const sections = useMemo(
-    () => (timeline ? buildSections(timeline, { size: prefs.size === 'form' ? 'medium' : prefs.size, edits, form: useForm && songForm ? formIn(timeline, songForm) : undefined }) : []),
-    [timeline, prefs.size, edits, useForm, songForm],
+    () =>
+      !timeline
+        ? []
+        : lesson
+          ? lessonSections(timeline, lesson, edits)
+          : buildSections(timeline, { size: prefs.size === 'form' ? 'medium' : prefs.size, edits, form: useForm && songForm ? formIn(timeline, songForm) : undefined }),
+    [timeline, prefs.size, edits, useForm, songForm, lesson],
   );
+  const masteryRules = useMemo(() => lessonMastery(lesson), [lesson]);
   const plan = useMemo(
     () => buildBracketPlan(sections.length, { joinPrevious: prefs.joinPrevious, window: prefs.fromStart ? Infinity : 4 }),
     [sections.length, prefs.joinPrevious, prefs.fromStart],
@@ -253,19 +263,26 @@ export default function LearnApp() {
     libraryRef.current = openLibraryStore();
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnStores: unknown }).__learnStores = { results: storeRef.current, library: libraryRef.current };
     void refreshSaved();
-    // ?song=<id> opens a song (the library's "Continue"); otherwise the first example
-    const wanted = new URLSearchParams(window.location.search).get('song');
-    listExamples()
-      .then((names) => {
-        setExamples(names);
-        const first = names.find((n) => n.includes('piano_lead')) ?? names[0];
-        if (wanted) void openSong(wanted);
-        else if (first) void openSong(`example:${first}`);
-      })
-      .catch((e: Error) => {
-        setError(e.message);
-        if (wanted && !wanted.startsWith('example:')) void openSong(wanted);
-      });
+    // ?lesson=<id> opens a teacher's lesson; ?song=<id> a song (the library's "Continue"); otherwise the first example
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get('song');
+    const wantedLesson = params.get('lesson');
+    if (wantedLesson) {
+      void openLesson(wantedLesson);
+      listExamples().then(setExamples, () => undefined);
+    } else {
+      listExamples()
+        .then((names) => {
+          setExamples(names);
+          const first = names.find((n) => n.includes('piano_lead')) ?? names[0];
+          if (wanted) void openSong(wanted);
+          else if (first) void openSong(`example:${first}`);
+        })
+        .catch((e: Error) => {
+          setError(e.message);
+          if (wanted && !wanted.startsWith('example:')) void openSong(wanted);
+        });
+    }
     return () => {
       disposed = true;
       runnerRef.current?.dispose();
@@ -304,8 +321,28 @@ export default function LearnApp() {
     [updatePrefs],
   );
 
+  const openLesson = useCallback(
+    async (id: string) => {
+      const lib = libraryRef.current ?? openLibraryStore();
+      try {
+        const l = await lib.getLesson<Lesson>(id);
+        if (!l) throw new Error('That lesson is not on this device. Import its file on the Lessons page.');
+        const next = await lessonSong(l.source, lib);
+        const pos = await lib.getPosition(next.id);
+        await showSong(next);
+        setLesson(l);
+        updatePrefs({ plan: l.schedule.plan, joinPrevious: l.schedule.joinPrevious, hands: l.hands });
+        if (!pos) setTempo(l.tempo.start);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [showSong, updatePrefs],
+  );
+
   const openSong = useCallback(
     async (id: string) => {
+      setLesson(null);
       try {
         await showSong(await loadSong(id, libraryRef.current ?? openLibraryStore()));
       } catch (e) {
@@ -361,6 +398,7 @@ export default function LearnApp() {
       tempo,
       metronome,
       followMe: mode === 'test' && followMe,
+      critical: lesson ? lessonCritical(timeline, notes, lesson) : undefined,
       player: playerRef.current,
       chain: chainRef.current,
       onUi: setUi,
@@ -507,7 +545,7 @@ export default function LearnApp() {
     for (const r of history) m.set(keyOf(r), [...(m.get(keyOf(r)) ?? []), r]);
     return m;
   }, [history]);
-  const progressOf = useCallback((key: string): Progress => stageFor(byKey.get(key) ?? []), [byKey]);
+  const progressOf = useCallback((key: string): Progress => stageFor(byKey.get(key) ?? [], masteryRules), [byKey, masteryRules]);
   const unitKeys = useMemo(
     () => (sections.length ? (prefs.plan === 'bracket' ? plan.map((p) => rangeKey(sections, p.from, p.to)) : sections.map((x) => x.key)) : []),
     [sections, plan, prefs.plan],
@@ -547,10 +585,11 @@ export default function LearnApp() {
             now: Date.now(),
             hasNext,
             canShrink,
-            canSplit: prefs.plan === 'single' && section.noteCount >= 4,
+            canSplit: !lesson && prefs.plan === 'single' && section.noteCount >= 4,
+            mastery: masteryRules,
           })
         : null,
-    [section, prevSection, history, tempo, hasNext, canShrink, prefs.plan],
+    [section, prevSection, history, tempo, hasNext, canShrink, prefs.plan, lesson, masteryRules],
   );
   const recommendations = useMemo(
     () => (section && coachOut ? coachOut.suggestions.filter((x) => !dismissed.has(`${section.key}:${unitAttempts.length}:${x.id}`)) : []),
@@ -619,6 +658,9 @@ export default function LearnApp() {
         <nav className="learn-nav">
           <Link href="/" className="ghost">← Studio</Link>
           <Link href="/library" className="ghost">Library</Link>
+          <Link href={lesson ? `/lessons?lesson=${encodeURIComponent(lesson.id)}` : '/lessons'} className="ghost">
+            Lessons
+          </Link>
           {song && (
             <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">
               Results
@@ -874,6 +916,19 @@ export default function LearnApp() {
             </span>
           </div>
 
+          {lesson && section && (
+            <div className="lesson-card" data-testid="lesson-card">
+              <strong>
+                {lesson.title}
+                {lesson.author ? ` · by ${lesson.author}` : ''} · {lesson.difficulty} · aim for {Math.round(lesson.tempo.target * 100)}% tempo
+              </strong>
+              {(() => {
+                const st = stepForSection(lesson, section);
+                return st?.instructions ? <p data-testid="lesson-instructions">{st.instructions}</p> : <p className="hint">No instructions for this step.</p>;
+              })()}
+            </div>
+          )}
+
           <div className="stage-tools">
             <div className="seg" role="tablist" aria-label="View">
               {VIEW_CHOICES.map((v) => (
@@ -970,7 +1025,7 @@ export default function LearnApp() {
         </main>
 
         <aside className="learn-side">
-          {section && <CoachPanel unitName={section.name} progress={progress} recommendations={recommendations} encouragement={coachOut?.encouragement ?? []} disabled={running} onAct={actOn} onDismiss={dismiss} />}
+          {section && <CoachPanel unitName={section.name} progress={progress} recommendations={recommendations} encouragement={coachOut?.encouragement ?? []} rules={masteryRules} disabled={running} onAct={actOn} onDismiss={dismiss} />}
           <section>
             <h3>{mode === 'test' ? 'Score' : mode === 'rhythm' ? 'Rhythm' : mode === 'practise' ? 'Practice' : 'Playback'}</h3>
             {mode === 'rhythm' && (

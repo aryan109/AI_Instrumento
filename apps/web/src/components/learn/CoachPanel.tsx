@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_MASTERY_RULES, type CoachMessage, type CoachSuggestion, type Progress, type Recommendation } from '@keysutra/learning-engine';
+import { DEFAULT_MASTERY_RULES, type CoachMessage, type CoachSuggestion, type MasteryRules, type Progress, type Recommendation } from '@keysutra/learning-engine';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const STAGE_LABEL: Record<Progress['stage'], string> = {
@@ -17,6 +17,8 @@ interface Props {
   recommendations: (Recommendation | CoachSuggestion)[];
   /** specific, measured improvements (Sutra coach) */
   encouragement?: CoachMessage[];
+  /** a lesson's own pass rules (C6.1); default: the engine's */
+  rules?: MasteryRules;
   disabled: boolean;
   onAct: (rec: Recommendation) => void;
   onDismiss: (rec: Recommendation) => void;
@@ -39,11 +41,11 @@ const ACT_LABEL: Record<Recommendation['action']['kind'], string> = {
  * Suggestions always show their reason, how sure the coach is and the evidence it used, and are
  * never forced: "Not now" hides one and is logged like an accept.
  */
-export default function CoachPanel({ unitName, progress, recommendations, encouragement = [], disabled, onAct, onDismiss }: Props) {
+export default function CoachPanel({ unitName, progress, recommendations, encouragement = [], rules, disabled, onAct, onDismiss }: Props) {
   const [showMore, setShowMore] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [top, ...rest] = recommendations;
-  const need = DEFAULT_MASTERY_RULES;
+  const need = rules ?? DEFAULT_MASTERY_RULES;
   return (
     <section className="coach" aria-label="Progress and next step">
       <h3>Progress · {unitName}</h3>

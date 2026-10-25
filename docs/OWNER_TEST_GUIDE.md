@@ -268,6 +268,21 @@ For **3 songs**: in *Inspect*, accept or edit the sections (e.g. split the intro
 2. Read each suggestion and press **Why?** — the evidence it used. **Expect:** suggestions such as *Slow down*, *Rhythm only*, *Split this part in two*, *Review Section N*, *Join with Section N*, and after a long session with dropping scores *Maybe take a short break* (only a suggestion). Green lines name concrete improvements ("Timing improved from 72 % to 88 % on Section 3").
 3. **Expect:** it never says how you feel (frustrated, bored, tired …). Record any suggestion that was wrong, unclear, or annoying, and what you expected instead.
 
+## Session I — Custom lessons (≈ 30 min; then the teacher pilot E5)
+
+New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn header).
+
+### I1 Build a lesson yourself ✅
+1. *New lesson from* → pick a song (an example, or one you imported). The steps start as the automatic sections.
+2. On the piano roll, click a note to start a new step there (click a step's first note again to remove it). Switch to *key note* and click notes the student must not miss.
+3. Give steps titles and instructions (fingering, counting, hand position). Set difficulty, the pass rule (right notes / on time / passes in a row), plan and start/target tempo.
+4. **Save**, then **Try it in Learn →**. **Expect:** the sections are your steps with your titles, your instructions show above the stage, and the coach panel quotes your pass rule.
+5. **Export file**, delete the lesson, **Import a lesson file**: it comes back identical (the MIDI file travels inside the lesson file). Open it on another device's browser too (Session C).
+6. Record: what was slow or confusing, what a teacher would miss.
+
+### I2 Teacher pilot = E5 ✅ (C6.1 [HUMAN])
+Give 2–3 music teachers the steps in I1. Each builds a lesson for a real student and the student plays it. Measure the time to build it, where they got stuck, and what they would pay. Notes go in `evidence/phase-C6/teacher-pilot.md`.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |
@@ -276,7 +291,7 @@ For **3 songs**: in *Inspect*, accept or edit the sections (e.g. split the intro
 | E2 | A/B inside E1 | same | wait mode (Practise) vs. no wait (Test); Classic vs. Top-down view; small vs. medium sections | same | ✅ all switchable in the UI |
 | E3 | **Creator feedback** (P4 gate) | 3–5 creators / YouTubers | Watch and use the video export; would they use it, pay, or what instead? | write-up in `evidence/phase-P4/` | ✅ Studio + export, Performance Mode, packs, live /perform + recording |
 | E4 | Second beginner round (P5 gate, retention) | E1 people after a week | Return visit; measure return rate, coach-suggestion acceptance (`events` with kind `coach` in the JSON export) and improvement per session; compare followers vs. non-followers | [`docs/test-protocols/beginner-learning.md`](test-protocols/beginner-learning.md) + a week later | ✅ coach with evidence, accept/dismiss logged |
-| E5 | Teacher pilot (C6.1) | 2–3 teachers | Build a lesson for a real student | — | ⏳ custom lessons not built |
+| E5 | Teacher pilot (C6.1) | 2–3 teachers | Build a lesson for a real student | Session I | ✅ /lessons editor, lesson files, lessons in Learn |
 
 Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass section 1 within 10 minutes; median SUS ≥ 70; no participant blocked by a bug. Measure per participant: time to first pass, sections mastered, retries, tempo reached, SUS, confidence before/after, which recommendations they accepted (in the JSON export: `events`), comments.
 
@@ -301,7 +316,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| C6 / X3–X7 | Model-based analysis (beyond templates and rules), custom lessons, lyrics, cloud, sync, teacher studio | later phases |
+| C6.2–C6.5 / X3–X7 | Model-based analysis (beyond templates and rules), lyrics, arrangements, audio import, transcription, cloud, sync, teacher studio | later phases |
 
 ---
 

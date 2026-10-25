@@ -155,3 +155,19 @@ it('a v3 database upgrades to v4 and keeps its overrides', async () => {
   await s.setAnalysis('upload:a', { v: 1 });
   expect(await s.getAnalysis('upload:a')).toEqual({ v: 1 });
 });
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`lessons are kept on the device, newest first, and can be removed (${name})`, async () => {
+    const s = make();
+    await s.saveLesson({ id: 'a', title: 'A', updatedAt: 1 });
+    await s.saveLesson({ id: 'b', title: 'B', updatedAt: 2 });
+    await s.saveLesson({ id: 'a', title: 'A v2', updatedAt: 3 });
+    expect((await s.listLessons<{ id: string; title: string }>()).map((l) => l.title)).toEqual(['A v2', 'B']);
+    expect(await s.getLesson<{ title: string }>('b')).toMatchObject({ title: 'B' });
+    await s.deleteLesson('b');
+    expect(await s.getLesson('b')).toBeUndefined();
+  });
+}

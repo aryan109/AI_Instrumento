@@ -45,6 +45,11 @@ export interface SectionOptions {
    * When given, practice sections follow the song's own sections instead of the size heuristic.
    */
   form?: { start: number; label: string }[];
+  /**
+   * Lesson steps (C6.1): the note ids each section starts on, with optional names. When given,
+   * they replace the automatic sections (manual edits still apply on top).
+   */
+  steps?: { startNoteId: number; name?: string }[];
 }
 
 export const DEFAULT_SECTION_OPTIONS: SectionOptions = { size: 'medium', leadInBeats: 2 };
@@ -89,9 +94,23 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
   if (!timeline.notes.length) return [];
   const beatSec = 60 / (timeline.meta.bpm || 120);
   const items = timeline.notes.map((n) => ({ id: n.id, start: n.start, end: n.end, phrase: n.phraseId, note: n }));
-  const auto = opts.form?.length ? formGroups(timeline, opts.form, beatSec) : planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
+  const auto = opts.steps?.length
+    ? stepGroups(timeline, opts.steps.map((st) => st.startNoteId))
+    : opts.form?.length
+      ? formGroups(timeline, opts.form, beatSec)
+      : planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
   const groups = opts.edits ? applySectionEdits(timeline, auto, opts.edits) : auto;
   const sections = groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
+  if (opts.steps?.length) {
+    const named = new Map(opts.steps.map((st) => [st.startNoteId, st.name?.trim()]));
+    for (const sec of sections) {
+      const name = sec.noteIds.map((id) => named.get(id)).find((n) => n);
+      if (name) {
+        sec.label = name;
+        sec.name = `${sec.index + 1} · ${name}`;
+      }
+    }
+  }
   if (opts.form?.length) {
     const form = [...opts.form].sort((a, b) => a.start - b.start);
     for (const s of sections) {
@@ -101,6 +120,17 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
     }
   }
   return sections;
+}
+
+/** split the notes (by onset, chords kept together) where a step's start note sounds */
+function stepGroups(timeline: Timeline, startIds: number[]): TimelineNote[][] {
+  const starts = new Set(startIds);
+  const out: TimelineNote[][] = [];
+  for (const g of onsets(timeline)) {
+    if (!out.length || g.some((n) => starts.has(n.id))) out.push([...g]);
+    else out[out.length - 1].push(...g);
+  }
+  return out;
 }
 
 /** a note just before a section's downbeat (a pickup) still belongs to the new section */

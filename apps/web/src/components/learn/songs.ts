@@ -3,7 +3,7 @@
  * kept on this device (original bytes + timeline built on the device, deduplicated by content hash)
  * so they survive a reload and open again from the library. No service is needed to import.
  */
-import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
+import { assertTimeline, type LessonSource, type Timeline } from '@keysutra/timeline-schema';
 import { contentHash, type LibraryStore, type SavedSong } from '@keysutra/storage';
 import { buildPerformanceTimeline } from '@keysutra/music-core';
 
@@ -80,4 +80,34 @@ function toSong(saved: SavedSong<Timeline>): Song {
 export async function songBytes(id: string, library: LibraryStore): Promise<Uint8Array | null> {
   const saved = await library.getSong(id);
   return saved?.bytes ? new Uint8Array(saved.bytes) : null;
+}
+
+// ------------------------------------------------------------------ lessons (C6.1)
+
+const fromBase64 = (b64: string) => {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+
+export function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/**
+ * The song a lesson is built on: a bundled example (needs the analyzer), or the MIDI file the
+ * lesson carries, imported into this device's library (deduplicated by content hash).
+ */
+export async function lessonSong(source: LessonSource, library: LibraryStore): Promise<Song> {
+  if (source.kind === 'example') return loadExample(source.name);
+  const bytes = fromBase64(source.base64);
+  return importMidi(new File([bytes], source.fileName, { type: 'audio/midi' }), library);
+}
+
+/** the timeline a lesson's note ids refer to */
+export function lessonTimeline(song: Song, selection: 'lead' | 'all'): Timeline {
+  return selection === 'all' && song.timelineAll ? song.timelineAll : song.timeline;
 }

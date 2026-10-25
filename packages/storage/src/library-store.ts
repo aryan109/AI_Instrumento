@@ -102,6 +102,11 @@ export interface LibraryStore {
   /** the learner's decisions on top of the analysis; undefined clears them */
   getAnalysisReview<T>(songId: string): Promise<T | undefined>;
   setAnalysisReview<T>(songId: string, review: T | undefined): Promise<void>;
+  /** teacher-made lessons (C6.1); rows are lesson packages (`timeline-schema` LessonSchema) */
+  saveLesson<T extends { id: string }>(lesson: T): Promise<void>;
+  getLesson<T>(id: string): Promise<T | undefined>;
+  listLessons<T>(): Promise<T[]>;
+  deleteLesson(id: string): Promise<void>;
 }
 
 const newId = () => `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -112,6 +117,19 @@ export class MemoryLibraryStore implements LibraryStore {
   private events: LearnerEvent[] = [];
   private overrides = new Map<string, SectionOverride>();
   private analysis = new Map<string, AnalysisRow>();
+  private lessons = new Map<string, unknown>();
+  async saveLesson<T extends { id: string }>(lesson: T) {
+    this.lessons.set(lesson.id, structuredClone(lesson));
+  }
+  async getLesson<T>(id: string) {
+    return this.lessons.get(id) as T | undefined;
+  }
+  async listLessons<T>() {
+    return [...this.lessons.values()].sort((a, b) => ((b as { updatedAt?: number }).updatedAt ?? 0) - ((a as { updatedAt?: number }).updatedAt ?? 0)) as T[];
+  }
+  async deleteLesson(id: string) {
+    this.lessons.delete(id);
+  }
   async getAnalysis<T>(songId: string) {
     return this.analysis.get(analysisKey(songId, 'result'))?.data as T | undefined;
   }
@@ -252,6 +270,19 @@ export class IndexedDbLibraryStore implements LibraryStore {
   async listEvents(songId: string) {
     const rows = (await req((await this.store('events', 'readonly')).index('songId').getAll(songId))) as LearnerEvent[];
     return rows.sort((a, b) => a.at - b.at);
+  }
+  async saveLesson<T extends { id: string }>(lesson: T) {
+    await req((await this.store('lessons', 'readwrite')).put(lesson));
+  }
+  async getLesson<T>(id: string) {
+    return (await req((await this.store('lessons', 'readonly')).get(id))) as T | undefined;
+  }
+  async listLessons<T>() {
+    const rows = (await req((await this.store('lessons', 'readonly')).getAll())) as T[];
+    return rows.sort((a, b) => ((b as { updatedAt?: number }).updatedAt ?? 0) - ((a as { updatedAt?: number }).updatedAt ?? 0));
+  }
+  async deleteLesson(id: string) {
+    await req((await this.store('lessons', 'readwrite')).delete(id));
   }
   private async getRow(songId: string, kind: AnalysisRow['kind']) {
     return (await req((await this.store('analysis', 'readonly')).get(analysisKey(songId, kind)))) as AnalysisRow | undefined;

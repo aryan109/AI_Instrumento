@@ -89,6 +89,8 @@ export interface RunnerDeps {
   metronome: boolean;
   /** Test variant: the music waits for you (no fixed tempo); rhythm judged at your own tempo */
   followMe?: boolean;
+  /** key notes a test must not miss; default: the automatic choice (a lesson can set its own, C6.1) */
+  critical?: Set<number>;
   player: PerformancePlayer;
   chain: PianoChain | null;
   onUi: (ui: RunnerUi) => void;
@@ -148,7 +150,7 @@ export class ModeRunner {
 
   constructor(private readonly d: RunnerDeps) {
     this.firstNote = d.section.firstNote;
-    this.critical = criticalNoteIds(d.timeline, d.notes);
+    this.critical = d.critical ?? criticalNoteIds(d.timeline, d.notes);
   }
 
   get running() {

@@ -176,6 +176,7 @@ test('test mode scores right, wrong and missed notes live and saves the result',
 });
 
 test('results survive a reload (IndexedDB)', async ({ page }) => {
+  test.slow(); // plays a whole section in Practise mode, then reloads
   await openLearn(page);
   await chooseMode(page, /Practise/);
   await page.locator('.seg button', { hasText: '1×' }).click();
