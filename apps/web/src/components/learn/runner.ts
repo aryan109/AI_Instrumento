@@ -150,7 +150,10 @@ export class ModeRunner {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastFeedback: RunnerUi['lastFeedback'];
 
-  constructor(private readonly d: RunnerDeps) {
+  /** a tempo asked for while Learn plays: it takes effect at the next bar line (song seconds) */
+  private pendingTempo: { tempo: number; at: number } | null = null;
+
+  constructor(private d: RunnerDeps) {
     this.firstNote = d.section.firstNote;
     this.critical = d.critical ?? criticalNoteIds(d.timeline, d.notes);
   }
@@ -318,10 +321,37 @@ export class ModeRunner {
     return this.statesCache.map;
   }
 
+  /** whether the tempo can change now: always when stopped; while playing in Learn and Practise
+   *  (Test and Rhythm are scored at the tempo they started with) */
+  canChangeTempo(): boolean {
+    return this.state === 'idle' || this.state === 'finished' || this.d.mode === 'learn' || this.d.mode === 'practise';
+  }
+
+  /**
+   * A new tempo. Stopped: from the next start. Learn (playing): at the next bar line, so the music
+   * never lurches mid-bar. Practise: at once (the music waits for you anyway).
+   */
+  setTempo(tempo: number) {
+    if (tempo === this.d.tempo && !this.pendingTempo) return;
+    if (this.state === 'running' && this.d.mode === 'learn') {
+      const t = this.d.player.time;
+      const next = this.d.timeline.beats.find((b) => b.beat === 1 && b.t > t + 0.02);
+      this.pendingTempo = { tempo, at: next ? next.t : t };
+      return;
+    }
+    this.pendingTempo = null;
+    this.d = { ...this.d, tempo };
+  }
+
   private advance(now: number): number {
     const { mode, section } = this.d;
     if (mode === 'learn') {
       if (this.state !== 'running' || !this.looper) return this.state === 'finished' ? section.end : this.d.player.isPlaying ? this.d.player.time : this.idleTime;
+      if (this.pendingTempo && this.d.player.time >= this.pendingTempo.at - 0.01) {
+        this.d = { ...this.d, tempo: this.pendingTempo.tempo };
+        this.d.player.setRate(this.pendingTempo.tempo);
+        this.pendingTempo = null;
+      }
       const t = this.d.player.time;
       const action = this.looper.update(t);
       if (action.kind === 'restart') {

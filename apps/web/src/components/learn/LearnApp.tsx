@@ -473,6 +473,11 @@ export default function LearnApp() {
   }, [handChoice, prefs.hearOtherHand, playerTimeline]);
 
   // ------------------------------------------------------------------ runner lifecycle
+  // the tempo is handed to the running runner (it may change while Learn / Practise play),
+  // so changing it does not rebuild the runner and stop the music
+  const tempoRef = useRef(tempo);
+  tempoRef.current = tempo;
+  useEffect(() => runnerRef.current?.setTempo(tempo), [tempo]);
   const buildRunner = useCallback(() => {
     if (!song || !timeline || !section || !playerRef.current) return null;
     runnerRef.current?.dispose();
@@ -482,7 +487,7 @@ export default function LearnApp() {
       notes,
       mode,
       loops,
-      tempo,
+      tempo: tempoRef.current,
       metronome,
       followMe: mode === 'test' && followMe,
       critical: lesson ? lessonCritical(timeline, notes, lesson) : undefined,
@@ -502,7 +507,7 @@ export default function LearnApp() {
     runnerRef.current = runner;
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnRunner: ModeRunner }).__learnRunner = runner;
     return runner;
-  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory, masteryRules, lesson, instrument]);
+  }, [song, timeline, section, notes, mode, loops, metronome, followMe, refreshHistory, masteryRules, lesson, instrument]);
 
   // a fresh idle runner whenever the selection changes, so the stage shows the right section
   useEffect(() => {
@@ -995,7 +1000,7 @@ export default function LearnApp() {
             )}
             <label className="tempo">
               Tempo {Math.round(tempo * 100)}%
-              <input type="range" min={0.25} max={1.25} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} onPointerUp={(e) => song && track({ type: 'tempo_changed', songId: song.id, from: tempoAtGrab.current, to: Number((e.target as HTMLInputElement).value) })} onPointerDown={() => (tempoAtGrab.current = tempo)} disabled={running} />
+              <input type="range" min={0.25} max={1.25} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} onPointerUp={(e) => song && track({ type: 'tempo_changed', songId: song.id, from: tempoAtGrab.current, to: Number((e.target as HTMLInputElement).value) })} onPointerDown={() => (tempoAtGrab.current = tempo)} disabled={running && !(mode === 'learn' || mode === 'practise')} title={running && !(mode === 'learn' || mode === 'practise') ? 'A test is scored at the tempo it started with' : undefined} data-testid="tempo-slider" />
               <small>
                 {Math.round((timeline?.meta.bpm ?? 120) * tempo)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' · steady' : ''}
               </small>

@@ -213,3 +213,58 @@ test('the example songs ship with the app: Learn opens them with the analyzer un
   await page.goto('/library');
   await expect(page.locator('.song-row', { hasText: 'jan gan man_piano_lead' })).toBeVisible();
 });
+
+test('tempo changes while Learn plays: no restart, the new tempo starts on a bar line; locked in a Test', async ({ page }) => {
+  test.slow();
+  await page.goto('/learn');
+  await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('.seg button', { hasText: '∞' }).click();
+  await page.locator('.learn-controls .play').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__learnRunner?.state)).toBe('running');
+  const slider = page.getByTestId('tempo-slider');
+  await expect(slider).toBeEnabled();
+  const before = await page.evaluate(() => {
+    const r = (window as any).__learnRunner;
+    (window as any).__sameRunner = r;
+    return r.d.player.playbackRate;
+  });
+  await slider.fill('0.9');
+  // the same runner keeps playing, and within a bar or two it plays at 90 %
+  await expect.poll(() => page.evaluate(() => (window as any).__learnRunner.d.player.playbackRate), { timeout: 15_000 }).toBeCloseTo(0.9, 5);
+  expect(before).not.toBeCloseTo(0.9, 5);
+  expect(await page.evaluate(() => (window as any).__learnRunner === (window as any).__sameRunner && (window as any).__learnRunner.state === 'running')).toBe(true);
+  await page.locator('.learn-controls .play').click(); // stop
+  await page.locator('.mode-tabs button', { hasText: /Test/ }).click();
+  await page.locator('.learn-controls .play').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__learnRunner?.state)).not.toBe('idle');
+  await expect(slider).toBeDisabled();
+});
+
+test('a slower tempo never changes pitch: the same frequencies, only longer notes', async ({ page }) => {
+  test.slow();
+  await page.goto('/learn');
+  await expect(page.locator('.learn-sections li').first()).toBeVisible({ timeout: 30_000 });
+  const run = async (rate: number) =>
+    page.evaluate(async (rate) => {
+      const player = (window as any).__learnRunner.d.player;
+      await player.init();
+      const sampler = player.chain.sampler;
+      const real = sampler.triggerAttackRelease.bind(sampler);
+      const got: [number, number][] = [];
+      sampler.triggerAttackRelease = (f: number, d: number, t: number, v: number) => (got.push([Math.round(f * 1000) / 1000, d]), real(f, d, t, v));
+      player.setRate(rate);
+      player.seek(player.notes[0].start - 0.05);
+      await player.play();
+      await new Promise((r) => setTimeout(r, 1600 / rate));
+      player.pause();
+      sampler.triggerAttackRelease = real;
+      return got.slice(0, 4);
+    }, rate);
+  const full = await run(1);
+  const half = await run(0.5);
+  expect(full.length).toBeGreaterThanOrEqual(3);
+  for (let i = 0; i < Math.min(full.length, half.length); i++) {
+    expect(half[i][0]).toBe(full[i][0]); // same pitch
+    expect(half[i][1]).toBeCloseTo(full[i][1] * 2, 3); // twice as long
+  }
+});
