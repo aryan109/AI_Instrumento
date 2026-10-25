@@ -33,6 +33,8 @@ interface Props {
   framing?: 'full' | 'song' | 'follow';
   /** the song's lyric track, offered as a karaoke line in the video */
   lyrics?: LyricTrack;
+  /** offer guitar / drum videos (the song has those parts, or a guitar can play its melody) */
+  instruments?: ('piano' | 'guitar' | 'drums')[];
 }
 
 interface Progress {
@@ -45,7 +47,8 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops, framing = 'full', lyrics }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops, framing = 'full', lyrics, instruments = ['piano', 'guitar'] }: Props) {
+  const [instrument, setInstrument] = useState<'piano' | 'guitar' | 'drums'>(instruments[0] ?? 'piano');
   const [withLyrics, setWithLyrics] = useState(false);
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
@@ -64,7 +67,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, framing, drops: drops?.length ? drops : undefined, lyrics: lyrics && withLyrics ? lyrics : undefined }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, framing, instrument, drops: drops?.length ? drops : undefined, lyrics: lyrics && withLyrics ? lyrics : undefined }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -116,6 +119,15 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
           </button>
         ))}
       </div>
+      {instruments.length > 1 && (
+        <div className="seg" role="group" aria-label="Video of" data-testid="export-instrument">
+          {instruments.map((i) => (
+            <button key={i} className={instrument === i ? 'on' : ''} aria-pressed={instrument === i} onClick={() => setInstrument(i)}>
+              {i === 'piano' ? 'Piano' : i === 'guitar' ? 'Guitar (tab)' : 'Drums'}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="seg">
         {[30, 60].map((f) => (
           <button key={f} className={fps === f ? 'on' : ''} onClick={() => setFps(f)}>

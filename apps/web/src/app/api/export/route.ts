@@ -41,6 +41,8 @@ interface Body {
   /** Performance Mode drop points, song seconds (P4.3 / P5.3) */
   drops?: number[];
   framing?: 'full' | 'song' | 'follow';
+  /** a guitar or drum video of that part (C6.6) */
+  instrument?: 'piano' | 'guitar' | 'drums';
   /** karaoke lyric track (music-core LyricTrack, ticks) */
   lyrics?: { version: 1; lines: { tick: number; text: string; words?: { tick: number; text: string }[] }[] };
 }
@@ -100,6 +102,7 @@ export async function POST(req: Request) {
     (body.pack !== undefined && !PACKS.includes(body.pack)) ||
     (body.lyrics !== undefined && !validLyrics(body.lyrics)) ||
     (body.framing !== undefined && !['full', 'song', 'follow'].includes(body.framing)) ||
+    (body.instrument !== undefined && !['piano', 'guitar', 'drums'].includes(body.instrument)) ||
     (body.drops !== undefined && (!Array.isArray(body.drops) || body.drops.length > 64 || !body.drops.every((d) => typeof d === 'number' && Number.isFinite(d) && d >= 0 && d < 36000)))
   ) {
     return new Response('invalid export request', { status: 400 });
@@ -120,6 +123,7 @@ export async function POST(req: Request) {
     ...(body.pack ? ['--pack', body.pack] : []),
     ...(body.lyrics ? ['--lyrics', writeLyrics(body.lyrics)] : []),
     '--framing', body.framing ?? 'full',
+    ...(body.instrument && body.instrument !== 'piano' ? ['--instrument', body.instrument] : []),
     ...(body.drops?.length ? ['--drops', body.drops.map((d) => d.toFixed(4)).join(',')] : []),
     '--json-progress',
   ];

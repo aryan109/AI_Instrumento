@@ -5,7 +5,14 @@ import { bendAt, drumLanes, fretX, guitarLayout, guitarPosition, renderDrums, re
 function recorder() {
   const log: string[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
-    get: (_, k: string) => (k in target ? target[k] : (...args: unknown[]) => void log.push(`${k}(${args.map((a) => (typeof a === 'number' ? a.toFixed(2) : String(a))).join(',')})`)),
+    get: (_, k: string) =>
+      k in target
+        ? target[k]
+        : (...args: unknown[]) => {
+            log.push(`${k}(${args.map((a) => (typeof a === 'number' ? a.toFixed(2) : String(a))).join(',')})`);
+            // gradients: an object that records its colour stops too
+            if (k.startsWith('create')) return { addColorStop: (o: number, c: string) => void log.push(`stop(${o.toFixed(2)},${c})`) };
+          },
     set: (_, k: string, v) => (log.push(`${k}=${v}`), true),
   });
   const target: Record<string, unknown> = {};

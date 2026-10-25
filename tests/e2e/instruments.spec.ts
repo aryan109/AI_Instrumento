@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 /** guitar and drum views: Learn with an e-kit and a MIDI guitar (mocked Web MIDI), Perform live and recorded */
@@ -103,4 +104,34 @@ test('perform on drums: the kit lights what you hit; a recorded take comes back 
   const href = await page.getByTestId('rec-saved').getByRole('link', { name: 'Practise it' }).getAttribute('href');
   await page.goto(href!);
   await expect(page.getByTestId('instrument-choice').getByRole('tab', { name: 'Drums' })).toBeEnabled({ timeout: 30_000 });
+});
+
+test('a drum take exports as a drum video: lanes and kit, the right length, with sound', async ({ page }) => {
+  test.slow();
+  await page.goto('/perform');
+  await expect.poll(() => page.evaluate(() => typeof (window as any).__perform?.press), { timeout: 30_000 }).toBe('function');
+  await page.getByTestId('perform-instrument').selectOption('drums');
+  await page.getByTestId('rec-start').click();
+  for (const p of [36, 42, 38, 42, 36, 46, 38, 49]) {
+    await page.evaluate((n) => (window as any).__perform.press(n, 100), p);
+    await page.waitForTimeout(150);
+    await page.evaluate((n) => (window as any).__perform.release(n), p);
+  }
+  await page.getByTestId('rec-stop').click();
+  const panel = page.getByTestId('rec-saved');
+  await expect(panel.getByTestId('export-instrument').getByRole('button', { name: 'Drums' })).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: '720P' }).click();
+  await panel.getByRole('button', { name: '30 fps' }).click();
+  await panel.getByRole('button', { name: /Render vertical MP4/ }).click();
+  const link = panel.getByRole('link', { name: /Download .*\.mp4/ });
+  await expect(link).toBeVisible({ timeout: 240_000 });
+  const name = (await link.innerText()).replace(/^Download /, '');
+  expect(name).toContain('_drums_');
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames,width,height', '-of', 'json', path.resolve('out', name)]).toString());
+  const video = probe.streams.find((s: any) => s.codec_type === 'video');
+  expect([video.width, video.height]).toEqual([720, 1280]);
+  expect(probe.streams.some((s: any) => s.codec_type === 'audio')).toBe(true);
+  const tl = JSON.parse(readFileSync(path.resolve('out', name.replace(/\.mp4$/, '.timeline.json')), 'utf8'));
+  expect(tl.meta.instrument).toBe('drums');
+  expect(Math.abs(Number(video.nb_read_frames) - Math.ceil((tl.meta.trimEnd - tl.meta.trimStart) * 30))).toBeLessThanOrEqual(1);
 });

@@ -40,6 +40,7 @@ const { values: opt } = parseArgs({
     pack: { type: 'string' },
     drops: { type: 'string' },
     framing: { type: 'string', default: 'full' },
+    instrument: { type: 'string' },
     lyrics: { type: 'string' },
     bench: { type: 'string' },
     hash: { type: 'boolean', default: false },
@@ -56,6 +57,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   console.log(`Usage: npm run export -- --file <song.mid> [options]
   --timeline <json>      use a prebuilt timeline instead of --file
   --selection lead|all   parts to include (default lead)
+  --instrument guitar|drums   a guitar (tab + fretboard) or drum (lanes + kit) video of that part
   --theme aurora|royal-gold|tiranga|synthwave|mono
   --labels none|western|sargam      note names on the falling notes
   --key-labels none|western|sargam  note names on the piano keys (default western)
@@ -115,9 +117,21 @@ function progress(p) {
 }
 
 // ---------------------------------------------------------------- 1. timeline
-const work = path.join(ROOT, '.cache', 'export');
+// a work folder per export, so two exports at once never share files
+const work = path.join(ROOT, '.cache', 'export', `job-${process.pid}-${Date.now().toString(36)}`);
 mkdirSync(work, { recursive: true });
 let timelinePath = opt.timeline ? path.resolve(opt.timeline) : null;
+if (opt.instrument && !['guitar', 'drums'].includes(opt.instrument)) throw new Error('--instrument must be guitar or drums');
+if (opt.instrument && !opt.file) throw new Error('--instrument needs --file (the MIDI song)');
+if (opt.instrument) {
+  // guitar / drum video: the instrument's part, with the app's own builder (music-core)
+  timelinePath = path.join(work, `timeline.${opt.instrument}.json`);
+  progress({ stage: 'analyse', message: `${opt.instrument} part of ${path.basename(opt.file)}` });
+  const script = path.join(work, 'instrument-timeline.mjs');
+  await esbuild.build({ entryPoints: [path.join(HERE, 'instrument-timeline.ts')], bundle: true, platform: 'node', format: 'esm', outfile: script, logLevel: 'error' });
+  const r = spawnSync(process.execPath, [script, path.resolve(opt.file), opt.instrument, timelinePath], { cwd: ROOT, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`could not build the ${opt.instrument} part: ${r.stderr || r.error}`);
+}
 if (!timelinePath) {
   timelinePath = path.join(work, 'timeline.json');
   progress({ stage: 'analyse', message: `analysing ${path.basename(opt.file)}` });
@@ -140,7 +154,7 @@ const lyrics = opt.lyrics ? JSON.parse(readFileSync(path.resolve(opt.lyrics), 'u
 const title = opt.title ?? timeline.meta.title;
 const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'render';
 const outFile = path.resolve(
-  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.view === 'classic' ? '' : opt.view + '_'}${opt.pack ?? opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
+  opt.out ?? path.join(ROOT, 'out', `${slug}_${opt.instrument ? opt.instrument + '_' : ''}${opt.view === 'classic' ? '' : opt.view + '_'}${opt.pack ?? opt.theme}_${opt.aspect.replace(':', 'x')}_${opt.res}${fps}.mp4`),
 );
 mkdirSync(path.dirname(outFile), { recursive: true });
 
@@ -306,7 +320,8 @@ try {
     // guard against encoders that ignore the requested bitrate (seen with AMD at 4K)
     const actual = (statSync(videoPath).size * 8) / (result.frames / fps);
     progress({ stage: 'video', message: `bitrate ${(actual / 1e6).toFixed(1)} Mbps (target ${(bitrate / 1e6).toFixed(0)})` });
-    if (actual < bitrate * 0.25) {
+    // flat 2D guitar / drum views compress far below any target: only the 3D engine is checked
+    if (!opt.instrument && actual < bitrate * 0.25) {
       throw new Error(
         `encoder ignored the bitrate (${(actual / 1e6).toFixed(1)} of ${(bitrate / 1e6).toFixed(0)} Mbps); retry with a lower --bitrate`,
       );
@@ -315,7 +330,7 @@ try {
 
   let hasAudio = !opt['no-audio'];
   if (hasAudio) {
-    progress({ stage: 'audio', message: 'rendering piano audio offline (Salamander Grand)' });
+    progress({ stage: 'audio', message: opt.instrument ? `rendering ${opt.instrument} audio offline` : 'rendering piano audio offline (Salamander Grand)' });
     try {
       const { seconds } = await page.evaluate(() => window.__renderAudio());
       await new Promise((r) => audioOut.end(r));
@@ -357,14 +372,13 @@ try {
   const code = await new Promise((r) => ff.on('close', r));
   if (code !== 0) throw new Error(`ffmpeg exited with ${code}`);
   ok = true;
+  // the timeline the video was made from, next to it (frame counts and note times can be checked)
+  copyFileSync(timelinePath, outFile.replace(/\.mp4$/i, '') + '.timeline.json');
   progress({ stage: 'done', file: path.basename(outFile), message: `wrote ${outFile}` });
   }
 } finally {
   await browser.close();
   server.close();
   await Promise.all([videoOut, audioOut].map((s) => (s.writableEnded ? null : new Promise((r) => s.end(r)))));
-  if (ok && !process.env.KEEP_TEMP) {
-    rmSync(videoPath, { force: true });
-    rmSync(audioPath, { force: true });
-  }
+  if (ok && !process.env.KEEP_TEMP) rmSync(work, { recursive: true, force: true });
 }

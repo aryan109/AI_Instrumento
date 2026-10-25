@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// WEB_PORT: run the web app on another port when 3000 is taken by something else
+const PORT = Number(process.env.WEB_PORT || 3000);
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30000,
@@ -11,7 +14,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 4,
   reporter: 'html',
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3000',
+    baseURL: process.env.BASE_URL || `http://localhost:${PORT}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -23,8 +26,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev:web',
-    url: 'http://localhost:3000',
+    // another port: run Next from apps/web, as `npm run dev` does (the export route finds the repo from there)
+    command: PORT === 3000 ? 'npm run dev:web' : `npm run predev && npx next dev -p ${PORT}`,
+    cwd: PORT === 3000 ? undefined : 'apps/web',
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60000,
   },

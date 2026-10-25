@@ -12,6 +12,7 @@
  * always fits the full width.
  */
 import type { LiveOverlay } from './engine';
+import { drawKit, type KitHit } from './drum-kit';
 
 export interface GuitarViewNote {
   id: number;
@@ -334,13 +335,6 @@ export const DRUM_COLORS: Record<DrumLane, string> = {
 export const DRUM_SHORT: Record<DrumLane, string> = {
   crash: 'Crash', ride: 'Ride', hatOpen: 'Open HH', hatClosed: 'Hi-hat', hatPedal: 'HH pedal', snare: 'Snare', rim: 'Rim', tomHigh: 'Tom 1', tomMid: 'Tom 2', tomLow: 'Floor', kick: 'Kick',
 };
-/** pad centres on the kit drawing (0–1 of its box) and radius (of its height) */
-const PADS: Record<DrumLane, [number, number, number]> = {
-  hatClosed: [0.12, 0.48, 0.17], hatOpen: [0.12, 0.48, 0.17], hatPedal: [0.17, 0.86, 0.09],
-  crash: [0.24, 0.17, 0.2], snare: [0.32, 0.62, 0.17], rim: [0.32, 0.62, 0.17],
-  tomHigh: [0.42, 0.3, 0.13], tomMid: [0.58, 0.3, 0.13], kick: [0.5, 0.7, 0.24], tomLow: [0.72, 0.62, 0.18], ride: [0.86, 0.3, 0.21],
-};
-
 export function drumLanes(notes: DrumViewNote[]): DrumLane[] {
   const used = new Set(notes.map((n) => n.lane));
   return KIT_ORDER.filter((l) => used.has(l) && l !== 'kick');
@@ -351,100 +345,99 @@ export function renderDrums(ctx: CanvasRenderingContext2D, w: number, h: number,
   const lanes = opts.lanes ?? drumLanes(notes);
   const portrait = h > w;
   const pad = Math.max(8, Math.min(w, h) * 0.03);
-  const kitH = Math.min(h * (portrait ? 0.32 : 0.36), (w - 2 * pad) * 0.5);
+  // the kit gets the larger share: it is the picture people watch
+  const kitH = Math.min(h * (portrait ? 0.38 : 0.46), (w - 2 * pad) * 0.48);
   const hw = { x: pad, y: pad, w: w - 2 * pad, h: h - kitH - 3 * pad };
   const kit = { x: pad, y: h - pad - kitH, w: w - 2 * pad, h: kitH };
-  const hitY = hw.y + hw.h * 0.9;
+  const hitY = hw.y + hw.h * 0.88;
   const pxPerSec = (hitY - hw.y) / look;
   const yOf = (sec: number) => hitY - (sec - t) * pxPerSec;
   const laneW = hw.w / Math.max(1, lanes.length);
   const laneX = (l: DrumLane) => hw.x + lanes.indexOf(l) * laneW + laneW / 2;
   ctx.save();
-  ctx.fillStyle = BG;
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#07060f');
+  bg.addColorStop(1, '#0d0a18');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
-  // lanes and their names at the hit line
+  // lanes: a soft column of each piece's colour that brightens toward the hit line
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `${Math.round(Math.min(13, laneW * 0.16))}px system-ui, sans-serif`;
+  ctx.font = `600 ${Math.round(Math.min(13, laneW * 0.16))}px system-ui, sans-serif`;
   lanes.forEach((l, i) => {
-    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.06)';
-    ctx.fillRect(hw.x + i * laneW, hw.y, laneW, hw.h);
+    const g = ctx.createLinearGradient(0, hw.y, 0, hitY);
+    g.addColorStop(0, 'rgba(255,255,255,0.01)');
+    g.addColorStop(1, `${DRUM_COLORS[l]}22`);
+    ctx.fillStyle = g;
+    ctx.fillRect(hw.x + i * laneW + 1, hw.y, laneW - 2, hw.h);
     ctx.fillStyle = DRUM_COLORS[l];
     ctx.fillText(DRUM_SHORT[l], laneX(l), hitY + (hw.y + hw.h - hitY) / 2 + 2);
   });
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  // the hit line, glowing
+  ctx.shadowColor = 'rgba(255,255,255,0.8)';
+  ctx.shadowBlur = opts.reducedMotion ? 0 : 12;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(hw.x, hitY);
   ctx.lineTo(hw.x + hw.w, hitY);
   ctx.stroke();
+  ctx.shadowBlur = 0;
 
-  const due = new Map<DrumLane, number>(); // lane → how recently it was due (0 = now … 1 = long ago)
-  const i0 = from(notes, t - 0.4);
-  const gemH = Math.max(8, Math.min(18, laneW * 0.18));
+  // notes: glossy gems (the kick a bar across); a burst at the line when each one lands
+  const hits = new Map<DrumLane, KitHit>();
+  const i0 = from(notes, t - 1.2);
+  const gemH = Math.max(9, Math.min(20, laneW * 0.2));
   for (let i = i0; i < notes.length; i++) {
     const n = notes[i];
     if (n.start > t + look) break;
-    const y = yOf(n.start);
     const ago = t - n.start;
-    if (ago >= 0 && ago < 0.2) due.set(n.lane, Math.min(due.get(n.lane) ?? 1, ago / 0.2));
+    if (ago >= 0) {
+      const prev = hits.get(n.lane);
+      if (!prev || ago < prev.age) hits.set(n.lane, { age: ago, velocity: n.velocity });
+    }
+    if (ago > 0.4) continue;
+    const y = yOf(n.start);
     const state = opts.noteStates?.get(n.id);
-    ctx.globalAlpha = ago > 0 ? Math.max(0, 1 - ago / 0.4) : 1;
     const color = state === 'missed' || state === 'wrong' ? BAD : DRUM_COLORS[n.lane];
-    ctx.fillStyle = color;
-    if (n.lane === 'kick') {
-      roundRect(ctx, hw.x + 4, y - gemH * 0.3, hw.w - 8, gemH * 0.6, gemH * 0.3);
-      ctx.fill();
-    } else {
-      const gw = laneW * 0.72 * (0.75 + 0.25 * (n.velocity / 127));
-      roundRect(ctx, laneX(n.lane) - gw / 2, y - gemH / 2, gw, gemH, gemH / 2);
-      ctx.fill();
+    ctx.globalAlpha = ago > 0 ? Math.max(0, 1 - ago / 0.4) : 1;
+    const x0 = n.lane === 'kick' ? hw.x + 4 : laneX(n.lane) - (laneW * 0.72 * (0.75 + 0.25 * (n.velocity / 127))) / 2;
+    const gw = n.lane === 'kick' ? hw.w - 8 : laneW * 0.72 * (0.75 + 0.25 * (n.velocity / 127));
+    const gh = n.lane === 'kick' ? gemH * 0.6 : gemH;
+    const gloss = ctx.createLinearGradient(0, y - gh / 2, 0, y + gh / 2);
+    gloss.addColorStop(0, '#ffffff');
+    gloss.addColorStop(0.35, color);
+    gloss.addColorStop(1, `${color}99`);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = opts.reducedMotion ? 0 : 10;
+    ctx.fillStyle = gloss;
+    roundRect(ctx, x0, y - gh / 2, gw, gh, gh / 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (ago >= 0 && ago < 0.25 && !opts.reducedMotion) {
+      const k = 1 - ago / 0.25;
+      const cx = n.lane === 'kick' ? hw.x + hw.w / 2 : laneX(n.lane);
+      const burst = ctx.createRadialGradient(cx, hitY, 0, cx, hitY, laneW * 0.6 * (1.4 - k * 0.4));
+      burst.addColorStop(0, `rgba(255,255,255,${0.7 * k})`);
+      burst.addColorStop(0.4, `${color}88`);
+      burst.addColorStop(1, `${color}00`);
+      ctx.fillStyle = burst;
+      ctx.fillRect(cx - laneW, hitY - laneW, laneW * 2, laneW * 2);
     }
   }
   ctx.globalAlpha = 1;
 
   // the kit
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  roundRect(ctx, kit.x, kit.y, kit.w, kit.h, 10);
-  ctx.fill();
-  const kitW = Math.min(kit.w, kit.h * 2.1);
-  const kx = kit.x + (kit.w - kitW) / 2;
-  const present = new Set<DrumLane>([...lanes, ...(notes.some((n) => n.lane === 'kick') ? (['kick'] as DrumLane[]) : [])]);
-  for (const l of KIT_ORDER) {
-    if ((l === 'hatOpen' || l === 'rim') && !present.has(l)) continue;
-    const [px, py, pr] = PADS[l];
-    const x = kx + px * kitW;
-    const y = kit.y + py * kit.h;
-    const rad = pr * kit.h * 0.55;
-    const d = due.get(l === 'hatOpen' ? 'hatOpen' : l);
-    const hit = opts.pressedLanes?.get(l);
-    ctx.globalAlpha = present.has(l) ? 1 : 0.35;
-    ctx.fillStyle = l === 'kick' ? '#1b1630' : '#191426';
-    ctx.strokeStyle = DRUM_COLORS[l];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (d !== undefined) {
-      ctx.globalAlpha = opts.reducedMotion ? 0.8 : 1 - d * 0.7;
-      ctx.fillStyle = DRUM_COLORS[l];
-      ctx.beginPath();
-      ctx.arc(x, y, rad * (opts.reducedMotion ? 1 : 1 - d * 0.25), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (hit !== undefined) {
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = hit ? OK : BAD;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x, y, rad + 5, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+  const kitW = Math.min(kit.w, kit.h * 2.15);
+  const box = { x: kit.x + (kit.w - kitW) / 2, y: kit.y, w: kitW, h: kit.h };
+  const used = new Set<DrumLane>(notes.map((n) => n.lane));
+  for (const l of lanes) used.add(l);
+  drawKit(ctx, box, { hits, pressed: opts.pressedLanes, used, t, reducedMotion: opts.reducedMotion });
+  if (opts.title) {
+    ctx.textAlign = 'right';
     ctx.fillStyle = TEXT;
-    ctx.font = `${Math.round(Math.max(9, Math.min(13, rad * 0.45)))}px system-ui, sans-serif`;
-    ctx.fillText(DRUM_SHORT[l], x, y);
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText(opts.title, hw.x + hw.w, hw.y + 8);
   }
   void live;
   ctx.restore();

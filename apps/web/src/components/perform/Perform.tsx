@@ -357,7 +357,7 @@ export default function Perform() {
                 <option value="16:9">16:9</option>
               </select>
             </label>
-            <ExportPanel source={source} selection="lead" theme={theme} labels="none" keyLabels="none" view={view} aspect={aspect} mode="performance" />
+            <ExportPanel instruments={instrument === 'piano' ? ['piano', 'guitar'] : [instrument, 'piano']} source={source} selection="lead" theme={theme} labels="none" keyLabels="none" view={view} aspect={aspect} mode="performance" />
           </div>
         )}
       </aside>

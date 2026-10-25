@@ -70,7 +70,7 @@ test('perform → record → save → export a 9:16 video: frames = duration × 
   expect([v.width, v.height]).toEqual([720, 1280]);
   expect(v.r_frame_rate).toBe('30/1');
   // the exporter renders the timeline's trimmed span: duration × fps frames (±1 for rounding)
-  const tl = JSON.parse(readFileSync(path.resolve('.cache/export/timeline.json'), 'utf8'));
+  const tl = JSON.parse(readFileSync(file.replace(/\.mp4$/, '.timeline.json'), 'utf8'));
   const expectedFrames = Math.ceil((tl.meta.trimEnd - tl.meta.trimStart) * 30);
   expect(Math.abs(Number(v.nb_read_frames) - expectedFrames)).toBeLessThanOrEqual(1);
 

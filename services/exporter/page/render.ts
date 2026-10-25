@@ -3,7 +3,8 @@
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
 import { karaokeAt, type LyricTrack } from '@keysutra/music-core';
-import { createEngine, packById, type KeyboardFraming, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
+import { createEngine, packById, renderDrums, renderGuitar, type DrumLane, type DrumViewNote, type GuitarViewNote, type KeyboardFraming, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
+import { fingerGuitar, laneOf } from '@keysutra/music-core';
 import { encodeWav, renderOfflineAudio } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 
@@ -173,10 +174,31 @@ function gpuName(canvas: HTMLCanvasElement): string {
   return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
 }
 
+/** a guitar or drum timeline (meta.instrument): the 2D views, a pure function of t like the engine */
+function instrumentFrames(tl: Timeline, width: number, height: number): (t: number) => HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  if (tl.meta.instrument === 'guitar') {
+    const pos = fingerGuitar(tl.notes);
+    const notes: GuitarViewNote[] = tl.notes
+      .map((n) => ({ id: n.id, start: n.start, end: n.end, pitch: n.pitch, velocity: n.velocity, string: pos.get(n.id)?.string ?? 5, fret: pos.get(n.id)?.fret ?? 0, ...(n.bends ? { bends: n.bends } : {}) }))
+      .sort((a, b) => a.start - b.start);
+    return (t) => (renderGuitar(ctx, width, height, notes, t, null, { title: tl.meta.title }), canvas);
+  }
+  const notes: DrumViewNote[] = tl.notes.flatMap((n) => {
+    const lane = laneOf(n.pitch);
+    return lane ? [{ id: n.id, start: n.start, pitch: n.pitch, velocity: n.velocity, lane: lane as DrumLane }] : [];
+  });
+  return (t) => (renderDrums(ctx, width, height, notes, t, null, { title: tl.meta.title }), canvas);
+}
+
 window.__export = async (cfg) => {
   const tl = await loadTimeline(cfg.title);
   await document.fonts.ready;
   await ensureFonts();
+  if (tl.meta.instrument === 'guitar' || tl.meta.instrument === 'drums') return exportInstrument(cfg, tl);
 
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   canvas.width = cfg.width;
@@ -266,6 +288,56 @@ window.__export = async (cfg) => {
  * practise = guide notes + breathing hint on the next key + a right-note beam;
  * test = no guide, a right note beam, a wrong (red) key and its beam.
  */
+async function exportInstrument(cfg: ExportConfig, tl: Timeline) {
+  const draw = instrumentFrames(tl, cfg.width, cfg.height);
+  const { trimStart, trimEnd } = tl.meta;
+  const seconds = Math.min(trimEnd - trimStart, cfg.limitSeconds ?? Infinity);
+  const frames = Math.ceil(seconds * cfg.fps);
+  const config = await pickCodec(cfg);
+  const started = performance.now();
+  const report = (frame: number) => window.__progress({ stage: 'video', frame, frames, fps: frame / ((performance.now() - started) / 1000) });
+  if (config) {
+    let failure: Error | null = null;
+    let inflight: Promise<void>[] = [];
+    const encoder = new VideoEncoder({
+      output: (chunk) => {
+        const bytes = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(bytes);
+        inflight.push(toBase64(bytes).then((b64) => window.__chunk(b64)));
+      },
+      error: (e) => (failure = e instanceof Error ? e : new Error(String(e))),
+    });
+    encoder.configure(config);
+    const frameUs = 1e6 / cfg.fps;
+    for (let f = 0; f < frames; f++) {
+      if (failure) throw failure;
+      const frame = new VideoFrame(draw(trimStart + f / cfg.fps), { timestamp: Math.round(f * frameUs), duration: Math.round(frameUs) });
+      encoder.encode(frame, { keyFrame: f % (cfg.fps * 2) === 0 });
+      frame.close();
+      while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
+      if (inflight.length > 24) {
+        const batch = inflight;
+        inflight = [];
+        await Promise.all(batch);
+      }
+      if (f % 20 === 0) await report(f);
+    }
+    await encoder.flush();
+    await Promise.all(inflight);
+    encoder.close();
+    await report(frames);
+    return { mode: 'webcodecs', codec: config.codec, frames, gpu: 'canvas-2d' };
+  }
+  for (let f = 0; f < frames; f++) {
+    const src = draw(trimStart + f / cfg.fps);
+    const blob = await new Promise<Blob>((res) => src.toBlob((b) => res(b!), 'image/jpeg', 0.96));
+    await window.__chunk(await toBase64(new Uint8Array(await blob.arrayBuffer())));
+    if (f % 20 === 0) await report(f);
+  }
+  await report(frames);
+  return { mode: 'jpeg', codec: 'mjpeg', frames, gpu: 'canvas-2d' };
+}
+
 function applyOverlayDemo(engine: ReturnType<typeof createEngine>, mode: 'practise' | 'test', tl: Timeline, t: number) {
   const now = 100;
   const upcoming = tl.notes.filter((n) => n.start >= t).sort((a, b) => a.start - b.start);

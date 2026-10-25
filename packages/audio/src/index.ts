@@ -223,8 +223,10 @@ function lowerBoundStart(notes: TimelineNote[], t: number): number {
 /** Sample-accurate offline render of [trimStart, trimEnd] with the exact same piano chain. */
 export async function renderOfflineAudio(timeline: Timeline, sampleRate = 48000): Promise<AudioBuffer> {
   const { trimStart, trimEnd } = timeline.meta;
+  const voice = timeline.meta.instrument;
   const buffer = await Tone.Offline(async () => {
-    const chain = createPianoChain();
+    // a guitar or drum timeline is heard with that instrument's voice
+    const chain = voice === 'guitar' || voice === 'drums' ? createInstrumentChain(voice) : createPianoChain();
     await chain.ready;
     for (const n of timeline.notes) {
       const at = n.start - trimStart;
@@ -267,3 +269,4 @@ export function encodeWav(buffer: AudioBuffer): ArrayBuffer {
   return out;
 }
 export { createInstrumentChain } from './instruments';
+import { createInstrumentChain } from './instruments';
