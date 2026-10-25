@@ -21,7 +21,8 @@ from .lead import analyse_parts
 from .midi_parse import Note, ParsedMidi, parse_midi
 from .tempo import estimate_grid
 
-ANALYSIS_VERSION = "analysis-1"
+# analysis-2 (2026-10-26): the melody + key signature decide the key when the accompaniment disagrees
+ANALYSIS_VERSION = "analysis-2"
 
 MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
 MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
@@ -597,6 +598,18 @@ def _dedupe(notes: list[Note]) -> list[Note]:
     return out
 
 
+_PC = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11, "Cb": 11}
+
+
+def file_key(name: str | None) -> tuple[int, str] | None:
+    """the file's key signature ("C#", "Bbm") as (tonic pitch class, mode)"""
+    if not name:
+        return None
+    minor = name.endswith("m")
+    pc = _PC.get(name[:-1] if minor else name)
+    return None if pc is None else (pc, "minor" if minor else "major")
+
+
 def analyse(path: str | Path, selection: str = "all", grid: str = "file") -> dict:
     """`selection` matches the lesson: "lead" analyses the lead part, "all" every pitched part.
     `grid`: "file" uses the file's tempo map and time signature; "estimate" finds the beats, metre
@@ -621,7 +634,13 @@ def analyse(path: str | Path, selection: str = "all", grid: str = "file") -> dic
         lead_key = estimate_key(_dedupe(list(parts[0].notes)))
         lb, ab = lead_key["best"], key["best"]
         if (lb["tonicPc"], lb["mode"]) != (ab["tonicPc"], ab["mode"]) and lead_key["confidence"] >= 0.3:
-            key = {**key, "confidence": _r(min(key["confidence"], 0.35), 2), "conflict": {"lead": lb, "leadConfidence": lead_key["confidence"]}}
+            conflict = {"lead": lb, "leadConfidence": lead_key["confidence"], "accompaniment": ab, "accompanimentConfidence": key["confidence"]}
+            if file_key(parsed.key) == (lb["tonicPc"], lb["mode"]):
+                # the melody and the file's own key signature agree: that is the song's key; the
+                # accompaniment playing in another key is reported, not taken as the key (KI-025)
+                key = {**lead_key, "confidence": _r(min(0.75, lead_key["confidence"]), 2), "conflict": {**conflict, "resolvedBy": "fileKey"}}
+            else:
+                key = {**key, "confidence": _r(min(key["confidence"], 0.35), 2), "conflict": conflict}
     est = estimate_grid(notes) if grid == "estimate" else None
     bars = est["bars"] if est else bar_grid(parsed)
     feats = _bar_features(notes, bars)

@@ -34,6 +34,10 @@ describe('theory', () => {
     const r = reharm({ root: 0, quality: 'maj' }, C, [4, 7, 4]);
     expect([9, 4]).toContain(r.root);
     expect(r.root).not.toBe(0);
+    // a chord outside the key (Em in D-flat): the D-flat chord that fits the melody (F, A-flat → D♭ or Fm)
+    const db: KeyInfo = { tonicPc: 1, mode: 'major' };
+    const out = reharm({ root: 4, quality: 'min' }, db, [5, 8, 5, 1]);
+    expect(out).toEqual({ root: 1, quality: 'maj' });
   });
 });
 

@@ -146,7 +146,14 @@ export function colour(c: CompChord, k: KeyInfo, atSectionEnd = false): CompChor
  */
 export function reharm(c: CompChord, k: KeyInfo, melodyPcs: number[], variant = 0): CompChord {
   const d = degreeOf(c, k);
-  if (d === null) return simplify(c);
+  if (d === null) {
+    // a chord outside the key (e.g. an accompaniment in another key): the key's own chord that
+    // fits the bar's melody best; ties go to I, then V, IV, vi, ii, iii
+    if (!melodyPcs.length) return simplify(c);
+    const order = [0, 4, 3, 5, 1, 2];
+    const fitOf = (x: CompChord) => melodyPcs.filter((p) => chordPcs(x).includes(p)).length;
+    return order.map((deg) => diatonic(k, deg)).reduce((best, x) => (fitOf(x) > fitOf(best) ? x : best));
+  }
   const subs: Record<number, number[]> = k.mode === 'major' ? { 0: [5, 2], 1: [3], 2: [0, 4], 3: [1, 5], 4: [2, 6], 5: [0, 3], 6: [4] } : { 0: [2, 5], 1: [3], 2: [0, 5], 3: [1, 5], 4: [6], 5: [3, 0], 6: [4] };
   const options = (subs[d] ?? []).map((x) => diatonic(k, x)).filter((x) => x.quality !== 'dim');
   if (!options.length) return simplify(c);

@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from .analysis import analyse
+from .analysis import ANALYSIS_VERSION, analyse
 
 ROOT = Path(__file__).resolve().parents[4]
 EVAL = ROOT / "fixtures" / "eval"
@@ -113,7 +113,7 @@ def run() -> dict:
             )
     n = len(rows)
     report = {
-        "analyzerVersion": "analysis-1",
+        "analyzerVersion": ANALYSIS_VERSION,
         "tonalSongs": n,
         "keyTop1": round(sum(r["keyOk"] for r in rows) / n, 3),
         "chordAccuracyByBar": round(chord_hits / chord_total, 3),

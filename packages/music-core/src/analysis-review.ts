@@ -28,7 +28,7 @@ export interface SongAnalysis {
   version: string;
   sourceHash: string;
   selection?: 'lead' | 'all';
-  key: { best: KeyValue & { name: string; r: number }; candidates: (KeyValue & { name: string; r: number })[]; confidence: number; conflict?: { lead: KeyValue & { name: string }; leadConfidence: number } };
+  key: { best: KeyValue & { name: string; r: number }; candidates: (KeyValue & { name: string; r: number })[]; confidence: number; conflict?: { lead: KeyValue & { name: string }; leadConfidence: number; accompaniment?: KeyValue & { name: string }; accompanimentConfidence?: number; resolvedBy?: 'fileKey' } };
   meter: { numerator: number; denominator: number; fromFile: boolean; confidence: number };
   bpm: number;
   /** 'estimate': beats, metre and bar 1 were found from the playing, not the file's tempo map */

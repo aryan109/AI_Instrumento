@@ -308,6 +308,12 @@ export default function Composer() {
                   <option value="file">the file&apos;s tempo map</option>
                 </select>
               </label>
+              {analysis.key.conflict?.resolvedBy === 'fileKey' && analysis.key.conflict.accompaniment && (
+                <p className="hint" data-testid="key-mix">
+                  This file mixes keys: the melody is in {analysis.key.best.name}, the accompaniment plays in {analysis.key.conflict.accompaniment.name}. The chords below are what the
+                  accompaniment plays; choose “Re-harmonised” for chords that fit the melody.
+                </p>
+              )}
               {analysis.grid === 'estimate' && (
                 <p className="hint">
                   Tempo, metre and bar 1 found from the notes ({Math.round((analysis.tempoConfidence ?? analysis.meter.confidence) * 100)}% sure). If the chords look shifted, try the file&apos;s

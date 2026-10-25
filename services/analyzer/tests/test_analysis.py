@@ -149,6 +149,16 @@ def test_uploaded_score_analysis(tmp_path, monkeypatch):
     assert client.get(f"/scores/{score_id}/analysis").json() == job["result"]
 
 
+def test_melody_and_key_signature_win_over_an_accompaniment_in_another_key():
+    # jan gan man.mid: the piano melody is in D-flat (the file's key signature says C#), the
+    # guitar accompaniment plays in G / E minor; the song's key is the melody's, the clash is reported
+    a = analyse(ROOT / "examples" / "jan gan man.mid", "all")
+    assert (a["key"]["best"]["tonicPc"], a["key"]["best"]["mode"]) == (1, "major")
+    c = a["key"]["conflict"]
+    assert c["resolvedBy"] == "fileKey"
+    assert (c["accompaniment"]["tonicPc"], c["accompaniment"]["mode"]) in ((4, "minor"), (7, "major"))
+
+
 def test_tempo_metre_and_bar_one_from_the_playing():
     """C6.3b: a take saved at a placeholder 120 BPM — tempo, metre and chords come back"""
     from analyzer.perform_eval import run as perform_run

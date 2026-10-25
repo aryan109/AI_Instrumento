@@ -116,7 +116,9 @@ export default function AnalysisPanel({ analysis, review, busy, error, songId, o
       </div>
       {analysis.key.conflict && r.key.status === 'pending' && (
         <p className="hint" data-testid="key-conflict">
-          The melody reads as {analysis.key.conflict.lead.name}, the whole arrangement as {analysis.key.best.name}. Pick the one you hear.
+          {analysis.key.conflict.resolvedBy === 'fileKey' && analysis.key.conflict.accompaniment
+            ? `The melody and the file's key signature say ${analysis.key.best.name}, but the accompaniment plays in ${analysis.key.conflict.accompaniment.name} — the file mixes keys. Chords show what is played.`
+            : `The melody reads as ${analysis.key.conflict.lead.name}, the whole arrangement as ${analysis.key.best.name}. Pick the one you hear.`}
         </p>
       )}
       <div className="an-row">
