@@ -12,6 +12,7 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from typing import Literal
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, UploadFile
@@ -137,6 +138,9 @@ def _lead_response(path: Path) -> Response:
 # a new analyzer version produces a new result next to the old one, and user corrections live in
 # the app's own store, so re-running never overwrites them.
 
+# "file": the file's tempo map; "estimate": beats and bars found in the playing (C6.3b)
+Grid = Literal["file", "estimate"]
+
 _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="analysis")
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
@@ -146,22 +150,22 @@ def _source_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
-def _analysis_file(source_hash: str) -> Path:
-    return ANALYSIS_DIR / f"{source_hash}.{ANALYSIS_VERSION}.json"
+def _analysis_file(source_hash: str, grid: str = "file") -> Path:
+    return ANALYSIS_DIR / f"{source_hash}.{ANALYSIS_VERSION}{'' if grid == 'file' else '.' + grid}.json"
 
 
-def _cached_analysis(path: Path) -> dict | None:
-    f = _analysis_file(_source_hash(path))
+def _cached_analysis(path: Path, grid: str = "file") -> dict | None:
+    f = _analysis_file(_source_hash(path), grid)
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
-def _run_job(job_id: str, path: Path) -> None:
+def _run_job(job_id: str, path: Path, grid: str = "file") -> None:
     with _jobs_lock:
         _jobs[job_id]["status"] = "running"
     try:
-        result = analyse(path)
+        result = analyse(path, grid=grid)
         ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
-        _analysis_file(result["sourceHash"]).write_text(json.dumps(result), encoding="utf-8")
+        _analysis_file(result["sourceHash"], grid).write_text(json.dumps(result), encoding="utf-8")
         with _jobs_lock:
             _jobs[job_id].update(status="done", result=result)
     except (OSError, ValueError, EOFError) as exc:
@@ -169,8 +173,8 @@ def _run_job(job_id: str, path: Path) -> None:
             _jobs[job_id].update(status="error", error=f"could not analyse MIDI: {exc}")
 
 
-def _start_analysis(path: Path, force: bool) -> dict:
-    cached = None if force else _cached_analysis(path)
+def _start_analysis(path: Path, force: bool, grid: str = "file") -> dict:
+    cached = None if force else _cached_analysis(path, grid)
     job_id = uuid.uuid4().hex[:16]
     job = {"id": job_id, "status": "done" if cached else "queued", "analyzerVersion": ANALYSIS_VERSION}
     if cached:
@@ -181,21 +185,21 @@ def _start_analysis(path: Path, force: bool) -> dict:
             for old in list(_jobs)[:-256]:
                 _jobs.pop(old, None)
     if not cached:
-        _pool.submit(_run_job, job_id, path)
+        _pool.submit(_run_job, job_id, path, grid)
     return {k: v for k, v in job.items() if k != "result"}
 
 
 @app.post("/scores/{score_id}/analysis", status_code=202)
-def analyse_score(score_id: str, force: bool = Query(False)) -> dict:
-    return _start_analysis(_upload_path(score_id), force)
+def analyse_score(score_id: str, force: bool = Query(False), grid: Grid = Query("file")) -> dict:
+    return _start_analysis(_upload_path(score_id), force, grid)
 
 
 @app.post("/examples/{name}/analysis", status_code=202)
-def analyse_example(name: str, force: bool = Query(False)) -> dict:
+def analyse_example(name: str, force: bool = Query(False), grid: Grid = Query("file")) -> dict:
     path = _examples().get(name)
     if path is None:
         raise HTTPException(404, "example not found")
-    return _start_analysis(path, force)
+    return _start_analysis(path, force, grid)
 
 
 @app.get("/analysis/jobs/{job_id}")
@@ -210,8 +214,8 @@ def analysis_job(job_id: str) -> dict:
 
 
 @app.get("/scores/{score_id}/analysis")
-def score_analysis(score_id: str) -> dict:
-    cached = _cached_analysis(_upload_path(score_id))
+def score_analysis(score_id: str, grid: Grid = Query("file")) -> dict:
+    cached = _cached_analysis(_upload_path(score_id), grid)
     if cached is None:
         raise HTTPException(404, "not analysed yet")
     return cached

@@ -23,11 +23,26 @@ async function analysisEndpoint(songId: string, library: LibraryStore): Promise<
   return `/api/analyzer/scores/${id}/analysis`;
 }
 
+export type Grid = 'file' | 'estimate';
+
+/**
+ * Which bar grid to analyse on: a take recorded on /perform is written at a placeholder 120 BPM, so
+ * its beats, metre and bar 1 are found from the playing; an imported file keeps its own tempo map.
+ */
+export async function defaultGrid(songId: string, library: LibraryStore): Promise<Grid> {
+  if (songId.startsWith('example:')) return 'file';
+  const saved = await library.getSong(songId).catch(() => undefined);
+  return saved?.provenance === 'userPerformance' ? 'estimate' : 'file';
+}
+
 /** run (or fetch the cached) analysis; falls back to the copy on this device when the analyzer is offline */
-export async function requestAnalysis(songId: string, library: LibraryStore, opts: { force?: boolean; timeoutMs?: number } = {}): Promise<SongAnalysis> {
+export async function requestAnalysis(songId: string, library: LibraryStore, opts: { force?: boolean; timeoutMs?: number; grid?: Grid } = {}): Promise<SongAnalysis> {
   try {
     const url = await analysisEndpoint(songId, library);
-    const start = await fetch(`${url}${opts.force ? '?force=true' : ''}`, { method: 'POST' });
+    const grid = opts.grid ?? (await defaultGrid(songId, library));
+    const q = new URLSearchParams({ grid });
+    if (opts.force) q.set('force', 'true');
+    const start = await fetch(`${url}?${q}`, { method: 'POST' });
     if (!start.ok) throw new Error(`analyzer: ${start.status}`);
     let job = (await start.json()) as { id: string; status: string; result?: SongAnalysis; error?: string };
     const until = Date.now() + (opts.timeoutMs ?? 60_000);

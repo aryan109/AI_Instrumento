@@ -841,6 +841,23 @@ Still open in C6.2: your check of the karaoke line and tap-sync on a song you kn
 
 Still open in C6.3: **[MANUAL/HUMAN]** 3 musicians rate the suggestions on 5 songs (usable / needs edits / unusable) — `docs/OWNER_TEST_GUIDE.md` Session I4.
 
+### C6.3b Composer: chords, guitar and drums from a played or imported MIDI (L)
+
+Added 2026-10-25 at the owner's request: play the piano, save it as MIDI, and have KeySutra work out the song (tempo, key, metre, sections) and write chords, guitar chords and tabs, and drum beats and fills for each section, so a full instrumental version can be built from one played part.
+
+**Status after the 2026-10-25 build.**
+
+| Built | Tests / evidence |
+|---|---|
+| **Tempo, metre and bar 1 from the playing** (`services/analyzer/tempo.py`): onset envelope → tempo by autocorrelation with a prior around 115 BPM → dynamic-programming beat tracking (follows a player who speeds up or slows down) → 3 vs 4 beats and bar 1 from accents and where the harmony changes. `grid=estimate` on the analysis API (cached apart from the file's grid); the web app uses it by default for takes recorded on /perform, and the composer can switch grids. | `perform_eval.py`: 32 labelled songs re-played at 66–144 BPM with ±4 % drift, 12 ms timing scatter and uneven velocity, written at a placeholder 120 BPM → tempo within 5 %: **100 %**, metre: **100 %**, chords by bar: **100 %** (`evidence/phase-C6/perform-eval.json`); Jan Gan Man: 100 BPM, 4/4, bar 1 at 19.22 s (pytest) |
+| **Section names** (`music-core/compose.ts nameSections`): intro, verse, pre-chorus, chorus, bridge, instrumental, outro from the repeat letters, position and how much is played; numbered (Verse 1, Verse 2); a reason and a confidence each; the learner can rename. | unit tests (verse/chorus/bridge, intro/pre-chorus/outro, intro–outro pair, user override) |
+| **Chords per section** (`theory.ts`): as played, simple triads, colour (maj7 / m7 / V7, sus4 and add9 at section ends), re-harmonised (diatonic substitutes that keep the melody notes); names spelled for the key, roman numerals. | unit tests |
+| **Guitar** (`guitar.ts`): open and barre shapes for any chord (E- and A-shape templates plus the familiar open chords, every shape checked note by note), alternatives to pick from; strum patterns (quarters, pop, folk, ballad, off-beat, waltz) and fingerpicking; a lead line from the melody placed by dynamic programming over hand positions (little hand movement); plain-text tab with chord names and D/U strum marks. | unit tests: a correct shape for 9 chord types in all 12 keys, C/G/Am/Em/F familiar shapes, the C scale stays in one position |
+| **Drums** (`drums.ts`): the General MIDI kit map (also for the coming drum view), 15 grooves (4/4, 3/4, shuffle) tagged by section role, 6 fills, a crash into each new section, an editable step grid (normal / accent / ghost). | unit tests |
+| **Composer page** `/compose?song=…` (links from Library, Learn and the Perform "saved" message): song facts and grid choice, chord diagrams, per-section role / chords / guitar / strum / drums / fill / bass, drum grid, the chart and tabs as text, playback with synth parts (no downloads) with mute and solo, choices kept on the device; exports: multi-track MIDI (the ticked parts, on the song's own or found tempo grid), chords-and-tabs .txt, print / PDF, keep as a new song. | `tests/e2e/compose.spec.ts` (edit, play, mute, reload, export; a 3/4 take at 104 BPM read as 120 BPM 4/4 from the file and as 104 BPM 3/4 from the playing); axe: 0 violations |
+
+Still open in C6.3b: **[MANUAL/HUMAN]** your own take from the MIDI keyboard through /perform → Compose, and a musician's opinion of the parts (`docs/OWNER_TEST_GUIDE.md` Session L). Known limit: chords are one per bar, and the full `jan gan man.mid` arrangement reads as E minor with Em almost throughout (the analyzer's existing result for that file; the piano-lead file reads D♭ major correctly) — KI-025.
+
 ### C6.4 Audio/video import with manual alignment (L)
 - Import audio/video for playback, a waveform view, manual segmentation, tap-tempo/beat-grid alignment to a MIDI or manual timeline.
 - No note-level scoring from audio.

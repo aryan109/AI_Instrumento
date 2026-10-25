@@ -18,3 +18,7 @@ export * from './analysis-review';
 export * from './lyrics';
 export * from './arrange';
 export * from './media';
+export * from './theory';
+export * from './guitar';
+export * from './drums';
+export * from './compose';

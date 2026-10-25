@@ -31,6 +31,10 @@ export interface SongAnalysis {
   key: { best: KeyValue & { name: string; r: number }; candidates: (KeyValue & { name: string; r: number })[]; confidence: number; conflict?: { lead: KeyValue & { name: string }; leadConfidence: number } };
   meter: { numerator: number; denominator: number; fromFile: boolean; confidence: number };
   bpm: number;
+  /** 'estimate': beats, metre and bar 1 were found from the playing, not the file's tempo map */
+  grid?: 'file' | 'estimate';
+  beats?: number[];
+  tempoConfidence?: number;
   bars: { bar: number; start: number; end: number }[];
   chords: { bar: number; start: number; end: number; chord: (ChordValue & { name: string; roman?: string | null; score: number }) | null; confidence: number; candidates: (ChordValue & { name: string; score: number })[] }[];
   sections: (SectionValue & { start: number; end: number; confidence: number })[];

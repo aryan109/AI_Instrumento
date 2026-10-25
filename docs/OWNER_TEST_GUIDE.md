@@ -341,6 +341,22 @@ Windows Settings → Accessibility → Visual effects → *Animation effects* of
 ### K5 Nothing leaves the computer ✅
 With sync off, open DevTools → Network, use the app for a few minutes: the only outside requests should be the piano samples (tonejs.github.io) the first time.
 
+## Session L — Composer: chords, guitar and drums from your playing (≈ 45 min; your keyboard)
+
+New in C6.3b (2026-10-25). Automated checks pass on synthetic played songs; these need your playing and your ear.
+
+### L1 Your own take ✅
+On **/perform**, record about a minute of a song you know (not to a click, as you would play it). Save, then click **Compose chords, guitar and drums**. Record: the BPM, key and metre it shows, and whether they are right. Are the chords on the right bars (bar 1 where your song starts)? If not, try **Bars from → the file's tempo map** and note which was better.
+
+### L2 Section names ✅
+Are intro / verse / chorus / bridge / outro sensible for your song? Rename any that are wrong and say how many you changed.
+
+### L3 Guitar ✅
+Look at the chord boxes and the tab. If you play guitar (or know someone who does): are the shapes the usual ones, and can the lead tab be played without jumping around the neck? With your MIDI guitar, play a few bars from the tab and say what felt wrong.
+
+### L4 Drums and the whole song ✅
+Press **Play the song**; try a different groove and fill per section, and edit one drum beat in the grid. Does the song sound like a usable demo? Rate it: usable / needs edits / unusable. Download the MIDI and open it in your DAW: does it line up with your playing?
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

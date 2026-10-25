@@ -1,0 +1,328 @@
+{
+ "songs": 32,
+ "tempoWithin5pct": 1.0,
+ "meterAccuracy": 1.0,
+ "chordAccuracyByBar": 1.0,
+ "rows": [
+  {
+   "name": "tonal_00",
+   "bpm": 112,
+   "found": 111.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_01",
+   "bpm": 72,
+   "found": 71.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.91
+  },
+  {
+   "name": "tonal_02",
+   "bpm": 104,
+   "found": 103.2,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.95
+  },
+  {
+   "name": "tonal_03",
+   "bpm": 132,
+   "found": 131.5,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.88
+  },
+  {
+   "name": "tonal_04",
+   "bpm": 88,
+   "found": 88.1,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.93
+  },
+  {
+   "name": "tonal_05",
+   "bpm": 96,
+   "found": 95.7,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.91
+  },
+  {
+   "name": "tonal_06",
+   "bpm": 144,
+   "found": 143.3,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.9
+  },
+  {
+   "name": "tonal_07",
+   "bpm": 144,
+   "found": 143.6,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.91
+  },
+  {
+   "name": "tonal_08",
+   "bpm": 88,
+   "found": 87.9,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_09",
+   "bpm": 132,
+   "found": 131.8,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.9
+  },
+  {
+   "name": "tonal_10",
+   "bpm": 144,
+   "found": 144.0,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.89
+  },
+  {
+   "name": "tonal_11",
+   "bpm": 96,
+   "found": 96.3,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.95
+  },
+  {
+   "name": "tonal_12",
+   "bpm": 96,
+   "found": 96.2,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_13",
+   "bpm": 112,
+   "found": 111.4,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_14",
+   "bpm": 144,
+   "found": 143.6,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.84
+  },
+  {
+   "name": "tonal_15",
+   "bpm": 72,
+   "found": 71.9,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.91
+  },
+  {
+   "name": "tonal_16",
+   "bpm": 72,
+   "found": 71.6,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.91
+  },
+  {
+   "name": "tonal_17",
+   "bpm": 144,
+   "found": 143.6,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.87
+  },
+  {
+   "name": "tonal_18",
+   "bpm": 72,
+   "found": 71.5,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.87
+  },
+  {
+   "name": "tonal_19",
+   "bpm": 104,
+   "found": 103.8,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.87
+  },
+  {
+   "name": "tonal_20",
+   "bpm": 72,
+   "found": 71.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.89
+  },
+  {
+   "name": "tonal_21",
+   "bpm": 132,
+   "found": 131.5,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_22",
+   "bpm": 72,
+   "found": 72.1,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.89
+  },
+  {
+   "name": "tonal_23",
+   "bpm": 88,
+   "found": 87.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.94
+  },
+  {
+   "name": "tonal_24",
+   "bpm": 80,
+   "found": 80.3,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.9
+  },
+  {
+   "name": "tonal_25",
+   "bpm": 112,
+   "found": 111.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.9
+  },
+  {
+   "name": "tonal_26",
+   "bpm": 88,
+   "found": 88.1,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.93
+  },
+  {
+   "name": "tonal_27",
+   "bpm": 80,
+   "found": 79.6,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.92
+  },
+  {
+   "name": "tonal_28",
+   "bpm": 66,
+   "found": 65.8,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.88
+  },
+  {
+   "name": "tonal_29",
+   "bpm": 144,
+   "found": 144.0,
+   "tempoOk": true,
+   "meter": 3,
+   "meterFound": 3,
+   "chordAcc": 1.0,
+   "confidence": 0.87
+  },
+  {
+   "name": "tonal_30",
+   "bpm": 112,
+   "found": 111.9,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.9
+  },
+  {
+   "name": "tonal_31",
+   "bpm": 66,
+   "found": 65.9,
+   "tempoOk": true,
+   "meter": 4,
+   "meterFound": 4,
+   "chordAcc": 1.0,
+   "confidence": 0.88
+  }
+ ]
+}

@@ -710,6 +710,9 @@ export default function LearnApp() {
           <Link href="/media" className="ghost">
             Recordings
           </Link>
+          <Link href={song ? `/compose?song=${encodeURIComponent(song.id)}` : '/compose'} className="ghost">
+            Compose
+          </Link>
           <SyncBadge />
           {song && (
             <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">

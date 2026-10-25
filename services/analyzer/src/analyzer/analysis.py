@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .lead import analyse_parts
 from .midi_parse import Note, ParsedMidi, parse_midi
+from .tempo import estimate_grid
 
 ANALYSIS_VERSION = "analysis-1"
 
@@ -596,8 +597,10 @@ def _dedupe(notes: list[Note]) -> list[Note]:
     return out
 
 
-def analyse(path: str | Path, selection: str = "all") -> dict:
-    """`selection` matches the lesson: "lead" analyses the lead part, "all" every pitched part."""
+def analyse(path: str | Path, selection: str = "all", grid: str = "file") -> dict:
+    """`selection` matches the lesson: "lead" analyses the lead part, "all" every pitched part.
+    `grid`: "file" uses the file's tempo map and time signature; "estimate" finds the beats, metre
+    and bar 1 from the playing (a recorded performance carries only a placeholder 120 BPM)."""
     path = Path(path)
     data = path.read_bytes()
     parsed = parse_midi(str(path))
@@ -619,13 +622,16 @@ def analyse(path: str | Path, selection: str = "all") -> dict:
         lb, ab = lead_key["best"], key["best"]
         if (lb["tonicPc"], lb["mode"]) != (ab["tonicPc"], ab["mode"]) and lead_key["confidence"] >= 0.3:
             key = {**key, "confidence": _r(min(key["confidence"], 0.35), 2), "conflict": {"lead": lb, "leadConfidence": lead_key["confidence"]}}
-    bars = bar_grid(parsed)
+    est = estimate_grid(notes) if grid == "estimate" else None
+    bars = est["bars"] if est else bar_grid(parsed)
     feats = _bar_features(notes, bars)
     chords = estimate_chords(feats, bars, key)
     sections = estimate_sections(feats, bars, [c["chord"]["name"] if c["chord"] else None for c in chords])
     first = min(n.start for n in notes)
-    bpm = 60e6 / parsed.tempo.tempo_at_sec(first)
+    bpm = est["bpm"] if est else 60e6 / parsed.tempo.tempo_at_sec(first)
     _, num, den = parsed.time_signatures[0]
+    if est:
+        num, den = est["meter"], 4
     return {
         "version": ANALYSIS_VERSION,
         "sourceHash": hashlib.sha256(data).hexdigest()[:16],
@@ -633,12 +639,14 @@ def analyse(path: str | Path, selection: str = "all") -> dict:
         "selection": "lead" if selection == "lead" else "all",
         "key": key,
         "fileKey": parsed.key,
+        "grid": "estimate" if est else "file",
         "meter": {
             "numerator": num,
             "denominator": den,
-            "fromFile": parsed.time_signature_from_file,
-            "confidence": 0.95 if parsed.time_signature_from_file else 0.4,
+            "fromFile": parsed.time_signature_from_file and not est,
+            "confidence": est["confidence"] if est else (0.95 if parsed.time_signature_from_file else 0.4),
         },
+        **({"beats": [_r(b) for b in est["beats"]], "tempoConfidence": est["confidence"]} if est else {}),
         "bpm": _r(bpm, 2),
         "bars": [{"bar": i + 1, "start": _r(b0), "end": _r(b1)} for i, (b0, b1, _) in enumerate(bars)],
         "chords": chords,

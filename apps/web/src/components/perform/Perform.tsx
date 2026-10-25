@@ -250,7 +250,10 @@ export default function Perform() {
           <div className="rec-saved" data-testid="rec-saved">
             <p>
               Saved “{rec.title}” ({rec.notes} notes) to your library.{' '}
-              <Link href={`/learn?song=${encodeURIComponent(rec.id)}`}>Practise it</Link>
+              <Link href={`/learn?song=${encodeURIComponent(rec.id)}`}>Practise it</Link> ·{' '}
+              <Link href={`/compose?song=${encodeURIComponent(rec.id)}`} data-testid="rec-compose">
+                Compose chords, guitar and drums
+              </Link>
             </p>
             <label className="row">
               Video shape

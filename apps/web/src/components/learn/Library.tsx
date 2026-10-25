@@ -92,6 +92,9 @@ export default function Library() {
           <Link href="/learn" className="ghost">
             Learn
           </Link>
+          <Link href="/compose" className="ghost">
+            Compose
+          </Link>
           <Link href="/insights" className="ghost">
             Insights
           </Link>
@@ -149,6 +152,9 @@ export default function Library() {
                 </Link>
                 <Link className="ghost" href={`/results?song=${encodeURIComponent(row.id)}`}>
                   Results
+                </Link>
+                <Link className="ghost" href={`/compose?song=${encodeURIComponent(row.id)}`}>
+                  Compose
                 </Link>
                 {row.source === 'import' && (
                   <button className="ghost" onClick={() => void remove(row)} aria-label={`Remove ${row.title}`}>

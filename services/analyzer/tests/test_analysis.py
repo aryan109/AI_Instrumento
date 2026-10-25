@@ -147,3 +147,17 @@ def test_uploaded_score_analysis(tmp_path, monkeypatch):
     job = _wait(client, client.post(f"/scores/{score_id}/analysis").json()["id"])
     assert job["status"] == "done" and job["result"]["sourceHash"] == score_id
     assert client.get(f"/scores/{score_id}/analysis").json() == job["result"]
+
+
+def test_tempo_metre_and_bar_one_from_the_playing():
+    """C6.3b: a take saved at a placeholder 120 BPM — tempo, metre and chords come back"""
+    from analyzer.perform_eval import run as perform_run
+
+    r = perform_run(limit=12)
+    assert r["tempoWithin5pct"] >= 0.9
+    assert r["meterAccuracy"] >= 0.9
+    assert r["chordAccuracyByBar"] >= 0.85
+    a = analyse(EXAMPLES / "jan gan man_piano_lead.mid", "all", grid="estimate")
+    assert abs(a["bpm"] - 100) < 2 and a["meter"]["numerator"] == 4 and a["grid"] == "estimate"
+    assert a["meter"]["fromFile"] is False and 0 < a["tempoConfidence"] <= 0.95
+    assert abs(a["bars"][0]["start"] - 19.22) < 0.1  # bar 1 starts on the first note
