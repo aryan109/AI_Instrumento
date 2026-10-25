@@ -15,6 +15,7 @@ const PAGES: { path: string; ready: (p: Page) => Promise<unknown> }[] = [
   { path: '/sync', ready: (p) => expect(p.getByTestId('inventory')).toBeVisible() },
   { path: '/privacy', ready: (p) => expect(p.getByTestId('licences')).toBeVisible() },
   { path: '/insights', ready: (p) => expect(p.getByTestId('insights')).toBeVisible() },
+  { path: '/teach', ready: (p) => expect(p.getByTestId('teach-email')).toBeVisible() },
   { path: '/compose?song=' + encodeURIComponent('example:jan gan man_piano_lead.mid'), ready: (p) => expect(p.getByTestId('tab-sheet')).toBeVisible({ timeout: 60_000 }) },
   { path: '/perform', ready: (p) => expect(p.locator('canvas').first()).toBeAttached({ timeout: 30_000 }) },
   { path: '/debug/timeline?song=example%3Ajan%20gan%20man_piano_lead.mid', ready: (p) => expect(p.getByTestId('piano-roll')).toBeVisible({ timeout: 30_000 }) },

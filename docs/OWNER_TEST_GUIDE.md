@@ -383,6 +383,19 @@ On this computer: pick a long random secret and start the API with `KEYSUTRA_WOR
 ### N2 A job on the DGX, then pull the plug ✅
 Start an analysis job (or let the test page do it). Is it run by **dgx**? Start another and, while it runs, stop the worker (Ctrl+C or unplug the network): does the job finish on **cloud** within about a minute? Record the times.
 
+## Session O — A class (≈ 30 min; two devices, or two browser profiles)
+
+New in X6 (2026-10-25). Start the API (`npm run dev:api`).
+
+### O1 As the teacher ✅
+On **/lessons** make (or import) two lessons. On **/teach** → *I teach*: set your name, make a course from the lessons, **Publish** it and open the share link in a private window: can a visitor see it and add the lessons? Create a class, note the code, add the course.
+
+### O2 As a student ✅
+On the other device: **/teach** → sign in with another e-mail → join with the code, tick *Share my progress*, **Add the lessons to this device**, practise a lesson in Learn (one Test), then **Send my progress**. Back as the teacher: **Progress** — do the numbers match what the student did? Untick sharing as the student: does the teacher now see "not shared"?
+
+### O3 Would a teacher use it? ✅
+With a real teacher (Session E5): is this enough to run a small class? What is missing first (assignments with dates, messages, automatic progress sending)?
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

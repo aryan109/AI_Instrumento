@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from . import jobs as jobq
 from . import remote
+from . import teach
 from . import sync as syncer
 from .db import Database, default_db
 from .objects import MAX_OBJECT, ObjectStore
@@ -214,6 +215,7 @@ def create_app(state: State | None = None) -> FastAPI:
         with st.db.tx() as c:
             for table in ("docs", "ops", "counters", "objects", "jobs"):
                 c.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
+            teach.purge_user(c, uid)
             c.execute("DELETE FROM users WHERE id=?", (uid,))
         st.objects.purge_user(uid)
         return {"deleted": True}
@@ -350,6 +352,10 @@ def create_app(state: State | None = None) -> FastAPI:
         if not remote.fail(st.db, job_id, name, body.error, body.retry):
             raise HTTPException(409, "this job is no longer yours")
         return {"ok": True}
+
+    # ------------------------------------------------------------ teacher studio (X6)
+
+    teach.register(app, st.db, user, limit)
 
     @app.exception_handler(HTTPException)
     async def http_error(_req: Request, exc: HTTPException):
