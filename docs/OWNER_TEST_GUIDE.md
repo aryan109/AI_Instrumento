@@ -359,7 +359,7 @@ Press **Play the song**; try a different groove and fill per section, and edit o
 
 ## Session M — Your MIDI guitar and e-drum kit (≈ 45 min)
 
-New in C6.5 (2026-10-25). Automated checks use a mocked kit and a synthetic MIDI guitar; these need your instruments. Connect them by USB (or a MIDI interface) before opening the page.
+New in C6.6 (2026-10-25). Automated checks use a mocked kit and a synthetic MIDI guitar; these need your instruments. Connect them by USB (or a MIDI interface) before opening the page.
 
 ### M1 E-drums in Perform ✅
 **/perform** → Instrument **Drums (e-drum kit)**. Hit every pad, the hi-hat open / closed / pedal, rims and cymbal edges. Does the right pad light on the kit drawing each time? Note any pad that lights the wrong drum (and, if you know it, the note number your kit sends — the kit's menu usually shows it). Turn **Drums sound** off if your module makes its own sound. Is there a delay you can feel?

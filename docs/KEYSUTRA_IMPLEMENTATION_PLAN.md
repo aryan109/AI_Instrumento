@@ -858,7 +858,7 @@ Added 2026-10-25 at the owner's request: play the piano, save it as MIDI, and ha
 
 Still open in C6.3b: **[MANUAL/HUMAN]** your own take from the MIDI keyboard through /perform → Compose, and a musician's opinion of the parts (`docs/OWNER_TEST_GUIDE.md` Session L). Known limit: chords are one per bar, and the full `jan gan man.mid` arrangement reads as E minor with Em almost throughout (the analyzer's existing result for that file; the piano-lead file reads D♭ major correctly) — KI-025.
 
-### C6.5 Guitar and drum views for Learn and Performance (L)
+### C6.6 Guitar and drum views for Learn and Performance (L)
 
 Added 2026-10-25 at the owner's request (a MIDI guitar and an electronic drum kit): the learning and performance modes are no longer piano-only.
 
@@ -872,7 +872,7 @@ Added 2026-10-25 at the owner's request (a MIDI guitar and an electronic drum ki
 | **Views** (`engine/instrument-views.ts`, Canvas 2D, a pure function of song time like the piano engine): guitar — tab highway (high e on top, fret numbers on the notes) over a fretboard that lights the frets to hold and rings the next ones; drums — a lane per kit piece (kick as a bar across), over a top-down kit whose pads flash when due and when hit. Fit any screen shape; reduced motion respected. | unit tests: layouts fit 5 aspect ratios, frets narrow toward the body, same t → same drawing; screenshots `evidence/instruments/` |
 | **Learn**: Piano / Guitar / Drums switch (Drums only when the song has a drum part); guitar and drum sounds (synthesised, no downloads) for playback; on-screen drum pads; hints name the kit piece or the string and fret. **Perform**: instrument choice, live guitar / drum view of what you play, the instrument's sound, and a recorded take saved as a guitar track or a channel-10 kit so it comes back as that instrument. | `tests/e2e/instruments.spec.ts` (Learn drums with a mocked e-kit, Learn guitar, Perform drums → record → Learn) |
 
-Still open in C6.5: **[HW]** your MIDI guitar and e-drum kit (`docs/OWNER_TEST_GUIDE.md` Session M) — which channels your guitar uses for which string, and your kit's note numbers. Known limits (KI-026): pitch bends (bends, slides) are not read; a live note on guitar without per-string channels is shown at the position nearest the nut; the video exporter still renders the piano view only.
+Still open in C6.6: **[HW]** your MIDI guitar and e-drum kit (`docs/OWNER_TEST_GUIDE.md` Session M) — which channels your guitar uses for which string, and your kit's note numbers. Known limits (KI-026): pitch bends (bends, slides) are not read; a live note on guitar without per-string channels is shown at the position nearest the nut; the video exporter still renders the piano view only.
 
 ### C6.4 Audio/video import with manual alignment (L)
 - Import audio/video for playback, a waveform view, manual segmentation, tap-tempo/beat-grid alignment to a MIDI or manual timeline.
