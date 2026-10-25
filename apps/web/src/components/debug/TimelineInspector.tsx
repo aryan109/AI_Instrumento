@@ -10,6 +10,7 @@ import { openLibraryStore } from '@keysutra/storage';
 import { dropSchedule, BUILD_BEATS } from '@keysutra/engine';
 import { applyReview, moveLineToBar, tickClock, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
 import LyricsPanel from '../lyrics/LyricsPanel';
+import ArrangePanel from '../arrange/ArrangePanel';
 import AnalysisPanel from '../analysis/AnalysisPanel';
 import { requestAnalysis, reviewedForm } from '../analysis/songAnalysis';
 import { loadSong, type Song } from '../learn/songs';
@@ -318,6 +319,8 @@ export default function TimelineInspector() {
       />
 
       <AnalysisPanel analysis={analysis} review={review} busy={analysing} error={analysisError} songId={song.id} onAnalyse={(f) => void runAnalysis(f)} onReview={saveReview} />
+
+      <ArrangePanel analysis={analysis} review={review} timeline={song.timeline} title={song.title} />
 
       {selected && sel && (
         <p className="inspector-sel" data-testid="selected-note">

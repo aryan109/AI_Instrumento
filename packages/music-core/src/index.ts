@@ -16,3 +16,4 @@ export * from './smf-writer';
 export * from './analysis';
 export * from './analysis-review';
 export * from './lyrics';
+export * from './arrange';

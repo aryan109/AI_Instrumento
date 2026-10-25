@@ -833,6 +833,14 @@ Still open in C6.2: your check of the karaoke line and tap-sync on a song you kn
   - Determinism: same seed gives the same arrangement.
 - **[MANUAL/HUMAN]** 3 musicians rate the suggestions on 5 songs (usable / needs edits / unusable).
 
+**Status of C6.3 after the 2026-10-25 build.**
+
+| Built | Tests / evidence |
+|---|---|
+| `music-core/arrange.ts`: from the (reviewed) chords per bar, sections and metre, generators per style — **ballad** (keys arpeggio, fingerpicked guitar, half-note bass, rim-click drums), **pop** (strummed D-D-U-U-D-U guitar, keys arpeggio, eighth-note bass with approach notes, backbeat drums), **fingerstyle** (Travis-picked guitar, bass), **rock** (palm-muted power chords, driving bass, drums with ride in loud sections). Section-aware: later and repeated sections play louder, a crash on each section start, a tom fill before the next section; 3/4 handled. Ticks on the song's bar grid (480 PPQ), seeded (mulberry32) so a seed always gives the same parts; each part is `provenance: generated` and named "Suggestion: …". Edits: octave up/down (refused if it would leave the instrument's range), softer/louder, remove. `smf-writer` `writeMultiTrackSmf` (format 1, conductor track with the song's tempo map) and `exportArrangement` (melody + parts). Inspector *Arrangement suggestions* panel: style, generate / another take, per-part edits, Download MIDI, Keep as a new song (→ library → Learn). | unit: suggestions labelled, every part within its instrument range (4 songs incl. 3/4 × 4 styles), drums on the 16th grid inside the metre with a kick on every downbeat, crash on section starts and louder later sections, same seed = same arrangement, edits stay in range, exported MIDI re-imports with identical notes and the melody within 3 ms of the original; e2e: analyse → generate → edit → download (format 1, 5 tracks) → keep as a song → open in Learn |
+
+Still open in C6.3: **[MANUAL/HUMAN]** 3 musicians rate the suggestions on 5 songs (usable / needs edits / unusable) — `docs/OWNER_TEST_GUIDE.md` Session I4.
+
 ### C6.4 Audio/video import with manual alignment (L)
 - Import audio/video for playback, a waveform view, manual segmentation, tap-tempo/beat-grid alignment to a MIDI or manual timeline.
 - No note-level scoring from audio.

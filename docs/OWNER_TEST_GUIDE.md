@@ -290,6 +290,12 @@ New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn heade
 5. In the Studio, tick *Karaoke lyrics in the video* and export a short clip (16:9 and 9:16).
 6. Record: is the timing right? readable? Anything wrong with the rights wording?
 
+### I4 Arrangement suggestions ✅ (C6.3 [MANUAL/HUMAN])
+1. In **Inspect**, analyse a song and fix the chords that are wrong (the parts follow the chords and your sections).
+2. *Arrangement suggestions* → pick a style (Ballad, Pop, Fingerstyle, Rock) → **Generate parts**; *Another take* varies the feel. Remove parts, move them an octave, make them softer or louder.
+3. **Download MIDI** and open it in a DAW or player you like (GarageBand, Reaper, MuseScore…): the melody and the parts should play in time. **Keep as a new song** puts it in your library to learn or render.
+4. Do this for **5 songs** and, if you can, ask **3 musicians** to rate each style per song: usable / needs edits / unusable, and why. Notes in `evidence/phase-C6/arrangements.md`.
+
 ### I2 Teacher pilot = E5 ✅ (C6.1 [HUMAN])
 Give 2–3 music teachers the steps in I1. Each builds a lesson for a real student and the student plays it. Measure the time to build it, where they got stuck, and what they would pay. Notes go in `evidence/phase-C6/teacher-pilot.md`.
 
