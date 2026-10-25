@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { Engine, GuideOptions, LabelMode, LiveOverlay, ThemeId, ViewMode, KeyboardFraming } from '@keysutra/engine';
 import type { Timeline } from '@keysutra/timeline-schema';
+import { shouldReduceMotion, useReducedMotion } from '../motion';
 
 export interface Frame {
   t: number;
@@ -53,6 +54,7 @@ export default function LearnStage({ timeline, theme, view, framing = 'full', no
         quality: 'high',
       });
       engine.setGuides(o.guides);
+      engine.setReducedMotion(shouldReduceMotion());
       engine.setFraming(o.framing);
       if (o.timeline) engine.load(o.timeline);
       engineRef.current = engine;
@@ -85,6 +87,8 @@ export default function LearnStage({ timeline, theme, view, framing = 'full', no
   useEffect(() => engineRef.current?.setTheme(theme), [theme]);
   useEffect(() => engineRef.current?.setView(view), [view]);
   useEffect(() => engineRef.current?.setFraming(framing), [framing]);
+  const reduced = useReducedMotion();
+  useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced]);
   useEffect(() => engineRef.current?.setLabels(noteLabels), [noteLabels]);
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => engineRef.current?.setGuides(guides), [guides]);

@@ -4,6 +4,9 @@ import type { TimelineNote } from '@keysutra/timeline-schema';
 
 export type SheetNoteState = 'upcoming' | 'current' | 'correct' | 'close' | 'missed';
 
+/** symbols for judged notes, shown with the colour so meaning never depends on colour alone (R7) */
+export const MARK: Partial<Record<SheetNoteState, string>> = { correct: '✓', close: '≈', missed: '○' };
+
 interface Props {
   notes: TimelineNote[];
   /** song time of the cursor */
@@ -96,7 +99,12 @@ export default function SheetStrip({ notes, time, tonicPc, stateOf, wrongPresses
                 {s.acc}
               </text>
             )}
-            <ellipse cx={x} cy={y} rx={6.2} ry={4.6} transform={`rotate(-20 ${x} ${y})`} fill={color} className={state === 'current' ? 'glow' : ''} />
+            <ellipse cx={x} cy={y} rx={6.2} ry={4.6} transform={`rotate(-20 ${x} ${y})`} fill={state === 'missed' ? 'none' : color} stroke={color} strokeWidth={state === 'missed' ? 1.6 : 0} className={state === 'current' ? 'glow' : ''} />
+            {MARK[state] && (
+              <text x={x} y={top - 6} className="sheet-mark" fill={color} textAnchor="middle">
+                {MARK[state]}
+              </text>
+            )}
             {showNames && (
               <text x={x} y={H - 12} className="sheet-name" fill={color}>
                 {s.name.replace(/\d+$/, '')}

@@ -129,6 +129,10 @@ export interface LibraryStore {
   listOverrides(): Promise<SectionOverride[]>;
   /** every lyric track / analysis review, with its song (sync, X4) */
   listAnalysisRows<T>(kind: 'lyrics' | 'review'): Promise<{ songId: string; data: T }[]>;
+  /** usage events (§14), stored on this device; rows are learning-engine MetricEvents */
+  addMetric<T extends { id: string }>(event: T): Promise<void>;
+  listMetrics<T>(): Promise<T[]>;
+  clearMetrics(): Promise<void>;
   /** small device-local values (the sync engine's state) */
   getKv<T>(key: string): Promise<T | undefined>;
   setKv<T>(key: string, value: T | undefined): Promise<void>;
@@ -156,6 +160,16 @@ export class MemoryLibraryStore implements LibraryStore {
   private lessons = new Map<string, unknown>();
   private media = new Map<string, SavedMedia>();
   private kv = new Map<string, unknown>();
+  private metrics = new Map<string, unknown>();
+  async addMetric<T extends { id: string }>(event: T) {
+    this.metrics.set(event.id, structuredClone(event));
+  }
+  async listMetrics<T>() {
+    return [...this.metrics.values()].sort((a, b) => ((a as { at: number }).at ?? 0) - ((b as { at: number }).at ?? 0)) as T[];
+  }
+  async clearMetrics() {
+    this.metrics.clear();
+  }
   async listOverrides() {
     return [...this.overrides.values()];
   }
@@ -357,6 +371,16 @@ export class IndexedDbLibraryStore implements LibraryStore {
   async listAnalysisRows<T>(kind: 'lyrics' | 'review') {
     const rows = (await req((await this.store('analysis', 'readonly')).getAll())) as AnalysisRow[];
     return rows.filter((r) => r.kind === kind).map((r) => ({ songId: r.songId, data: r.data as T }));
+  }
+  async addMetric<T extends { id: string }>(event: T) {
+    await req((await this.store('metrics', 'readwrite')).put(event));
+  }
+  async listMetrics<T>() {
+    const rows = (await req((await this.store('metrics', 'readonly')).getAll())) as T[];
+    return rows.sort((a, b) => ((a as { at: number }).at ?? 0) - ((b as { at: number }).at ?? 0));
+  }
+  async clearMetrics() {
+    await req((await this.store('metrics', 'readwrite')).clear());
   }
   async getKv<T>(key: string) {
     return ((await req((await this.store('kv', 'readonly')).get(key))) as { value: T } | undefined)?.value;

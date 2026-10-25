@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { useReducedMotion } from './motion';
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, LabelMode, Quality, ThemeId, ViewMode, EngineMode, KeyboardFraming } from '@keysutra/engine';
 import type { PerformancePlayer } from '@keysutra/audio';
@@ -118,6 +119,8 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, view
   useEffect(() => engineRef.current?.setKeyLabels(keyLabels), [keyLabels]);
   useEffect(() => engineRef.current?.setView(view), [view]);
   useEffect(() => engineRef.current?.setFraming(framing), [framing, timeline]);
+  const reduced = useReducedMotion();
+  useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced, timeline]);
   useEffect(() => {
     const e = engineRef.current;
     if (!e) return;

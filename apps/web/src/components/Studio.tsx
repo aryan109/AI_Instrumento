@@ -12,6 +12,7 @@ import { openLibraryStore } from '@keysutra/storage';
 import { applyReview, keyName, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
 import Karaoke from './lyrics/Karaoke';
 import { effectiveDrops, requestAnalysis } from './analysis/songAnalysis';
+import { IMPORT_RIGHTS_NOTE } from './privacy/notes';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
 
@@ -357,6 +358,7 @@ export default function Studio() {
             <h3>Score</h3>
             <select
               value={source?.kind === 'example' ? source.name : ''}
+              aria-label="Song"
               onChange={(e) => setSource({ kind: 'example', name: e.target.value })}
             >
               {source?.kind === 'upload' && <option value="">{source.fileName}</option>}
@@ -366,7 +368,7 @@ export default function Studio() {
                 </option>
               ))}
             </select>
-            <label className="upload">
+            <label className="upload" title={IMPORT_RIGHTS_NOTE}>
               <input type="file" accept=".mid,.midi" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
               <span>Upload MIDI…</span>
             </label>

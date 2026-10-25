@@ -322,6 +322,25 @@ New in X3/X4 (2026-10-25). Sync is **off by default**; nothing leaves this compu
 3. Turn the tablet's Wi-Fi off, practise and edit a lesson on both; turn Wi-Fi back on; sync both; settle the conflict.
 4. Record: anything lost? anything duplicated? was the conflict prompt clear?
 
+## Session K — Accessibility and release checks (≈ 45 min)
+
+New in R7 (2026-10-25). The automated part (axe on every page, reduced motion, colour-free cues, no outside requests) passes; these need a person. Checklist: [`docs/release/checklist-web.md`](release/checklist-web.md).
+
+### K1 Keyboard only ✅
+Unplug the mouse. On **/library** and **/results** (and Learn): Tab through every control — is the focus always visible? Can you open a song, start and stop (Space), change mode and tempo, and read the results, without the mouse? Record anything you could not reach.
+
+### K2 Screen reader ✅
+Turn on Narrator (Win+Ctrl+Enter) or NVDA. On /library and /results: does it read the song names, the progress, the results table and the buttons sensibly? Record anything read as "button" or "graphic" with no name.
+
+### K3 Colour-blind check ✅
+In Chrome DevTools → Rendering → *Emulate vision deficiencies* → Deuteranopia / Protanopia. Run a Test with a mistake: can you still tell right (✓), early/late (≈), missed (○, hollow) and wrong key (×) on the sheet and the progress bar?
+
+### K4 Reduced motion ✅
+Windows Settings → Accessibility → Visual effects → *Animation effects* off (or **/privacy** → Motion → Reduce). In Performance mode and the Cinematic view: no shaking, no bursts, no flying camera. Is it still pleasant?
+
+### K5 Nothing leaves the computer ✅
+With sync off, open DevTools → Network, use the app for a few minutes: the only outside requests should be the piano samples (tonejs.github.io) the first time.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

@@ -21,7 +21,9 @@
     "react-dom": "^19.0.0",
     "tone": "^15.0.4",
     "vexflow": "5.0.0",
-    "@keysutra/sync": "0.1.0"
+    "@keysutra/sync": "0.1.0",
+    "@fontsource/cinzel": "5.1.0",
+    "@fontsource/outfit": "5.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

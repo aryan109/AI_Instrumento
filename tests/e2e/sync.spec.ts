@@ -19,6 +19,8 @@ async function turnOn(page: Page) {
   await page.getByLabel('E-mail').fill(email);
   await expect(page.getByTestId('sync-on')).toBeDisabled(); // consent first
   await page.getByLabel('I agree to sync').check();
+  await expect(page.getByTestId('sync-on')).toBeDisabled(); // and the age / parent confirmation
+  await page.getByLabel('I am 16 or older, or a parent agreed').check();
   await page.getByTestId('sync-on').click();
   await expect(page.getByTestId('sync-on-panel')).toBeVisible({ timeout: 20_000 });
 }

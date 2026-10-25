@@ -5,6 +5,8 @@ import type { LabelMode, ThemeId, ViewMode } from '@keysutra/engine';
 import type { Aspect } from './Stage';
 import type { LyricTrack } from '@keysutra/music-core';
 import { LYRICS_RIGHTS_NOTE } from './lyrics/Karaoke';
+import { track } from './metrics/track';
+import { EXPORT_RIGHTS_NOTE } from './privacy/notes';
 
 export type ExportSource =
   | { kind: 'example'; name: string }
@@ -53,6 +55,10 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
     if (!source) return;
     setRunning(true);
     setProgress({ stage: 'starting' });
+    const job = `x-${Date.now().toString(36)}`;
+    const songId = source.kind === 'example' ? `example:${source.name}` : undefined;
+    track({ type: 'export_started', songId, job, aspect, mode });
+    let ok = false;
     try {
       const r = await fetch('/api/export', {
         method: 'POST',
@@ -70,12 +76,17 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
         buf = events.pop() ?? '';
         for (const ev of events) {
           const line = ev.split('\n').find((l) => l.startsWith('data: '));
-          if (line) setProgress(JSON.parse(line.slice(6)));
+          if (line) {
+            const p = JSON.parse(line.slice(6)) as Progress;
+            if (p.stage === 'done') ok = true;
+            setProgress(p);
+          }
         }
       }
     } catch (e) {
       setProgress({ stage: 'error', message: (e as Error).message });
     } finally {
+      track({ type: 'export_completed', songId, job, ok });
       setRunning(false);
     }
   };
@@ -106,6 +117,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
         </label>
       )}
       {lyrics && withLyrics && <p className="hint">{LYRICS_RIGHTS_NOTE}</p>}
+      <p className="hint" data-testid="export-rights">{EXPORT_RIGHTS_NOTE}</p>
       <button className="primary" disabled={!source || running} onClick={() => void start()}>
         {running ? 'Rendering…' : `Render ${aspect === '9:16' ? 'vertical' : aspect} MP4`}
       </button>

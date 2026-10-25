@@ -19,3 +19,4 @@ export * from './metronome';
 export * from './hands';
 export * from './recorder';
 export * from './lesson';
+export * from './metrics';

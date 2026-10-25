@@ -189,7 +189,7 @@ export default function TimelineInspector() {
         </button>
       </header>
 
-      <div className="roll-scroll">
+      <div className="roll-scroll" tabIndex={0} role="region" aria-label="Piano roll">
         <svg width={W} height={TEMPO_H + DROP_H + FORM_H + LYR_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
           {/* tempo lane */}
           <text x={4} y={12} className="lane-label">

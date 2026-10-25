@@ -91,6 +91,7 @@ export class AppSync {
   async collect(): Promise<void> {
     const e = this.engine;
     for (const r of await this.results.listAll()) e.append('attempt', r.id, r);
+    for (const m of await this.lib.listMetrics<{ id: string }>()) e.append('event', m.id, m);
     for (const l of await this.lib.listLessons<Lesson>()) if (!same(e.get('lesson', l.id)?.data, l)) e.write('lesson', l.id, l);
     const localLessons = new Set((await this.lib.listLessons<Lesson>()).map((l) => l.id));
     for (const d of e.all('lesson')) if (!d.deleted && d.rev > 0 && !localLessons.has(d.id)) e.write('lesson', d.id, null, true);
@@ -154,6 +155,9 @@ export class AppSync {
     switch (c.kind) {
       case 'attempt':
         if (c.data) await this.results.put(c.data as LearnResult);
+        return;
+      case 'event':
+        if (c.data) await lib.addMetric(c.data as { id: string });
         return;
       case 'lesson': {
         if (c.deleted) return lib.deleteLesson(c.id);

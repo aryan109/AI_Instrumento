@@ -23,6 +23,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, select, input { font: inherit; color: inherit; }
+/* native selects would otherwise draw muted text on a white box (R7: contrast) */
+select { color: var(--text); background-color: #10142a; }
+option { color: var(--text); background-color: #10142a; }
 
 .studio { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
 .studio.dragging::after {
@@ -503,3 +506,13 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .syncpage input:not([type=checkbox]) { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 4px 8px; }
 .inventory td { padding: 4px 8px; font-size: 13px; }
 .inventory td:last-child { color: var(--muted); }
+/* page headings that read as headings (R7 accessibility) */
+.page-title { font-size: 16px; margin: 0; }
+.section-title { font-size: 14px; margin: 0 0 6px; }
+.inventory th { text-align: left; font-weight: 500; padding: 4px 8px; font-size: 13px; }
+.feedback { width: 100%; font: inherit; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 8px; }
+/* judgements are never colour-only (R7): shape differs too */
+.rt-note.close { height: 6px; top: 8px; }
+.rt-note.missed { background: transparent; border: 2px solid #ff5c7a; width: 6px; margin-left: -3px; box-sizing: border-box; }
+.rt-wrong::after { content: '×'; position: absolute; top: -12px; left: -3px; font-size: 11px; color: #ff5c7a; }
+.sheet-mark { font-size: 11px; font-weight: 700; }

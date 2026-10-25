@@ -11,9 +11,10 @@
  *   v5  lessons            teacher-made lesson packages (C6.1), stored as their file contents
  *   v6  media, mediaBytes  imported audio / video (C6.4): metadata + edits, and the file itself apart
  *   v7  kv                 small device-local values, e.g. the sync engine's state (X4)
+ *   v8  metrics            usage events recorded on this device (§14), unless the learner opted out
  */
 export const DB_NAME = 'keysutra';
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 
 export function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -32,6 +33,7 @@ export function openDb(idb: IDBFactory): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('positions')) db.createObjectStore('positions', { keyPath: 'songId' });
       if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: 'id' }).createIndex('songId', 'songId');
       if (!db.objectStoreNames.contains('overrides')) db.createObjectStore('overrides', { keyPath: 'key' }).createIndex('songId', 'songId');
+      if (!db.objectStoreNames.contains('metrics')) db.createObjectStore('metrics', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
       if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('mediaBytes')) db.createObjectStore('mediaBytes', { keyPath: 'id' });

@@ -24,6 +24,7 @@
     "dev:api": "uv run --project services/api python -m api.dev"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.64.1",
     "@types/pixelmatch": "^5.2.6",
     "@types/pngjs": "^6.0.5",

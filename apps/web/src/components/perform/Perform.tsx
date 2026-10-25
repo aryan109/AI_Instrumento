@@ -11,6 +11,8 @@ import { VirtualPiano } from '@keysutra/ui';
 import ExportPanel, { type ExportSource } from '../ExportPanel';
 import type { Aspect } from '../Stage';
 import { importMidi } from '../learn/songs';
+import { track } from '../metrics/track';
+import { shouldReduceMotion, useReducedMotion } from '../motion';
 
 const QWERTY: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16 };
 const LO = 36;
@@ -46,6 +48,8 @@ export default function Perform() {
   const [rec, setRec] = useState<{ state: 'idle' | 'recording' | 'saved'; notes: number; secs: number; id?: string; title?: string; base64?: string }>({ state: 'idle', notes: 0, secs: 0 });
   const [quantize, setQuantize] = useState(0);
   const [aspect, setAspect] = useState<Aspect>('9:16');
+  const reduced = useReducedMotion();
+  useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced]);
   const soundRef = useRef(sound);
   soundRef.current = sound;
 
@@ -62,6 +66,7 @@ export default function Perform() {
       const engine = E.createEngine(canvas, { width: el.clientWidth, height: el.clientHeight, pixelRatio: Math.min(2, devicePixelRatio), view: 'runway', theme: 'synthwave', keyLabels: 'none', mode: 'performance' });
       engine.load(E.liveStageTimeline(LO, HI));
       engine.setGuides({ notesVisible: false, autoKeys: false, title: false });
+      engine.setReducedMotion(shouldReduceMotion());
       engineRef.current = engine;
       chainRef.current = A.createPianoChain();
       if (process.env.NODE_ENV !== 'production') (window as unknown as { __perform: unknown }).__perform = { engine, press, release, events, library: openLibraryStore() };
@@ -179,6 +184,7 @@ export default function Perform() {
     const bytes = writeSmf(notes, { bpm: 120, quantize, trackName: 'Performance' });
     const song = await importMidi(new File([new Uint8Array(bytes)], name, { type: 'audio/midi' }), openLibraryStore(), 'userPerformance');
     setRec({ state: 'saved', notes: notes.length, secs: Math.round(notes[notes.length - 1].end), id: song.id, title: song.title, base64: toBase64(bytes) });
+    track({ type: 'performance_session', songId: song.id, seconds: Math.round(notes[notes.length - 1].end), notes: notes.length });
   };
 
   const source: ExportSource | null = rec.base64 && rec.title ? { kind: 'bytes', title: rec.title, base64: rec.base64 } : null;

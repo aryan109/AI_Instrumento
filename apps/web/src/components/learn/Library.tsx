@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { openLibraryStore, openResultsStore, type LibraryStore, type Position } from '@keysutra/storage';
 import { listExamples, importMidi } from './songs';
 import { exportLearningData, download } from './exportData';
+import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
 
 type Row = { id: string; title: string; source: 'example' | 'import'; sub: string; position?: Position };
 
@@ -91,6 +92,15 @@ export default function Library() {
           <Link href="/learn" className="ghost">
             Learn
           </Link>
+          <Link href="/insights" className="ghost">
+            Insights
+          </Link>
+          <Link href="/sync" className="ghost">
+            Sync
+          </Link>
+          <Link href="/privacy" className="ghost">
+            Privacy
+          </Link>
         </nav>
         <div className="learn-title">
           <strong>Your songs</strong>
@@ -99,7 +109,7 @@ export default function Library() {
         <button className="ghost" onClick={() => void exportLearningData().then((b) => download(b, `keysutra-learning-${new Date().toISOString().slice(0, 10)}.json`))}>
           Export all data
         </button>
-        <label className="upload small">
+        <label className="upload small" title={IMPORT_RIGHTS_NOTE}>
           <input type="file" accept=".mid,.midi" disabled={busy} onChange={(e) => e.target.files?.[0] && void onImport(e.target.files[0])} />
           <span>{busy ? 'Importing…' : 'Import MIDI'}</span>
         </label>

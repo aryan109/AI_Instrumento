@@ -944,6 +944,8 @@ Not built here: a cloud deployment (PostgreSQL, S3, identity provider, Redis que
 
 ---
 
+**Status of X7 after the 2026-10-25 build.** Data inventory (/privacy, /sync); sync opt-in with consent and an age / parent confirmation (students and minors); account deletion purges every table and file (API test) and *Delete everything on this device* wipes the browser's data; rights notes on MIDI import, lyrics and video export; a takedown process (`docs/privacy/takedown.md`); no third-party requests — the web app's fonts are now bundled like the exporter's (KI-022); the piano samples still come from the Tone.js site on first use, disclosed on /privacy.
+
 ## 12. Phase R7: Public release checks
 
 *Master Doc Phase 7, per platform.*
@@ -963,6 +965,8 @@ Not built here: a cloud deployment (PostgreSQL, S3, identity provider, Redis que
 - **Gate:** every checklist item passes for each platform being released. Platforms that fail stay in beta (§9.1: no parity claims before testing).
 
 ---
+
+**Status of R7 (web) after the 2026-10-25 build:** [`docs/release/checklist-web.md`](release/checklist-web.md) — axe-core WCAG 2.0/2.1 A + AA on all 11 pages with 0 violations (`tests/e2e/a11y.spec.ts`; fixed: native selects' contrast, a missing select label, a role-less aria-label, the keyboard-unreachable piano roll), judgements never colour-only (✓ ≈ ○ × on the sheets, shapes on the progress bar), reduced motion (system setting or in-app choice; the engine drops shake, bursts and camera moves), licences and the Salamander CC-BY attribution in the app, a local feedback report, known-issues and limitations docs. Desktop and mobile checklists exist and are ❌ until X1 / X2. Open: keyboard-only and screen-reader passes, the 8–10 user usability round, a person's privacy / rights review, bundling the piano samples.
 
 ## 13. Recommended execution order
 
@@ -1015,6 +1019,8 @@ Local-first and privacy-respecting. Added in L3 and synced in X4.
 **Business metrics** (signups, beta conversion, willingness to pay) are collected through the beta site and interviews, not tracked inside the app without consent.
 
 **[AUTO]** Event schema tests. Opting out disables all telemetry, verified by a network-mock test.
+
+**Status after the 2026-10-25 build.** `learning-engine/metrics.ts`: the 11 events as a zod schema (nothing outside it is recorded) and `deriveMetrics` (time to first pass, mastery rate, songs completed, practice days, return frequency, sessions, exports, repeat exports, time to export, coach suggestions shown / taken, practice minutes). Recorded on the device (IndexedDB v8) from Learn, lessons, the coach, tempo changes, exports and live sessions; synced only with sync on. **Insights** page shows the numbers, with a switch to stop recording, *Download my events* and *Delete recorded events*. Tests: schema, derived metrics, no network with the switch on or off (fetch spy), e2e — opt-out stops recording and no request leaves the computer.
 
 ---
 

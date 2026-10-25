@@ -49,10 +49,13 @@ import type { AnalysisReview, LyricTrack, SongAnalysis } from '@keysutra/music-c
 import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
 import Karaoke from '../lyrics/Karaoke';
 import SyncBadge from '../sync/SyncBadge';
+import { track } from '../metrics/track';
+import { isPassingTest } from '@keysutra/learning-engine';
 import type { Lesson } from '@keysutra/timeline-schema';
 import { lessonCritical, lessonMastery, lessonSections, stepForSection } from '@keysutra/learning-engine';
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
 import { listExamples, loadSong, importMidi, lessonSong, type Song } from './songs';
+import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
 
 const LearnStage = dynamic(() => import('./LearnStage'), { ssr: false });
 
@@ -134,6 +137,7 @@ export default function LearnApp() {
   const [mode, setMode] = useState<LearnMode>('learn');
   const [loops, setLoops] = useState<LoopCount>(3);
   const [tempo, setTempo] = useState(0.75);
+  const tempoAtGrab = useRef(0.75);
   /** a teacher's lesson (C6.1): its steps, rules, tempo and instructions drive the session */
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [theme, setTheme] = useState<ThemeId>('aurora');
@@ -345,6 +349,7 @@ export default function LearnApp() {
         const pos = await lib.getPosition(next.id);
         await showSong(next);
         setLesson(l);
+        track({ type: 'lesson_started', songId: next.id, lessonId: l.id });
         updatePrefs({ plan: l.schedule.plan, joinPrevious: l.schedule.joinPrevious, hands: l.hands });
         if (!pos) setTempo(l.tempo.start);
       } catch (e) {
@@ -417,6 +422,7 @@ export default function LearnApp() {
       chain: chainRef.current,
       onUi: setUi,
       onFinish: (r) => {
+        track({ type: 'attempt_completed', songId: song.id, unit: section.key, mode: r.mode, passed: isPassingTest(r, masteryRules), accuracy: r.accuracy, durationSec: r.durationSec });
         if (!storeRef.current) return;
         void storeRef.current.add({ ...r, songId: song.id, songTitle: song.title }).then((row) => {
           setLastResult(row);
@@ -427,7 +433,7 @@ export default function LearnApp() {
     runnerRef.current = runner;
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnRunner: ModeRunner }).__learnRunner = runner;
     return runner;
-  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory]);
+  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory, masteryRules, lesson]);
 
   // a fresh idle runner whenever the selection changes, so the stage shows the right section
   useEffect(() => {
@@ -439,8 +445,9 @@ export default function LearnApp() {
   const start = useCallback(async () => {
     const r = buildRunner();
     setLastResult(null);
+    if (song && section) track({ type: 'step_started', songId: song.id, unit: section.key, mode, tempo });
     await r?.start();
-  }, [buildRunner]);
+  }, [buildRunner, song, section, mode, tempo]);
 
   const stop = useCallback(() => {
     runnerRef.current?.stop();
@@ -568,6 +575,20 @@ export default function LearnApp() {
     [sections, plan, prefs.plan],
   );
   const masteredCount = unitKeys.filter((k) => progressOf(k).stage === 'mastered').length;
+  // metrics (§14): a unit or the whole song newly mastered (not what was already mastered on load)
+  const masteredSeen = useRef<{ song: string; keys: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!song || !unitKeys.length) return;
+    const now = new Set(unitKeys.filter((k) => progressOf(k).stage === 'mastered'));
+    const seen = masteredSeen.current;
+    if (!seen || seen.song !== song.id) {
+      masteredSeen.current = { song: song.id, keys: now };
+      return;
+    }
+    for (const k of now) if (!seen.keys.has(k)) track({ type: 'segment_mastered', songId: song.id, unit: k });
+    if (now.size === unitKeys.length && seen.keys.size < unitKeys.length) track({ type: 'song_completed', songId: song.id });
+    seen.keys = now;
+  }, [song, unitKeys, progressOf]);
   const progress = progressOf(section?.key ?? '');
   const sectionHistory = history.filter((r) => keyOf(r) === section?.key).slice(-6).reverse();
   const hasNext = prefs.plan === 'bracket' ? stepIdx < plan.length - 1 : !!section && section.index < sections.length - 1;
@@ -612,9 +633,17 @@ export default function LearnApp() {
     () => (section && coachOut ? coachOut.suggestions.filter((x) => !dismissed.has(`${section.key}:${unitAttempts.length}:${x.id}`)) : []),
     [section, coachOut, unitAttempts.length, dismissed],
   );
+  const shownRec = useRef('');
+  useEffect(() => {
+    const top = recommendations[0] as CoachSuggestion | undefined;
+    const sig = top && section ? `${section.key}|${top.rule ?? top.id}|${unitAttempts.length}` : '';
+    if (sig && sig !== shownRec.current && song) track({ type: 'recommendation_shown', songId: song.id, rule: top!.rule ?? top!.id });
+    shownRec.current = sig;
+  }, [recommendations, section, unitAttempts.length, song]);
   const logChoice = (rec: Recommendation, accepted: boolean) => {
     if (!song || !section) return;
     const c = rec as CoachSuggestion;
+    track({ type: 'recommendation_accepted', songId: song.id, rule: c.rule ?? rec.id, accepted });
     void libraryRef.current?.logEvent({
       songId: song.id,
       at: Date.now(),
@@ -726,7 +755,7 @@ export default function LearnApp() {
             </optgroup>
           )}
         </select>
-        <label className="upload small">
+        <label className="upload small" title={IMPORT_RIGHTS_NOTE}>
           <input type="file" accept=".mid,.midi" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
           <span>Upload MIDI</span>
         </label>
@@ -891,7 +920,7 @@ export default function LearnApp() {
             )}
             <label className="tempo">
               Tempo {Math.round(tempo * 100)}%
-              <input type="range" min={0.25} max={1.25} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} disabled={running} />
+              <input type="range" min={0.25} max={1.25} step={0.05} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} onPointerUp={(e) => song && track({ type: 'tempo_changed', songId: song.id, from: tempoAtGrab.current, to: Number((e.target as HTMLInputElement).value) })} onPointerDown={() => (tempoAtGrab.current = tempo)} disabled={running} />
               <small>
                 {Math.round((timeline?.meta.bpm ?? 120) * tempo)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' · steady' : ''}
               </small>

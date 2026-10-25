@@ -98,6 +98,8 @@ export interface EngineOptions {
   mode?: EngineMode;
   /** how much keyboard is shown; default: all 88 keys, fitted to any aspect ratio */
   framing?: KeyboardFraming;
+  /** calmer visuals for people sensitive to motion (R7): no shake, no bursts, no camera moves */
+  reducedMotion?: boolean;
 }
 
 const FOV = 22;
@@ -156,6 +158,7 @@ export class Engine {
   private guides: GuideOptions = { notesVisible: true, autoKeys: true, title: true };
   private framing: KeyboardFraming = 'full';
   private fitted: { key: string; rig: Rig } | null = null;
+  private reduced = false;
   private live: LiveOverlay | null = null;
   private readonly wrongColor = new Color('#ff3b5c');
   private readonly hintColor = new Color('#ffffff');
@@ -168,6 +171,7 @@ export class Engine {
     this.keyLabels = opts.keyLabels ?? 'none';
     this.view = opts.view ?? 'classic';
     this.framing = opts.framing ?? 'full';
+    this.reduced = !!opts.reducedMotion;
     this.mode = opts.mode ?? 'learning';
     this.composition = composeScene(this.mode, this.view);
     this.quality = opts.quality ?? 'high';
@@ -261,6 +265,18 @@ export class Engine {
    */
   setFraming(framing: KeyboardFraming) {
     this.framing = framing;
+  }
+
+  /**
+   * Reduced motion (R7, prefers-reduced-motion): no camera shake, pulse or drift, softer
+   * shockwaves, no sparks and no burst at the drop (the build-up only dims gently), and the
+   * cinematic view holds a steady shot instead of moving the camera.
+   */
+  setReducedMotion(on: boolean) {
+    this.reduced = on;
+  }
+  get reducedMotion() {
+    return this.reduced;
   }
 
   /** fixed x range for 'song' / 'full' framing, or null when following the music */
@@ -442,12 +458,12 @@ export class Engine {
     // ---------- camera ----------
     const { center, span } = idx.camera(t);
     let pulse = 0;
-    for (const c of idx.recentCues(t, 1.6, ['phraseStart'])) {
+    for (const c of this.reduced ? [] : idx.recentCues(t, 1.6, ['phraseStart'])) {
       const a = (t - c.t) / 0.55;
       pulse += c.intensity * a * Math.exp(1 - a);
     }
     let shake = 0;
-    for (const c of idx.recentCues(t, 1.5, ['climax'])) shake += Math.exp(-(t - c.t) * 2.8) * c.intensity;
+    for (const c of this.reduced ? [] : idx.recentCues(t, 1.5, ['climax'])) shake += Math.exp(-(t - c.t) * 2.8) * c.intensity;
 
     const aspect = this.width / this.height;
     const tanHalf = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -462,7 +478,7 @@ export class Engine {
         }
       : {
           t,
-          cx: pitchToX(center) + Math.sin(t * 0.21) * 0.12,
+          cx: pitchToX(center) + (this.reduced ? 0 : Math.sin(t * 0.21) * 0.12),
           width: ((span * 7) / 12) * 1.5 * (1 - 0.03 * Math.min(1.2, pulse)),
           aspect,
           tanHalf,
@@ -483,6 +499,7 @@ export class Engine {
     } else if (this.view === 'classic') rig = classic = classicRig(input);
     else if (this.view === 'runway') rig = runwayRig(input);
     else if (this.view === 'topdown') rig = topdownRig(input);
+    else if (this.reduced) rig = classic = classicRig(input); // no flying camera
     else rig = this.director!.rig(input);
     const jx = Math.sin(t * 37.1) * shake * 0.05;
     const jy = Math.cos(t * 41.3) * shake * 0.04;
@@ -558,7 +575,7 @@ export class Engine {
         us[i].set(0, 0, 0, 0);
         continue;
       }
-      const boost = c.kind === 'climax' ? 1.6 : c.kind === 'flare' ? 0.7 : 1;
+      const boost = (c.kind === 'climax' ? 1.6 : c.kind === 'flare' ? 0.7 : 1) * (this.reduced ? 0.3 : 1);
       us[i].set(keyX(note.pitch), t - c.t, c.intensity * boost, 0);
       usc[i].copy(this.noteColor.get(note.id)!);
     }
@@ -594,7 +611,7 @@ export class Engine {
     nu.uOnlyJudged.value = this.guides.notesVisible ? 0 : 1;
     this.notes.setStates(this.live?.noteStates ?? null);
     // timeline sparks would give the answer away when guidance is off
-    this.particles.mesh.visible = this.guides.notesVisible && this.guides.autoKeys;
+    this.particles.mesh.visible = this.guides.notesVisible && this.guides.autoKeys && !this.reduced;
 
     // ---------- performance energy (P4.2): no incoming notes, light radiates from the keys ----------
     const perf = this.mode === 'performance';
@@ -614,10 +631,10 @@ export class Engine {
         this.energy.update(
           t,
           this.energyEvents,
-          { build: dropNow.build, center: input.cx, burst: dropNow.drop && dropNow.burstAge >= 0 ? { t: dropNow.drop.t, x: input.cx, color: [c.r, c.g, c.b] } : undefined },
+          { build: dropNow.build * (this.reduced ? 0.5 : 1), center: input.cx, burst: !this.reduced && dropNow.drop && dropNow.burstAge >= 0 ? { t: dropNow.drop.t, x: input.cx, color: [c.r, c.g, c.b] } : undefined },
           this.energyStage(input.cx, input.width),
         );
-        if (dropNow.burstAge >= 0) us[MAX_SHOCKS - 1].set(input.cx, dropNow.burstAge, 2.2 * dropNow.burst + 0.6, 0);
+        if (dropNow.burstAge >= 0 && !this.reduced) us[MAX_SHOCKS - 1].set(input.cx, dropNow.burstAge, 2.2 * dropNow.burst + 0.6, 0);
       }
     }
 
@@ -661,7 +678,7 @@ export class Engine {
 
     const { trimStart, trimEnd } = tl.meta;
     // the build-up before a drop darkens the frame a little (fade = amount of black)
-    const fade = Math.max(1 - smoothstep(trimStart, trimStart + 0.7, t), smoothstep(trimEnd - 1.8, trimEnd, t), 0.42 * (dropNow?.build ?? 0));
+    const fade = Math.max(1 - smoothstep(trimStart, trimStart + 0.7, t), smoothstep(trimEnd - 1.8, trimEnd, t), (this.reduced ? 0.2 : 0.42) * (dropNow?.build ?? 0));
     this.post.render(t, fade);
   }
 

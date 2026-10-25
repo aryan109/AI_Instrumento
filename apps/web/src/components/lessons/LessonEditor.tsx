@@ -340,7 +340,7 @@ function Roll({ timeline, starts, critical, onNote }: { timeline: Timeline; star
   const y = (p: number) => 14 + (hi - p) * ROW;
   const downbeats = timeline.beats.filter((b) => b.beat === 1 && b.t >= t0 && b.t <= t1);
   return (
-    <div className="roll-scroll">
+    <div className="roll-scroll" tabIndex={0} role="region" aria-label="Piano roll: click a note to edit the lesson">
       <svg width={W} height={H} className="roll lesson-roll" data-testid="lesson-roll">
         {downbeats.map((b) => (
           <g key={b.t}>

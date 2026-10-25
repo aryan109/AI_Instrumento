@@ -3,16 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Conflict } from '@keysutra/sync';
-import { AppSync, loadSyncConfig, saveSyncConfig, type SyncConfig } from './appSync';
+import { AppSync, loadSyncConfig, type SyncConfig } from './appSync';
+import { INVENTORY } from '../privacy/notes';
 
-const INVENTORY: { what: string; where: string }[] = [
-  { what: 'Practice results (every attempt), positions, Learn settings', where: 'synced when sync is on' },
-  { what: 'Your lessons, section edits, drop markers, lyrics, analysis corrections', where: 'synced when sync is on; conflicting edits are never overwritten' },
-  { what: 'Imported MIDI files', where: 'synced when sync is on (the file is stored on your sync server)' },
-  { what: 'Recordings (audio / video)', where: 'this device only' },
-  { what: 'Rendered videos', where: 'this device only (the exporter runs here)' },
-  { what: 'Analytics / tracking', where: 'none: nothing is sent anywhere without sync' },
-];
 
 const describe = (v: unknown) => {
   if (v === undefined || v === null) return 'deleted';
@@ -32,6 +25,7 @@ export default function SyncPage() {
   const [email, setEmail] = useState('');
   const [base, setBase] = useState('http://127.0.0.1:8100');
   const [consent, setConsent] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [status, setStatus] = useState({ pending: 0, last: null as number | null, conflicts: [] as readonly Conflict[] });
@@ -137,7 +131,10 @@ export default function SyncPage() {
             <label className="check">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} aria-label="I agree to sync" /> Send the data marked “synced” above to this sync server. You can turn it off and delete it there at any time.
             </label>
-            <button className="primary" onClick={() => void signIn()} disabled={!consent || busy || !/^[^@\s]+@[^@\s]+$/.test(email.trim())} data-testid="sync-on">
+            <label className="check">
+              <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} aria-label="I am 16 or older, or a parent agreed" /> I am 16 or older, or my parent or guardian agreed to this. (Teachers: only turn sync on for a student with their parent’s agreement.)
+            </label>
+            <button className="primary" onClick={() => void signIn()} disabled={!consent || !adult || busy || !/^[^@\s]+@[^@\s]+$/.test(email.trim())} data-testid="sync-on">
               Turn sync on
             </button>
             <p className="hint">On this computer the sync server is local (npm run dev:api, sign-in by e-mail for development). A real deployment uses a proper sign-in provider.</p>

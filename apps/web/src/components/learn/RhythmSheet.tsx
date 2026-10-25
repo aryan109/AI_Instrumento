@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Timeline, TimelineNote } from '@keysutra/timeline-schema';
 import { notate, keySignatureFor, spellPitch, type NotationEvent, type NotationMeasure } from '@keysutra/music-core';
-import type { SheetNoteState } from './SheetStrip';
+import { MARK, type SheetNoteState } from './SheetStrip';
 
 interface Props {
   timeline: Timeline;
@@ -163,6 +163,9 @@ export default function RhythmSheet({ timeline, notes, time, stateOf, wrongPress
               if (showNames && e.kind === 'note' && e.onset) {
                 n.addModifier(new Annotation(e.pitches.map(nameOf).join(' ')).setVerticalJustification(Annotation.VerticalJustify.BOTTOM).setFont('Academico', 10), 0);
               }
+              // judged notes also get a symbol, so the result never depends on colour alone (R7)
+              const judged = e.kind === 'note' ? MARK[stateOf(byId.get(e.noteIds[0])!)] : undefined;
+              if (judged && e.onset) n.addModifier(new Annotation(judged).setVerticalJustification(Annotation.VerticalJustify.TOP).setFont('Academico', 11), 0);
               n.setStyle({ fillStyle: color, strokeStyle: color });
               staveNotes.set(e, n);
               ordered.push(e);
@@ -224,7 +227,7 @@ export default function RhythmSheet({ timeline, notes, time, stateOf, wrongPress
   }, [cursor?.system, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="rhythm-sheet" ref={scroller} data-testid="rhythm-sheet" aria-label="Sheet music">
+    <div className="rhythm-sheet" ref={scroller} data-testid="rhythm-sheet" role="img" aria-label="Sheet music">
       {failed && <p className="hint">Sheet music could not be drawn.</p>}
       <div className="rhythm-page">
         <div ref={host} />
