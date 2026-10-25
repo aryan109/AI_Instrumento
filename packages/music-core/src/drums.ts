@@ -31,6 +31,8 @@ export const GM_KIT: Record<number, Lane> = {
   37: 'rim', 38: 'snare', 39: 'snare', 40: 'snare',
   41: 'tomLow', 43: 'tomLow', 45: 'tomMid', 47: 'tomMid', 48: 'tomHigh', 50: 'tomHigh',
   42: 'hatClosed', 44: 'hatPedal', 46: 'hatOpen',
+  // common e-kit extras (Roland / Alesis): hi-hat edge closed and open, floor-tom rim
+  22: 'hatClosed', 26: 'hatOpen', 58: 'tomLow',
   49: 'crash', 52: 'crash', 55: 'crash', 57: 'crash',
   51: 'ride', 53: 'ride', 59: 'ride',
 };

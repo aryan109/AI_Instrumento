@@ -5,7 +5,10 @@ import Link from 'next/link';
 import type { Engine, ThemeId, ViewMode } from '@keysutra/engine';
 import type { PianoChain } from '@keysutra/audio';
 import { WebMidiAdapter, PerformanceRecorder, type InputEvent } from '@keysutra/learning-engine';
-import { writeSmf, type WrittenNote } from '@keysutra/music-core';
+import { LANE_NOTE, laneOf, writeMultiTrackSmf, writeSmf, type WrittenNote } from '@keysutra/music-core';
+import { guitarPosition, renderDrums, renderGuitar, type DrumLane, type DrumViewNote, type GuitarViewNote } from '@keysutra/engine';
+import { INSTRUMENT_LABELS, type ViewInstrument } from '../instruments/model';
+import DrumPads from '../instruments/DrumPads';
 import { openLibraryStore } from '@keysutra/storage';
 import { VirtualPiano } from '@keysutra/ui';
 import ExportPanel, { type ExportSource } from '../ExportPanel';
@@ -48,6 +51,13 @@ export default function Perform() {
   const [rec, setRec] = useState<{ state: 'idle' | 'recording' | 'saved'; notes: number; secs: number; id?: string; title?: string; base64?: string }>({ state: 'idle', notes: 0, secs: 0 });
   const [quantize, setQuantize] = useState(0);
   const [aspect, setAspect] = useState<Aspect>('9:16');
+  // what you play: the piano, a MIDI guitar or an e-drum kit (its own view and sound)
+  const [instrument, setInstrument] = useState<ViewInstrument>('piano');
+  const instrumentRef = useRef<ViewInstrument>('piano');
+  instrumentRef.current = instrument;
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const pianoChain = useRef<PianoChain | null>(null);
+  const voices = useRef<Partial<Record<'guitar' | 'drums', PianoChain>>>({});
   const reduced = useReducedMotion();
   useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced]);
   const soundRef = useRef(sound);
@@ -69,6 +79,7 @@ export default function Perform() {
       engine.setReducedMotion(shouldReduceMotion());
       engineRef.current = engine;
       chainRef.current = A.createPianoChain();
+      pianoChain.current = chainRef.current;
       if (process.env.NODE_ENV !== 'production') (window as unknown as { __perform: unknown }).__perform = { engine, press, release, events, library: openLibraryStore() };
       const quality = new E.AdaptiveQuality(1000 / 60);
       let last = performance.now();
@@ -103,17 +114,75 @@ export default function Perform() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       engineRef.current?.dispose();
-      chainRef.current?.dispose();
+      pianoChain.current?.dispose();
+      for (const v of Object.values(voices.current)) v?.dispose();
       el.innerHTML = '';
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => engineRef.current?.setView(view), [view]);
+
+  // the instrument's sound, and its view drawn from the live notes (a pure function of the clock)
+  useEffect(() => {
+    let raf = 0;
+    let stop = false;
+    void import('@keysutra/audio').then(({ createInstrumentChain }) => {
+      if (stop) return;
+      chainRef.current = instrument === 'piano' ? pianoChain.current : (voices.current[instrument] ??= createInstrumentChain(instrument));
+    });
+    if (instrument === 'piano')
+      return () => {
+        stop = true;
+      };
+    const canvas = overlay.current!;
+    const ctx = canvas.getContext('2d')!;
+    const draw = () => {
+      const dpr = Math.min(2, devicePixelRatio);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const now = performance.now() / 1000;
+      const live = { now, pressed: new Map([...held.current.keys()].map((p) => [p, true])), hints: [], pulses: [] };
+      if (instrument === 'guitar') {
+        const notes: GuitarViewNote[] = events.current.flatMap((e) => {
+          const at = guitarPosition(e.pitch);
+          return at ? [{ id: e.id, start: e.t0, end: e.t1 === Infinity ? now + 0.05 : e.t1, pitch: e.pitch, velocity: e.velocity, ...at }] : [];
+        });
+        renderGuitar(ctx, w, h, notes, now, live, { lookahead: 3, reducedMotion: shouldReduceMotion() });
+      } else {
+        const notes: DrumViewNote[] = events.current.flatMap((e) => {
+          const lane = laneOf(e.pitch);
+          return lane ? [{ id: e.id, start: e.t0, pitch: e.pitch, velocity: e.velocity, lane: lane as DrumLane }] : [];
+        });
+        const lanes: DrumLane[] = ['hatClosed', 'crash', 'snare', 'tomHigh', 'tomMid', 'tomLow', 'ride'];
+        const pressedLanes = new Map<DrumLane, boolean>();
+        for (const p of held.current.keys()) {
+          const l = laneOf(p);
+          if (l) pressedLanes.set(l as DrumLane, true);
+        }
+        renderDrums(ctx, w, h, notes, now, live, { lanes, pressedLanes, reducedMotion: shouldReduceMotion() });
+      }
+      (window as unknown as { __performView?: unknown }).__performView = { instrument, notes: events.current.length };
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => {
+      stop = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [instrument]);
   useEffect(() => engineRef.current?.setTheme(theme), [theme]);
 
   // ------------------------------------------------------------------ input
-  const press = useCallback((pitch: number, velocity = 100, hostMs = performance.now()) => {
+  const press = useCallback((raw: number, velocity = 100, hostMs = performance.now()) => {
+    // an e-kit: any snare note is the snare, any hi-hat note the hi-hat
+    const lane = instrumentRef.current === 'drums' ? laneOf(raw) : null;
+    const pitch = lane ? LANE_NOTE[lane] : raw;
     if (held.current.has(pitch)) return;
     const e: LiveEvent = { id: nextId.current++, pitch, velocity, t0: hostMs / 1000, t1: Infinity };
     held.current.set(pitch, e);
@@ -127,7 +196,9 @@ export default function Perform() {
       });
     }
   }, []);
-  const release = useCallback((pitch: number, hostMs = performance.now()) => {
+  const release = useCallback((raw: number, hostMs = performance.now()) => {
+    const lane = instrumentRef.current === 'drums' ? laneOf(raw) : null;
+    const pitch = lane ? LANE_NOTE[lane] : raw;
     const e = held.current.get(pitch);
     if (!e) return;
     e.t1 = hostMs / 1000;
@@ -181,7 +252,24 @@ export default function Perform() {
     if (!notes.length) return setRec({ state: 'idle', notes: 0, secs: 0 });
     const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
     const name = `performance_${stamp}.mid`;
-    const bytes = writeSmf(notes, { bpm: 120, quantize, trackName: 'Performance' });
+    const inst = instrumentRef.current;
+    const ppq = 960;
+    const snap = (sec: number) => {
+      const tick = Math.round(sec * ppq * 2); // 120 BPM: 2 beats a second
+      const step = quantize ? ppq / quantize : 1;
+      return Math.round(tick / step) * step;
+    };
+    // a guitar take is a guitar track (GM 26), a drum take a channel-10 kit, so both come back as that instrument
+    const bytes =
+      inst === 'piano'
+        ? writeSmf(notes, { bpm: 120, quantize, trackName: 'Performance' })
+        : writeMultiTrackSmf({
+            ppq,
+            tempos: [{ tick: 0, usPerBeat: 500000 }],
+            timeSig: [4, 4],
+            title: 'Performance',
+            tracks: [{ name: inst === 'drums' ? 'Drums' : 'Guitar', channel: inst === 'drums' ? 9 : 0, program: inst === 'drums' ? null : 25, notes: notes.map((n) => ({ tick: snap(n.start), dur: Math.max(1, snap(n.end) - snap(n.start)), pitch: n.pitch, velocity: n.velocity })) }],
+          });
     const song = await importMidi(new File([new Uint8Array(bytes)], name, { type: 'audio/midi' }), openLibraryStore(), 'userPerformance');
     setRec({ state: 'saved', notes: notes.length, secs: Math.round(notes[notes.length - 1].end), id: song.id, title: song.title, base64: toBase64(bytes) });
     track({ type: 'performance_session', songId: song.id, seconds: Math.round(notes[notes.length - 1].end), notes: notes.length });
@@ -192,6 +280,7 @@ export default function Perform() {
   return (
     <div className="perform">
       <div ref={host} className="perform-stage" data-testid="perform-stage" />
+      {instrument !== 'piano' && <canvas ref={overlay} className={`perform-overlay${showPiano ? ' above-input' : ''}`} data-testid={`perform-${instrument}`} role="img" aria-label={`${INSTRUMENT_LABELS[instrument]} view of what you play`} />}
       <header className="perform-bar">
         <nav className="learn-nav">
           <Link href="/" className="ghost">
@@ -204,7 +293,12 @@ export default function Perform() {
         <span className="perform-hud" data-testid="perform-hud">
           {midi} · {hud.fps} fps · quality {hud.quality} · {hud.keys} held
         </span>
-        <select value={view} onChange={(e) => setView(e.target.value as ViewMode)} aria-label="View">
+        <select value={instrument} onChange={(e) => setInstrument(e.target.value as ViewInstrument)} aria-label="Instrument" data-testid="perform-instrument">
+          <option value="piano">Piano</option>
+          <option value="guitar">Guitar (MIDI guitar)</option>
+          <option value="drums">Drums (e-drum kit)</option>
+        </select>
+        <select value={view} onChange={(e) => setView(e.target.value as ViewMode)} aria-label="View" disabled={instrument !== 'piano'}>
           <option value="runway">Runway</option>
           <option value="classic">Classic</option>
           <option value="topdown">Top-down</option>
@@ -218,7 +312,7 @@ export default function Perform() {
           <option value="mono">Mono</option>
         </select>
         <label className="check">
-          <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Piano sound (off for a digital piano)
+          <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> {INSTRUMENT_LABELS[instrument]} sound (off if your instrument makes its own)
         </label>
         <label className="check">
           <input type="checkbox" checked={showPiano} onChange={(e) => setShowPiano(e.target.checked)} /> On-screen piano
@@ -270,7 +364,11 @@ export default function Perform() {
 
       {showPiano && (
         <div className="perform-piano">
-          <VirtualPiano pitchMin={48} pitchMax={84} activePitches={new Set(held.current.keys())} highlightedPitches={new Map()} labelMode="western" tonicPc={0} onNoteOn={(p, v) => press(p, v)} onNoteOff={(p) => release(p)} />
+          {instrument === 'drums' ? (
+            <DrumPads lanes={['hatClosed', 'hatOpen', 'crash', 'snare', 'tomHigh', 'tomMid', 'kick', 'tomLow', 'ride']} held={new Set(held.current.keys())} onHit={(p) => press(p, 100)} onRelease={(p) => release(p)} />
+          ) : (
+            <VirtualPiano pitchMin={instrument === 'guitar' ? 40 : 48} pitchMax={instrument === 'guitar' ? 76 : 84} activePitches={new Set(held.current.keys())} highlightedPitches={new Map()} labelMode="western" tonicPc={0} onNoteOn={(p, v) => press(p, v)} onNoteOff={(p) => release(p)} />
+          )}
         </div>
       )}
     </div>

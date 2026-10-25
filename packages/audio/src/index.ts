@@ -66,7 +66,7 @@ export function createPianoChain(baseUrl = SALAMANDER_BASE_URL): PianoChain {
 export class PerformancePlayer {
   private chain: PianoChain | null;
   /** a chain passed in is shared (e.g. with live input) and stays owned by the caller */
-  private readonly ownsChain: boolean;
+  private ownsChain: boolean;
   private notes: TimelineNote[] = [];
   private anchorCtx = 0;
   private anchorSong = 0;
@@ -97,6 +97,14 @@ export class PerformancePlayer {
     await Tone.start();
     if (!this.chain) this.chain = createPianoChain();
     await this.chain.ready;
+  }
+
+  /** play through another voice (guitar, drums); the caller owns it */
+  setChain(chain: PianoChain) {
+    this.pause();
+    if (this.ownsChain) this.chain?.dispose();
+    this.chain = chain;
+    this.ownsChain = false;
   }
 
   get isPlaying() {
@@ -245,3 +253,4 @@ export function encodeWav(buffer: AudioBuffer): ArrayBuffer {
   }
   return out;
 }
+export { createInstrumentChain } from './instruments';

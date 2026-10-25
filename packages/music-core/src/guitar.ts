@@ -160,7 +160,8 @@ export function fitToGuitar<T extends { pitch: number }>(notes: T[], lo = TUNING
     const inside = notes.filter((n) => n.pitch + 12 * k >= lo && n.pitch + 12 * k <= hi).length;
     // prefer the middle of the neck when two octaves fit equally
     const mid = notes.reduce((a, n) => a + Math.abs(n.pitch + 12 * k - 64), 0) / notes.length;
-    const score = inside * 100 - mid;
+    // never move notes that already fit: an octave shift only when it puts more notes on the neck
+    const score = inside * 100 - mid - Math.abs(k) * 50;
     if (score > bestScore) {
       bestScore = score;
       best = k;

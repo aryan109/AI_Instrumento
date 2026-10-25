@@ -93,6 +93,8 @@ export interface RunnerDeps {
   critical?: Set<number>;
   player: PerformancePlayer;
   chain: PianoChain | null;
+  /** how to name a note in hints (drums: the kit piece; guitar: string and fret); default the piano name */
+  describe?: (pitch: number) => string;
   onUi: (ui: RunnerUi) => void;
   onFinish: (result: Omit<LearnResult, 'id' | 'songId' | 'songTitle'>) => void;
 }
@@ -459,8 +461,9 @@ export class ModeRunner {
         const waited = now - this.waitStart;
         ui.hintLevel = waited >= HINT_WHERE_MS ? 2 : waited >= HINT_NAME_MS ? 1 : 0;
         const tonic = this.d.timeline.meta.keyTonicPc ?? 0;
-        if (ui.hintLevel >= 1) ui.callout = `Play ${ui.awaiting.map((p) => noteName(p, tonic)).join(' + ')}`;
-        if (ui.hintLevel >= 2) ui.callout += ` · ${whereIs(ui.awaiting[0], this.lastPlayedPitch, tonic)}`;
+        const describe = this.d.describe;
+        if (ui.hintLevel >= 1) ui.callout = `Play ${ui.awaiting.map((p) => (describe ? describe(p) : noteName(p, tonic))).join(' + ')}`;
+        if (ui.hintLevel >= 2 && !describe) ui.callout += ` · ${whereIs(ui.awaiting[0], this.lastPlayedPitch, tonic)}`;
       }
     }
     if (mode === 'test' && this.test) {

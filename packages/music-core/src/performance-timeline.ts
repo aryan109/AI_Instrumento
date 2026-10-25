@@ -352,7 +352,15 @@ export function titleFromStem(stem: string): string {
 
 // ------------------------------------------------------------------------------------ builder
 
-export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileName: string, selection: Selection = 'lead'): Timeline {
+export interface BuildOptions {
+  /** choose the parts to include instead of the lead / all-but-drums rule (instrument views) */
+  pick?: (parts: PartScore[]) => PartScore[];
+  /** rewrite each note (e.g. drum notes to their kit piece) and keep its MIDI channel */
+  mapNote?: (n: TimedNote, p: PartScore) => { pitch: number; channel?: number } | null;
+  instrument?: Timeline['meta']['instrument'];
+}
+
+export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileName: string, selection: Selection = 'lead', opts: BuildOptions = {}): Timeline {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const smf: ParsedSmf = parseSmf(data);
   const timed = smfToSeconds(smf);
@@ -361,8 +369,20 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
   if (!parts.length) throw new Error('MIDI file contains no notes');
 
   const lead = parts[0];
-  const included = selection === 'lead' ? [lead] : parts.filter((p) => p.role !== 'DRUMS');
-  const tagged = included.flatMap((p) => p.notes.map((n) => ({ n, p }))).sort((a, b) => byStartPitch(a.n, b.n));
+  const included = opts.pick ? opts.pick(parts) : selection === 'lead' ? [lead] : parts.filter((p) => p.role !== 'DRUMS');
+  if (!included.length) throw new Error('No matching part in this MIDI file');
+  const mapped = new Map<TimedNote, { pitch: number; channel?: number }>();
+  const tagged = included
+    .flatMap((p) =>
+      p.notes.flatMap((n) => {
+        if (!opts.mapNote) return [{ n, p }];
+        const m = opts.mapNote(n, p);
+        if (!m) return [];
+        mapped.set(n, m);
+        return [{ n, p }];
+      }),
+    )
+    .sort((a, b) => byStartPitch(a.n, b.n));
   const notes = tagged.map((x) => x.n);
   const first = notes[0].start;
   const last = Math.max(...notes.map((n) => n.end));
@@ -375,7 +395,9 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
   const noteId = new Map<TimedNote, number>();
   const noteRows = tagged.map(({ n, p }, i) => {
     noteId.set(n, i);
-    return { id: i, pitch: n.pitch, start: r4(n.start), end: r4(n.end), keyUp: r4(n.keyUp), velocity: n.velocity, hand: (p === lead ? 'R' : 'L') as 'R' | 'L', part: p.key, phraseId: phraseOf.get(n)! };
+    const m = mapped.get(n);
+    const row = { id: i, pitch: m ? m.pitch : n.pitch, start: r4(n.start), end: r4(n.end), keyUp: r4(n.keyUp), velocity: n.velocity, hand: (p === lead || opts.pick ? 'R' : 'L') as 'R' | 'L', part: p.key, phraseId: phraseOf.get(n)! };
+    return m?.channel !== undefined ? { ...row, channel: m.channel } : row;
   });
 
   const phraseRows: Timeline['phrases'] = [];
@@ -401,7 +423,7 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
   const sigs = timed.timeSignatures;
   const { numerator: num, denominator: den } = sigs[0];
   const bpm = 60e6 / tempo.tempoAtSec(first);
-  const pitches = notes.map((n) => n.pitch);
+  const pitches = noteRows.map((n) => n.pitch);
   const key = timed.key;
   const tonic = key ? (TONIC_PC[key.endsWith('m') ? key.slice(0, -1) : key] ?? null) : null;
   const stem = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
@@ -424,6 +446,7 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
       pitchMax: Math.max(...pitches),
       noteCount: notes.length,
       selection,
+      ...(opts.instrument ? { instrument: opts.instrument } : {}),
     },
     parts: parts.map((p) => ({
       id: p.key,

@@ -357,6 +357,22 @@ Look at the chord boxes and the tab. If you play guitar (or know someone who doe
 ### L4 Drums and the whole song ✅
 Press **Play the song**; try a different groove and fill per section, and edit one drum beat in the grid. Does the song sound like a usable demo? Rate it: usable / needs edits / unusable. Download the MIDI and open it in your DAW: does it line up with your playing?
 
+## Session M — Your MIDI guitar and e-drum kit (≈ 45 min)
+
+New in C6.5 (2026-10-25). Automated checks use a mocked kit and a synthetic MIDI guitar; these need your instruments. Connect them by USB (or a MIDI interface) before opening the page.
+
+### M1 E-drums in Perform ✅
+**/perform** → Instrument **Drums (e-drum kit)**. Hit every pad, the hi-hat open / closed / pedal, rims and cymbal edges. Does the right pad light on the kit drawing each time? Note any pad that lights the wrong drum (and, if you know it, the note number your kit sends — the kit's menu usually shows it). Turn **Drums sound** off if your module makes its own sound. Is there a delay you can feel?
+
+### M2 E-drums in Learn ✅
+Record a short beat on **/perform** (drums), click **Practise it**, choose **Drums** (top of the stage). In **Practise**, play along with your kit: are hits accepted? In **Test**, are timing judgements fair?
+
+### M3 MIDI guitar ✅
+**/perform** → **Guitar (MIDI guitar)**. Play single notes on each string: does the fretboard show the string and fret you played? Set your guitar's MIDI mode to **mono (one channel per string)** if it has one, record a short riff, then open it in Learn → **Guitar**: are the strings right now? Record which channels your guitar uses (often 1–6 for low E → high e).
+
+### M4 A song with several instruments ✅
+Import a multi-track MIDI file (piano + guitar + drums). In Learn, switch Piano / Guitar / Drums: does each show the right part? Write down any track it put on the wrong instrument.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

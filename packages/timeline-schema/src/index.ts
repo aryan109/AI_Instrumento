@@ -16,6 +16,8 @@ export interface TimelineNote {
   hand: 'L' | 'R';
   part: string;
   phraseId: number;
+  /** the MIDI channel, kept for instrument views (a MIDI guitar sends one channel per string) */
+  channel?: number;
 }
 
 export interface TimelinePart {
@@ -57,6 +59,8 @@ export interface Timeline {
     pitchMax: number;
     noteCount: number;
     selection: 'lead' | 'all';
+    /** set when the timeline was built for an instrument view; absent = piano */
+    instrument?: 'piano' | 'guitar' | 'drums';
   };
   parts: TimelinePart[];
   notes: TimelineNote[];

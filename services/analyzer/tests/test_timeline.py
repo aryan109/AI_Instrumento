@@ -103,3 +103,6 @@ def test_api_rejects_traversal_and_serves_examples():
     assert client.get("/scores/../../x/timeline").status_code in (400, 404)
     r = client.get("/examples/jan gan man_piano_lead.mid/timeline")
     assert r.status_code == 200 and r.json()["meta"]["noteCount"] == 131
+    f = client.get("/examples/jan gan man.mid/file.mid")
+    assert f.status_code == 200 and f.content[:4] == b"MThd"
+    assert client.get("/examples/..%2Fapp.py/file.mid").status_code == 404

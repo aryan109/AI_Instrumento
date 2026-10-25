@@ -121,6 +121,15 @@ def example_lead(name: str) -> Response:
     return _lead_response(path)
 
 
+@app.get("/examples/{name}/file.mid")
+def example_file(name: str) -> Response:
+    """the example's original file, every track (for the guitar and drum views)"""
+    path = _examples().get(name)
+    if path is None:
+        raise HTTPException(404, "example not found")
+    return Response(path.read_bytes(), media_type="audio/midi")
+
+
 def _lead_response(path: Path) -> Response:
     try:
         data = export_lead_midi(str(path))

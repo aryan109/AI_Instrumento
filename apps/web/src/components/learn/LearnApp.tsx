@@ -56,8 +56,22 @@ import { lessonCritical, lessonMastery, lessonSections, stepForSection } from '@
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
 import { listExamples, loadSong, importMidi, lessonSong, type Song } from './songs';
 import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
+import type { Timeline } from '@keysutra/timeline-schema';
+import { INSTRUMENT_LABELS, normaliseDrumPitch, songInstruments, viewTimeline, type ViewInstrument } from '../instruments/model';
 
 const LearnStage = dynamic(() => import('./LearnStage'), { ssr: false });
+import DrumPads from '../instruments/DrumPads';
+import { DRUM_SHORT, drumLanes, guitarPosition, type DrumLane } from '@keysutra/engine';
+import { laneOf } from '@keysutra/music-core';
+
+const GUITAR_STRINGS = ['low E', 'A', 'D', 'G', 'B', 'high e'];
+/** a practise hint on guitar: the string and fret nearest the nut */
+const guitarHint = (p: number) => {
+  const at = guitarPosition(p);
+  return at ? (at.fret === 0 ? `open ${GUITAR_STRINGS[at.string]}` : `${GUITAR_STRINGS[at.string]} string, fret ${at.fret}`) : String(p);
+};
+import { drumNotes } from '../instruments/model';
+const InstrumentStage = dynamic(() => import('../instruments/InstrumentStage'), { ssr: false });
 
 const MODES: { id: LearnMode; label: string; hint: string }[] = [
   { id: 'learn', label: '1 · Learn', hint: 'Watch and listen. The lights show which key to press, in order. You do not need to play.' },
@@ -157,6 +171,14 @@ export default function LearnApp() {
 
   const playerRef = useRef<PerformancePlayer | null>(null);
   const chainRef = useRef<PianoChain | null>(null);
+  const pianoChainRef = useRef<PianoChain | null>(null);
+  const voicesRef = useRef<Partial<Record<'guitar' | 'drums', PianoChain>>>({});
+  // which instrument is learnt: the piano, or the guitar / drum view of the song (MIDI guitar, e-drums)
+  const [instrument, setInstrument] = useState<ViewInstrument>('piano');
+  const [views, setViews] = useState<ViewInstrument[]>(['piano']);
+  const [instTimeline, setInstTimeline] = useState<Timeline | null>(null);
+  const instrumentRef = useRef<ViewInstrument>('piano');
+  instrumentRef.current = instrument;
   const runnerRef = useRef<ModeRunner | null>(null);
   const storeRef = useRef<ResultsStore | null>(null);
   const libraryRef = useRef<LibraryStore | null>(null);
@@ -183,12 +205,56 @@ export default function LearnApp() {
   // hands: only when the song really has two piano hands (plan L3.6)
   const hands = useMemo(() => (song?.timelineAll ? pianoHands(song.timelineAll) : null), [song]);
   const handChoice: HandChoice = hands ? prefs.hands : 'R';
+  const onInstrument = instrument !== 'piano' && instTimeline !== null;
   const timeline = useMemo(
-    () => (song ? applyTempoMode(hands ? forHand(hands.timeline, handChoice) : song.timeline, prefs.tempoMode) : null),
-    [song, hands, handChoice, prefs.tempoMode],
+    () => (song ? (onInstrument ? applyTempoMode(instTimeline!, prefs.tempoMode) : applyTempoMode(hands ? forHand(hands.timeline, handChoice) : song.timeline, prefs.tempoMode)) : null),
+    [song, hands, handChoice, prefs.tempoMode, onInstrument, instTimeline],
   );
   // Learn mode plays both hands when asked, so the practised hand is heard with its partner
-  const playerTimeline = useMemo(() => (song && hands ? applyTempoMode(hands.timeline, prefs.tempoMode) : timeline), [song, hands, prefs.tempoMode, timeline]);
+  const playerTimeline = useMemo(() => (song && hands && !onInstrument ? applyTempoMode(hands.timeline, prefs.tempoMode) : timeline), [song, hands, prefs.tempoMode, timeline, onInstrument]);
+
+  // the instruments this song's file has (guitar always: a melody can be played on guitar)
+  useEffect(() => {
+    let live = true;
+    setViews(['piano']);
+    if (!song || !libraryRef.current) return;
+    void songInstruments(song.id, libraryRef.current).then((info) => {
+      if (!live) return;
+      const v = info?.views ?? ['piano'];
+      setViews(v);
+      const wanted = new URLSearchParams(window.location.search).get('instrument') as ViewInstrument | null;
+      setInstrument((cur) => (wanted && v.includes(wanted) ? wanted : v.includes(cur) ? cur : 'piano'));
+    }, () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [song]);
+  // the instrument's timeline, and its sound for playback and your own notes
+  useEffect(() => {
+    let live = true;
+    if (!song || instrument === 'piano' || !libraryRef.current) {
+      setInstTimeline(null);
+      if (pianoChainRef.current && chainRef.current !== pianoChainRef.current) {
+        chainRef.current = pianoChainRef.current;
+        playerRef.current?.setChain(pianoChainRef.current);
+      }
+      return;
+    }
+    void viewTimeline(song.id, libraryRef.current, instrument, `${song.title}.mid`).then(
+      async (tl) => {
+        if (!live) return;
+        const { createInstrumentChain } = await import('@keysutra/audio');
+        const voice = (voicesRef.current[instrument] ??= createInstrumentChain(instrument));
+        chainRef.current = voice;
+        playerRef.current?.setChain(voice);
+        setInstTimeline(tl);
+      },
+      (e: Error) => live && setError(e.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [song, instrument]);
   const tempoVaries = useMemo(() => (song ? hasTempoChanges(song.timeline) : false), [song]);
 
   // manual boundary edits for this song + section size (stored on the device)
@@ -272,6 +338,7 @@ export default function LearnApp() {
       // one piano for playback and live keys, so its download state is the one the banner shows
       const chain = createPianoChain();
       chainRef.current = chain;
+      pianoChainRef.current = chain;
       playerRef.current = new PerformancePlayer(chain);
       chain.ready.then(
         () => !disposed && setPiano('ready'),
@@ -305,7 +372,8 @@ export default function LearnApp() {
       disposed = true;
       runnerRef.current?.dispose();
       playerRef.current?.dispose();
-      chainRef.current?.dispose();
+      pianoChainRef.current?.dispose();
+      for (const v of Object.values(voicesRef.current)) v?.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -420,6 +488,7 @@ export default function LearnApp() {
       critical: lesson ? lessonCritical(timeline, notes, lesson) : undefined,
       player: playerRef.current,
       chain: chainRef.current,
+      describe: instrument === 'drums' ? (p: number) => DRUM_SHORT[(laneOf(p) ?? 'snare') as DrumLane] : instrument === 'guitar' ? guitarHint : undefined,
       onUi: setUi,
       onFinish: (r) => {
         track({ type: 'attempt_completed', songId: song.id, unit: section.key, mode: r.mode, passed: isPassingTest(r, masteryRules), accuracy: r.accuracy, durationSec: r.durationSec });
@@ -433,7 +502,7 @@ export default function LearnApp() {
     runnerRef.current = runner;
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __learnRunner: ModeRunner }).__learnRunner = runner;
     return runner;
-  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory, masteryRules, lesson]);
+  }, [song, timeline, section, notes, mode, loops, tempo, metronome, followMe, refreshHistory, masteryRules, lesson, instrument]);
 
   // a fresh idle runner whenever the selection changes, so the stage shows the right section
   useEffect(() => {
@@ -458,14 +527,17 @@ export default function LearnApp() {
   // ------------------------------------------------------------------ input (MIDI, virtual, QWERTY)
   const offsetsRef = useRef(offsets);
   offsetsRef.current = offsets;
-  const onPress = useCallback((pitch: number, hostTime: number, velocity = 100, kind: InputKind = 'screen') => {
+  const onPress = useCallback((raw: number, hostTime: number, velocity = 100, kind: InputKind = 'screen') => {
+    // an e-kit's snare may send 38 or 40, its hi-hat 42 or 44: score the drum, not the note number
+    const pitch = instrumentRef.current === 'drums' ? normaliseDrumPitch(raw) : raw;
     calibTap.current?.(kind, hostTime);
     // the calibrated delay of this kind of input is taken off before scoring
     runnerRef.current?.press(pitch, hostTime - offsetsRef.current[kind], velocity);
     if (!chainRef.current?.sampler.loaded) setSilentPress(true);
     setHeld((m) => new Map(m).set(pitch, true));
   }, []);
-  const onRelease = useCallback((pitch: number) => {
+  const onRelease = useCallback((raw: number) => {
+    const pitch = instrumentRef.current === 'drums' ? normaliseDrumPitch(raw) : raw;
     runnerRef.current?.release(pitch);
     setHeld((m) => {
       const n = new Map(m);
@@ -983,6 +1055,23 @@ export default function LearnApp() {
           )}
 
           <div className="stage-tools">
+            <div className="seg" role="tablist" aria-label="Instrument" data-testid="instrument-choice">
+              {(['piano', 'guitar', 'drums'] as ViewInstrument[]).map((v) => (
+                <button
+                  key={v}
+                  role="tab"
+                  aria-selected={instrument === v}
+                  className={instrument === v ? 'on' : ''}
+                  disabled={!views.includes(v)}
+                  title={views.includes(v) ? `Learn the ${v} part` : 'This song has no drum part'}
+                  onClick={() => setInstrument(v)}
+                >
+                  {INSTRUMENT_LABELS[v]}
+                </button>
+              ))}
+            </div>
+            {instrument === 'piano' && (
+            <>
             <div className="seg" role="tablist" aria-label="View">
               {VIEW_CHOICES.map((v) => (
                 <button key={v.id} role="tab" aria-selected={prefs.view === v.id} className={prefs.view === v.id ? 'on' : ''} title={v.title} onClick={() => updatePrefs({ view: v.id })}>
@@ -998,6 +1087,8 @@ export default function LearnApp() {
                 <option value="follow">Follow the notes (zooms)</option>
               </select>
             </label>
+            </>
+            )}
             {lyrics && (
               <label className="check">
                 <input type="checkbox" checked={prefs.lyrics} onChange={(e) => updatePrefs({ lyrics: e.target.checked })} /> Lyrics
@@ -1006,7 +1097,11 @@ export default function LearnApp() {
           </div>
 
           <div className="stage-box">
-            <LearnStage timeline={timeline} theme={theme} view={prefs.view} framing={prefs.framing} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
+            {instrument !== 'piano' ? (
+              <InstrumentStage timeline={onInstrument ? timeline : null} instrument={instrument} getFrame={getFrame} />
+            ) : (
+              <LearnStage timeline={timeline} theme={theme} view={prefs.view} framing={prefs.framing} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
+            )}
             {lyrics && prefs.lyrics && timeline && <Karaoke track={lyrics} timeline={timeline} getTime={() => frameTime.current} />}
             {ui?.callout && <div className={`callout ${ui.state === 'countIn' ? 'count' : ''}`}>{ui.callout}</div>}
             {ui?.followMe && ui.practise && (
@@ -1049,7 +1144,7 @@ export default function LearnApp() {
             </button>
           )}
 
-          {timeline && prefs.sheet === 'standard' ? (
+          {instrument === 'drums' ? null : timeline && prefs.sheet === 'standard' ? (
             <RhythmSheet
               timeline={timeline}
               notes={notes}
@@ -1065,6 +1160,9 @@ export default function LearnApp() {
           {mode !== 'learn' && <ProgressTimeline notes={notes} time={ui?.time ?? section?.start ?? 0} stateOf={stateOf} wrongPresses={mode === 'test' ? ui?.wrongPresses : []} />}
 
           <div className="piano-row">
+            {instrument === 'drums' && timeline ? (
+              <DrumPads lanes={[...drumLanes(drumNotes(timeline)), 'kick' as DrumLane]} held={new Set(held.keys())} onHit={(p) => onPress(p, performance.now(), 100)} onRelease={onRelease} />
+            ) : (
             <VirtualPiano
               pitchMin={range.lo}
               pitchMax={range.hi}
@@ -1075,6 +1173,7 @@ export default function LearnApp() {
               onNoteOn={(p, v) => onPress(p, performance.now(), v)}
               onNoteOff={onRelease}
             />
+            )}
             <p className="input-hint" data-testid="input-hint">
               {midiStatus}
               {midiDevices.length ? `: ${midiDevices.join(', ')}` : midiStatus === 'MIDI ready' ? ' (no keyboard connected)' : ''} · Computer keys: <kbd>A</kbd>–<kbd>K</kbd> = white keys from {noteName(range.lo, tonicPc)}, <kbd>W E T Y U</kbd> = black keys ·{' '}
