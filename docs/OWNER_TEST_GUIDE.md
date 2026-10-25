@@ -396,6 +396,19 @@ On the other device: **/teach** → sign in with another e-mail → join with th
 ### O3 Would a teacher use it? ✅
 With a real teacher (Session E5): is this enough to run a small class? What is missing first (assignments with dates, messages, automatic progress sending)?
 
+## Session P — The Windows desktop app (≈ 45 min; your keyboard, guitar, e-kit)
+
+New in X1 (2026-10-26). Install with `apps/desktop/src-tauri/target/release/bundle/nsis/KeySutra_0.1.0_x64-setup.exe` (unsigned: Windows SmartScreen asks — *More info → Run anyway*). Start the analyzer (`npm run dev:analyzer`) for the examples and analysis.
+
+### P1 Install and start ✅
+Does it install, start from the Start menu, and open on your songs? Close it and start it again with the network off: does it still open and play a song you imported?
+
+### P2 Your instruments ✅
+Plug in the keyboard *after* the app is open: is it listed within a few seconds (Learn → the input line at the bottom)? Play Practise and Test: do presses register? Repeat with the MIDI guitar and the e-kit (Guitar / Drums views). Unplug and plug back in while it is open.
+
+### P3 Latency and a long session ✅
+Run Calibration (Learn → Input delay) in the app and in Chrome; record both. Leave a song looping in Learn for an hour: any stutter, growing memory (Task Manager), or audio drift? Sleep the PC with the keyboard plugged in, wake it: does MIDI still work?
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

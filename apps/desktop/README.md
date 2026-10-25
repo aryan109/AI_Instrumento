@@ -5,8 +5,9 @@ songs, lessons, results and recordings live in the app's own storage, as in the 
 
 ## Build (Windows)
 
-Needs Rust (`rustup`; this machine uses the `x86_64-pc-windows-gnu` toolchain) and the WebView2
-runtime (built into Windows 11).
+Needs Rust with the MSVC toolchain (`rustup default stable-x86_64-pc-windows-msvc`), the Visual
+Studio 2022 C++ Build Tools, and the WebView2 runtime (built into Windows 11). The GNU toolchain
+does not build Tauri here (it needs MinGW's `dlltool`).
 
 ```bash
 npm install
@@ -17,6 +18,12 @@ npm run build -w @keysutra/desktop       # + an NSIS installer (Tauri downloads 
 `beforeBuildCommand` runs `npm run build:static -w @keysutra/web` (Next.js `output: 'export'` into
 `apps/web/.next-static`). `npm run dev -w @keysutra/desktop` opens the window on the dev server
 (`npm run dev:web`) instead.
+
+## Test the built app
+
+```bash
+npx playwright test -c playwright.desktop.config.ts   # launches the exe, drives its window over WebView2's DevTools port
+```
 
 ## How it fits
 
@@ -30,7 +37,7 @@ npm run build -w @keysutra/desktop       # + an NSIS installer (Tauri downloads 
 
 ## Not yet (see `docs/release/checklist-desktop.md`)
 
-- Video export: it needs the Node exporter; in the app it shows "not available" — a sidecar later.
+- Video export: it needs the Node exporter; in the app the export panel says so — a sidecar later.
 - Code signing (Windows Authenticode, Apple Developer ID + notarisation): needs your certificates.
 - Auto-update and crash reporting: need a release server.
 - SQLite storage adapter: IndexedDB in WebView2 is used meanwhile.

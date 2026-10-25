@@ -7,6 +7,7 @@ import type { LyricTrack } from '@keysutra/music-core';
 import { LYRICS_RIGHTS_NOTE } from './lyrics/Karaoke';
 import { track } from './metrics/track';
 import { EXPORT_RIGHTS_NOTE } from './privacy/notes';
+import { isDesktop } from './desktop/bridge';
 
 export type ExportSource =
   | { kind: 'example'; name: string }
@@ -93,6 +94,17 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
 
   const pct =
     progress?.frame !== undefined && progress.frames ? Math.round((progress.frame / progress.frames) * 100) : null;
+
+  // the desktop app has no Node server for the exporter yet (plan X1: a sidecar later)
+  if (isDesktop())
+    return (
+      <section>
+        <h3>Export video</h3>
+        <p className="hint" data-testid="export-desktop-note">
+          Video export is not in the desktop app yet. Use the web version (npm run dev, then http://localhost:3000) to export this song as a video.
+        </p>
+      </section>
+    );
 
   return (
     <section>
