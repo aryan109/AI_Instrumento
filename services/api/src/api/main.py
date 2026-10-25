@@ -58,6 +58,12 @@ class AnalysisJobBody(BaseModel):
     target: str = Field(default="remote", pattern="^(remote|any)$")
 
 
+class TranscriptionJobBody(BaseModel):
+    sourceKey: str = Field(pattern="^[0-9a-f]{64}$")
+    mode: str = Field(default="piano", pattern="^(melody|piano)$")
+    target: str = Field(default="remote", pattern="^(remote|any)$")
+
+
 class WorkerBeat(BaseModel):
     kinds: list[str] = Field(max_length=10)
     info: dict = Field(default_factory=dict)
@@ -78,11 +84,11 @@ class WorkerFail(BaseModel):
 
 def local_handlers() -> dict:
     """the cloud fallback worker's handlers (same code as a remote worker's)"""
-    from .worker import analysis_handler, fake_handler, transcription_handler
+    from .worker import analysis_handler, fake_handler, transcription_handler_for
 
     fake = os.environ.get("KEYSUTRA_FAKE_ANALYSIS")
     analysis = fake_handler(float(fake)) if fake else analysis_handler(os.environ.get("KEYSUTRA_ANALYZER_URL", "http://127.0.0.1:8000"), 170)
-    return {"analysis": analysis, "transcription": transcription_handler}
+    return {"analysis": analysis, "transcription": transcription_handler_for(os.environ.get("KEYSUTRA_ANALYZER_URL", "http://127.0.0.1:8000"), 1700)}
 
 
 def run_local(st: "State", job: dict, handlers: dict) -> None:
@@ -301,6 +307,20 @@ def create_app(state: State | None = None) -> FastAPI:
         if not st.objects.get(uid, body.sourceKey):
             raise HTTPException(404, "upload the song first")
         return remote.enqueue(st.db, uid, "analysis", {"sourceKey": body.sourceKey, "grid": body.grid, "selection": body.selection}, target=body.target)
+
+    @app.post("/transcription-jobs", status_code=202, dependencies=[Depends(limit("jobs"))])
+    def create_transcription(body: TranscriptionJobBody, uid: str = Depends(user)) -> dict:
+        """a draft of the notes of a recording (WAV, uploaded to /objects first), on the DGX when it is up"""
+        if not st.objects.get(uid, body.sourceKey):
+            raise HTTPException(404, "upload the recording first")
+        return remote.enqueue(st.db, uid, "transcription", {"sourceKey": body.sourceKey, "mode": body.mode}, target=body.target)
+
+    @app.get("/transcription-jobs/{job_id}", dependencies=[Depends(limit("default"))])
+    def get_transcription(job_id: str, uid: str = Depends(user)) -> dict:
+        j = remote.get(st.db, uid, job_id)
+        if not j or j["kind"] != "transcription":
+            raise HTTPException(404, "no such job")
+        return j
 
     @app.get("/analysis-jobs/{job_id}", dependencies=[Depends(limit("default"))])
     def get_analysis(job_id: str, uid: str = Depends(user)) -> dict:

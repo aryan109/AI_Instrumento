@@ -64,8 +64,25 @@ def fake_handler(seconds: float) -> Handler:
     return run
 
 
+def transcription_handler_for(analyzer: str, timeout: float) -> Handler:
+    """draft transcription through the analyzer next to this worker (on the DGX it runs the trained
+    model when KEYSUTRA_TRANSCRIBE_MODEL is set there); the source is a WAV recording"""
+
+    def run(params: dict, source: bytes, attempt: int) -> dict:
+        if source[:4] != b"RIFF":
+            raise Unavailable("transcription needs a WAV recording")
+        with httpx.Client(base_url=analyzer, timeout=timeout) as h:
+            r = h.post("/transcribe", params={"mode": params.get("mode", "piano")}, files={"file": ("take.wav", source, "audio/wav")})
+            if r.status_code in (404, 415):
+                raise Unavailable(f"the analyzer cannot transcribe this ({r.status_code})")
+            r.raise_for_status()
+            return r.json()
+
+    return run
+
+
 def transcription_handler(params: dict, source: bytes, attempt: int) -> dict:
-    raise Unavailable("no transcription model on this worker (plan C6.5 research gate)")
+    raise Unavailable("no analyzer for transcription on this worker")
 
 
 class Worker:
@@ -150,7 +167,7 @@ def main() -> None:
         if k == "analysis":
             handlers[k] = fake_handler(a.fake_seconds) if a.fake_seconds is not None else analysis_handler(a.analyzer, 170)
         elif k == "transcription":
-            handlers[k] = transcription_handler
+            handlers[k] = transcription_handler_for(a.analyzer, 1700)
     Worker(a.api, a.name, a.token, handlers).loop()
 
 

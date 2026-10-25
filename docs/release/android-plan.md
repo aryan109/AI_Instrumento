@@ -32,7 +32,7 @@ native parts differ per platform.
 2. Rust targets: `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android`.
 3. `npx tauri android init` in `apps/desktop` (Tauri 2 generates `src-tauri/gen/android`);
    the app id stays `io.keysutra.studio`.
-4. The Kotlin MIDI plugin (`apps/desktop/src-tauri/plugins/midi-android`), registered for
+4. The Kotlin MIDI plugin (`apps/desktop/plugins/keysutra-midi`), registered for
    Android only; desktop keeps `midir`.
 5. `npx tauri android dev` on your device: library → import → Learn with a USB keyboard; the
    capability matrix gets FPS, input latency and audio latency for the device.

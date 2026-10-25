@@ -197,3 +197,17 @@ def test_kill_the_worker_and_the_job_finishes_elsewhere(tmp_path, monkeypatch):
             proc.kill()
         server.should_exit = True
         th.join(10)
+
+
+def test_transcription_jobs(client, st):
+    auth, uid, key = user_with_song(client, st)
+    j = client.post("/transcription-jobs", json={"sourceKey": key, "mode": "piano"}, headers=auth).json()
+    got = client.post("/workers/claim", json={"kinds": ["transcription"]}, headers=W).json()
+    assert got["id"] == j["id"] and got["params"]["mode"] == "piano" and got["limits"]["maxSeconds"] == 1800
+    client.post(f"/workers/jobs/{j['id']}/complete", json={"result": {"notes": [], "kind": "polyphonic"}}, headers=W)
+    assert client.get(f"/transcription-jobs/{j['id']}", headers=auth).json()["result"]["kind"] == "polyphonic"
+    # the analyzer next to a worker says when it cannot: no retry
+    from api.worker import Unavailable, transcription_handler_for
+
+    with pytest.raises(Unavailable):
+        transcription_handler_for("http://127.0.0.1:9", 1)({}, b"MThd", 1)

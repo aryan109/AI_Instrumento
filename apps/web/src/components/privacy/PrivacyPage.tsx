@@ -7,6 +7,7 @@ import { EXPORT_RIGHTS_NOTE, IMPORT_RIGHTS_NOTE, INVENTORY } from './notes';
 import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
 import { dbPath, logsDir } from '../desktop/bridge';
 import Updates from '../desktop/Updates';
+import AnalyzerAddress from '../desktop/AnalyzerAddress';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -83,7 +84,7 @@ export default function PrivacyPage() {
       <main className="lessons-main sync-main">
         {logs && (
           <section className="analysis" data-testid="desktop-logs">
-            <h2 className="section-title">Error and crash logs (desktop app)</h2>
+            <h2 className="section-title">The app (desktop, phone, tablet)</h2>
             <p className="hint">
               If the app hits an error or crashes, it writes what happened to a file on this computer — nothing is sent anywhere. To report a problem, attach the newest file from:
             </p>
@@ -94,6 +95,7 @@ export default function PrivacyPage() {
                 <code data-testid="desktop-db">{db}</code>
               </>
             )}
+            <AnalyzerAddress />
             <Updates />
           </section>
         )}
