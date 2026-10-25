@@ -2,6 +2,7 @@
  * Headless render page (bundled by esbuild, driven by Puppeteer). Renders every frame with the
  * same engine as the live player, encodes in-page with WebCodecs and streams chunks to Node.
  */
+import { karaokeAt, type LyricTrack } from '@keysutra/music-core';
 import { createEngine, packById, type KeyboardFraming, type LabelMode, type ThemeId, type ViewMode } from '@keysutra/engine';
 import { encodeWav, renderOfflineAudio } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
@@ -24,6 +25,8 @@ interface ExportConfig {
   mode?: 'learning' | 'performance';
   /** all 88 keys (default), the song's range, or follow the notes */
   framing?: KeyboardFraming;
+  /** karaoke lyric track (C6.2), drawn over each frame */
+  lyrics?: LyricTrack;
   /** visual pack id (P4.6): theme + mode + module settings */
   pack?: string;
 }
@@ -109,6 +112,60 @@ async function ensureFonts() {
   if (missing.length) throw new Error(`fonts not loaded: ${missing.join(', ')}`);
 }
 
+/**
+ * Karaoke compositing (C6.2): the engine's frame plus the lyric line on a CPU canvas with the
+ * bundled font, so frames stay deterministic. The line sits near the top (in 9:16 below the
+ * platform's top band), clear of the keyboard and of the captions band.
+ */
+function karaokeCompositor(src: HTMLCanvasElement, track: LyricTrack, tl: Timeline) {
+  const out = document.createElement('canvas');
+  out.width = src.width;
+  out.height = src.height;
+  const ctx = out.getContext('2d', { willReadFrequently: true })!;
+  const portrait = src.height > src.width * 1.1;
+  const size = Math.round(Math.min(src.width, src.height) * (portrait ? 0.05 : 0.045));
+  const y = Math.round(src.height * (portrait ? 0.15 : 0.1));
+  return (t: number) => {
+    ctx.drawImage(src, 0, 0);
+    const k = karaokeAt(track, tl, t);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    if (k.line) {
+      ctx.font = `700 ${size}px Outfit, sans-serif`;
+      const words = k.line.words?.length ? k.line.words.map((w) => w.text) : [k.line.text];
+      const widths = words.map((w) => ctx.measureText(w + ' ').width);
+      let scale = 1;
+      const total = widths.reduce((a, b) => a + b, 0);
+      if (total > src.width * 0.9) scale = (src.width * 0.9) / total;
+      ctx.font = `700 ${Math.round(size * scale)}px Outfit, sans-serif`;
+      let x = (src.width - total * scale) / 2;
+      const cut = k.line.words?.length ? -1 : Math.round(k.line.text.length * Math.min(1, k.progress * 1.6));
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = Math.round(size * 0.35);
+      words.forEach((w, i) => {
+        if (cut >= 0) {
+          ctx.fillStyle = '#ffe08a';
+          ctx.fillText(w.slice(0, cut), x, y);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillText(w.slice(cut), x + ctx.measureText(w.slice(0, cut)).width, y);
+        } else {
+          ctx.fillStyle = i <= k.word ? '#ffe08a' : 'rgba(255,255,255,0.6)';
+          ctx.fillText(w, x, y);
+        }
+        x += widths[i] * scale;
+      });
+      ctx.shadowBlur = 0;
+    }
+    if (k.next) {
+      ctx.font = `300 ${Math.round(size * 0.62)}px Outfit, sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.textAlign = 'center';
+      ctx.fillText(k.next.text, src.width / 2, y + size * 1.15, src.width * 0.9);
+    }
+    return out;
+  };
+}
+
 function gpuName(canvas: HTMLCanvasElement): string {
   const gl = canvas.getContext('webgl2') as WebGL2RenderingContext | null;
   if (!gl) return 'unknown';
@@ -145,6 +202,12 @@ window.__export = async (cfg) => {
   const seconds = Math.min(trimEnd - trimStart, cfg.limitSeconds ?? Infinity);
   const frames = Math.ceil(seconds * cfg.fps);
   engine.render(trimStart); // warm up shaders
+  const composite = cfg.lyrics ? karaokeCompositor(canvas, cfg.lyrics, tl) : null;
+  /** the frame to encode: the engine's canvas, or it with the karaoke line on top */
+  const frameAt = (t: number): HTMLCanvasElement => {
+    engine.render(t);
+    return composite ? composite(t) : canvas;
+  };
 
   const config = await pickCodec(cfg);
   const started = performance.now();
@@ -166,8 +229,8 @@ window.__export = async (cfg) => {
     const frameUs = 1e6 / cfg.fps;
     for (let f = 0; f < frames; f++) {
       if (failure) throw failure;
-      engine.render(trimStart + f / cfg.fps);
-      const frame = new VideoFrame(canvas, { timestamp: Math.round(f * frameUs), duration: Math.round(frameUs) });
+      const src = frameAt(trimStart + f / cfg.fps);
+      const frame = new VideoFrame(src, { timestamp: Math.round(f * frameUs), duration: Math.round(frameUs) });
       encoder.encode(frame, { keyFrame: f % (cfg.fps * 2) === 0 });
       frame.close();
       while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
@@ -188,8 +251,8 @@ window.__export = async (cfg) => {
 
   // Fallback: JPEG frames piped into FFmpeg (slower, still frame-exact)
   for (let f = 0; f < frames; f++) {
-    engine.render(trimStart + f / cfg.fps);
-    const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/jpeg', 0.96));
+    const src = frameAt(trimStart + f / cfg.fps);
+    const blob = await new Promise<Blob>((res) => src.toBlob((b) => res(b!), 'image/jpeg', 0.96));
     await window.__chunk(await toBase64(new Uint8Array(await blob.arrayBuffer())));
     if (f % 20 === 0) await report(f);
   }
@@ -248,6 +311,7 @@ window.__stills = async (cfg, times) => {
     labels: cfg.labels,
     keyLabels: cfg.keyLabels,
     view: cfg.view,
+    framing: cfg.framing,
     mode: cfg.mode,
     quality: 'high',
     preserveDrawingBuffer: true,
@@ -255,10 +319,11 @@ window.__stills = async (cfg, times) => {
   engine.load(tl);
   applyPack(engine, cfg.pack);
   const out: string[] = [];
+  const composite = cfg.lyrics ? karaokeCompositor(canvas, cfg.lyrics, tl) : null;
   for (const t of times) {
     if (cfg.overlayDemo) applyOverlayDemo(engine, cfg.overlayDemo, tl, t);
     engine.render(t);
-    out.push(canvas.toDataURL('image/png').split(',', 2)[1]);
+    out.push((composite ? composite(t) : canvas).toDataURL('image/png').split(',', 2)[1]);
   }
   engine.dispose();
   return { images: out, gpu: gpuName(canvas) };

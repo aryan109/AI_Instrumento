@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, LabelMode, Quality, ThemeId, ViewMode, EngineMode, KeyboardFraming } from '@keysutra/engine';
 import type { PerformancePlayer } from '@keysutra/audio';
@@ -26,10 +27,12 @@ interface Props {
   pack?: string;
   /** keyboard shown: all 88 keys (default), the song's range, or follow the notes */
   framing?: KeyboardFraming;
+  /** drawn over the stage, inside its frame (e.g. the karaoke line) */
+  overlay?: React.ReactNode;
 }
 
 /** Owns the WebGL canvas + engine and runs the rAF loop, reading time from the audio clock. */
-export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame, mode = 'learning', pack, framing = 'full' }: Props) {
+export default function Stage({ timeline, player, theme, labels, keyLabels, view, aspect, showSafeZone, quality, onFrame, mode = 'learning', pack, framing = 'full', overlay }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -138,6 +141,7 @@ export default function Stage({ timeline, player, theme, labels, keyLabels, view
       <div className="stage" style={{ width: box.w, height: box.h }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
         <span className="fps">{fps} fps</span>
+        {overlay}
         {showSafeZone && aspect === '9:16' && (
           <div className="safe-zone" aria-hidden>
             <i className="sz-top" />

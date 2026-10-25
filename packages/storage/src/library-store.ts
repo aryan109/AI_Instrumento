@@ -62,13 +62,14 @@ export interface SectionOverride {
 
 /**
  * Song analysis on this device (P5.3): the analyzer's result is cached as-is ("result"), and the
- * learner's accept/edit/reject decisions are a separate row ("review"), so a re-analysis replaces
+ * learner's accept/edit/reject decisions are a separate row ("review"); the lyric track (C6.2) is a
+ * third row ("lyrics"), separate from the notes, so a re-analysis replaces
  * the result and never the review. Rows are opaque here; music-core defines their shape.
  */
 interface AnalysisRow {
   key: string;
   songId: string;
-  kind: 'result' | 'review';
+  kind: 'result' | 'review' | 'lyrics';
   data: unknown;
   updatedAt: number;
 }
@@ -102,6 +103,9 @@ export interface LibraryStore {
   /** the learner's decisions on top of the analysis; undefined clears them */
   getAnalysisReview<T>(songId: string): Promise<T | undefined>;
   setAnalysisReview<T>(songId: string, review: T | undefined): Promise<void>;
+  /** the song's lyric track (C6.2, music-core `LyricTrack`); undefined removes it */
+  getLyrics<T>(songId: string): Promise<T | undefined>;
+  setLyrics<T>(songId: string, lyrics: T | undefined): Promise<void>;
   /** teacher-made lessons (C6.1); rows are lesson packages (`timeline-schema` LessonSchema) */
   saveLesson<T extends { id: string }>(lesson: T): Promise<void>;
   getLesson<T>(id: string): Promise<T | undefined>;
@@ -120,6 +124,14 @@ export class MemoryLibraryStore implements LibraryStore {
   private lessons = new Map<string, unknown>();
   async saveLesson<T extends { id: string }>(lesson: T) {
     this.lessons.set(lesson.id, structuredClone(lesson));
+  }
+  async getLyrics<T>(songId: string) {
+    return this.analysis.get(analysisKey(songId, 'lyrics'))?.data as T | undefined;
+  }
+  async setLyrics<T>(songId: string, lyrics: T | undefined) {
+    const key = analysisKey(songId, 'lyrics');
+    if (lyrics === undefined) this.analysis.delete(key);
+    else this.analysis.set(key, { key, songId, kind: 'lyrics', data: structuredClone(lyrics), updatedAt: Date.now() });
   }
   async getLesson<T>(id: string) {
     return this.lessons.get(id) as T | undefined;
@@ -295,6 +307,12 @@ export class IndexedDbLibraryStore implements LibraryStore {
   }
   async getAnalysis<T>(songId: string) {
     return (await this.getRow(songId, 'result'))?.data as T | undefined;
+  }
+  async getLyrics<T>(songId: string) {
+    return (await this.getRow(songId, 'lyrics'))?.data as T | undefined;
+  }
+  async setLyrics<T>(songId: string, lyrics: T | undefined) {
+    await this.putRow(songId, 'lyrics', lyrics);
   }
   async setAnalysis<T>(songId: string, result: T) {
     await this.putRow(songId, 'result', result);

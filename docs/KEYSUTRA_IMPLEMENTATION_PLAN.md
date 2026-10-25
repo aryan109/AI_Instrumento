@@ -814,6 +814,14 @@ Still open in C6.1: the **[HUMAN]** teacher pilot (2–3 teachers build a lesson
   - Alignment survives tempo changes.
   - Lyric edits never move notes.
 
+**Status of C6.2 after the 2026-10-25 build.**
+
+| Built | Tests / evidence |
+|---|---|
+| `music-core/lyrics.ts`: LRC parser (several timestamps per line, `[offset:±ms]`, `.x / .xx / .xxx / :xx` fractions, enhanced `<mm:ss.xx>` word timings, metadata, BOM/CRLF, warnings for skipped lines); a lyric track in **ticks** (480 per beat from bar 1), separate from the notes; `tickClock` maps ticks ↔ seconds through the timeline's beat grid, so lines stay on their beats in steady-tempo or slower practice; edits: move a line to a bar, shift all, edit / remove a line, tap-to-sync (never reorders), karaoke state (line, word, progress, next line), LRC export. Stored per song on the device. Inspector: *Lyrics* panel (import LRC or paste text after a rights note, edit, shift ½ beat, tap-sync with the T key, export LRC, remove) and a lyrics lane where lines are dragged onto bars. Learn and the Studio show a karaoke line (Learn: *Lyrics* toggle). Export: *Karaoke lyrics in the video* (rights reminder), validated by the export API, `--lyrics` in the exporter, composited on a CPU canvas with the bundled font (deterministic; videos without lyrics unchanged). | unit: parser edge cases, tick round trip (property), lines stay on their beats at half tempo, lyric edits never change the notes, drag-to-bar keeps word spacing, tap-sync order, karaoke state, LRC round trip; storage; e2e: rights note required → LRC import → drag a line onto a bar → edit → reload → karaoke in Learn → export option with reminder; paste + tap-sync; exporter stills at 16:9 and 9:16 |
+
+Still open in C6.2: your check of the karaoke line and tap-sync on a song you know (`docs/OWNER_TEST_GUIDE.md` Session I3).
+
 ### C6.3 Arrangement suggestions and MIDI export (L)
 - From chords + sections + tempo: style-based pattern generators for guitar strumming, arpeggio, bass and drums. Styles: ballad, pop, fingerstyle, rock.
 - Output: editable `Part`s with provenance `generated`, clearly labelled as suggestions (§7.2).

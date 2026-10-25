@@ -171,3 +171,22 @@ for (const [name, make] of [
     expect(await s.getLesson('b')).toBeUndefined();
   });
 }
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`lyrics per song, separate from analysis and reviews, removed with the song (${name})`, async () => {
+    const s = make();
+    await s.setAnalysisReview('upload:a', { r: 1 });
+    await s.setLyrics('upload:a', { version: 1, lines: [{ id: 'l1', tick: 0, text: 'Jana' }] });
+    expect(await s.getLyrics('upload:a')).toMatchObject({ lines: [{ text: 'Jana' }] });
+    expect(await s.getAnalysisReview('upload:a')).toEqual({ r: 1 });
+    await s.setLyrics('upload:a', undefined);
+    expect(await s.getLyrics('upload:a')).toBeUndefined();
+    await s.setLyrics('upload:a', { version: 1, lines: [] });
+    await s.saveSong(song('upload:a', 'h1', 1));
+    await s.deleteSong('upload:a');
+    expect(await s.getLyrics('upload:a')).toBeUndefined();
+  });
+}

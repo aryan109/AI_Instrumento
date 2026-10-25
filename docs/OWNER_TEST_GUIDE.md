@@ -31,6 +31,8 @@ Run any of these yourself at any time; all must pass before a gate.
 | Song analysis on the 40-file labelled set (P5) | `uv run --project services/analyzer python -m analyzer.evaluate` | key 93.8 %, chords 100 %, section boundaries F1 0.965, raga top-3 8/8 (always flagged) — synthetic set, see [limitations](analysis-limitations.md) ([raw](../evidence/phase-P5/analysis-eval.json)) |
 | S7 storage, 10 000 rows in real Chrome | part of the Playwright run (`tests/e2e/evidence.spec.ts`) | p95 write 0.2 ms, read-back after reload 187 ms ([raw](../evidence/phase-0/s7-storage.json)) |
 
+> Playwright runs at most 4 browsers at once on this machine (`playwright.config.ts`): the journeys play music in real time, and more parallel browsers made timing-sensitive journeys miss their windows.
+>
 > Close other tabs that animate (the Studio, /perform) while Playwright runs: S7 times storage writes and fails if the machine is busy rendering elsewhere.
 >
 > Start `npm run dev` before the Playwright run. If Playwright has to start the web server itself, the first run compiles every page while 9 browsers wait, and a few timing-sensitive journeys can fail; a second run (warm server) passes.
@@ -279,6 +281,14 @@ New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn heade
 4. **Save**, then **Try it in Learn →**. **Expect:** the sections are your steps with your titles, your instructions show above the stage, and the coach panel quotes your pass rule.
 5. **Export file**, delete the lesson, **Import a lesson file**: it comes back identical (the MIDI file travels inside the lesson file). Open it on another device's browser too (Session C).
 6. Record: what was slow or confusing, what a teacher would miss.
+
+### I3 Lyrics ✅ (C6.2)
+1. In **Inspect** for a song you know, open *Lyrics*. Read the rights note and tick it.
+2. Import an `.lrc` file (many players and sites export them), or paste the words one line per line.
+3. Pasted lines start one per bar: press **Tap-sync from the start** and tap **T** as each line begins. Or drag a line along the purple *lyrics* lane onto its bar. *← ½ beat / ½ beat →* nudge everything.
+4. In Learn the karaoke line runs over the stage (the *Lyrics* tick box hides it). Try *Steady tempo* and a slow practice tempo: the words must stay with the music.
+5. In the Studio, tick *Karaoke lyrics in the video* and export a short clip (16:9 and 9:16).
+6. Record: is the timing right? readable? Anything wrong with the rights wording?
 
 ### I2 Teacher pilot = E5 ✅ (C6.1 [HUMAN])
 Give 2–3 music teachers the steps in I1. Each builds a lesson for a real student and the student plays it. Measure the time to build it, where they got stuck, and what they would pay. Notes go in `evidence/phase-C6/teacher-pilot.md`.

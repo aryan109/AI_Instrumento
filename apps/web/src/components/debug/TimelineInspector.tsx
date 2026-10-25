@@ -8,7 +8,8 @@ import { BeatClock } from '@keysutra/music-core';
 import { applyTempoMode, buildSections, NO_EDITS, type SectionEdits, type SectionSize, type TempoMode } from '@keysutra/learning-engine';
 import { openLibraryStore } from '@keysutra/storage';
 import { dropSchedule, BUILD_BEATS } from '@keysutra/engine';
-import { applyReview, type AnalysisReview, type SongAnalysis } from '@keysutra/music-core';
+import { applyReview, moveLineToBar, tickClock, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
+import LyricsPanel from '../lyrics/LyricsPanel';
 import AnalysisPanel from '../analysis/AnalysisPanel';
 import { requestAnalysis, reviewedForm } from '../analysis/songAnalysis';
 import { loadSong, type Song } from '../learn/songs';
@@ -49,6 +50,9 @@ export default function TimelineInspector() {
   const [review, setReview] = useState<AnalysisReview | null>(null);
   const [analysing, setAnalysing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [lyrics, setLyrics] = useState<LyricTrack | null>(null);
+  /** a lyric line being dragged along the lyrics lane: its id and the pointer x */
+  const [drag, setDrag] = useState<{ id: string; x: number } | null>(null);
   const player = useRef<PerformancePlayer | null>(null);
 
   useEffect(() => {
@@ -63,6 +67,7 @@ export default function TimelineInspector() {
         setMarkers(await lib.getDrops(id));
         setAnalysis((await lib.getAnalysis<SongAnalysis>(id)) ?? null);
         setReview((await lib.getAnalysisReview<AnalysisReview>(id)) ?? null);
+        setLyrics((await lib.getLyrics<LyricTrack>(id)) ?? null);
         setSize(sz);
         if (o) setEdits({ add: o.add, remove: o.remove });
         setSong(s);
@@ -105,6 +110,11 @@ export default function TimelineInspector() {
     return secs.map((s) => ({ ...s, start: byBar.get(s.startBar)?.start ?? 0, end: byBar.get(s.endBar)?.end ?? 0 }));
   })() : [];
 
+  const saveLyrics = (next: LyricTrack | undefined) => {
+    setLyrics(next ?? null);
+    if (song) void openLibraryStore().setLyrics(song.id, next);
+  };
+
   const saveMarkers = (next: number[]) => {
     setMarkers(next);
     if (song) void openLibraryStore().setDrops(song.id, next);
@@ -124,8 +134,9 @@ export default function TimelineInspector() {
   const DROP_H = 20;
   const BAND_H = 18;
   const FORM_H = analysis ? 18 : 0;
+  const LYR_H = lyrics ? 22 : 0;
   const x = (t: number) => 20 + (t - t0) * PX_PER_SEC;
-  const y = (p: number) => TEMPO_H + DROP_H + FORM_H + BAND_H + (hi - p) * ROW;
+  const y = (p: number) => TEMPO_H + DROP_H + FORM_H + LYR_H + BAND_H + (hi - p) * ROW;
   // drops (P4.3): manual markers win; otherwise the automatic one. Edited in original tempo only.
   const drops = dropSchedule(song.timeline, markers, BUILD_BEATS, form?.map((f) => f.start));
   const shownDrops = mode === 'original' ? drops : [];
@@ -178,7 +189,7 @@ export default function TimelineInspector() {
       </header>
 
       <div className="roll-scroll">
-        <svg width={W} height={TEMPO_H + DROP_H + FORM_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
+        <svg width={W} height={TEMPO_H + DROP_H + FORM_H + LYR_H + BAND_H + rollH + 8} className="roll" data-testid="piano-roll">
           {/* tempo lane */}
           <text x={4} y={12} className="lane-label">
             tempo
@@ -187,14 +198,14 @@ export default function TimelineInspector() {
           {/* grid */}
           {beats.map((b, i) => (
             <g key={i}>
-              <line x1={x(b.t)} x2={x(b.t)} y1={TEMPO_H} y2={TEMPO_H + DROP_H + FORM_H + BAND_H + rollH} className={b.beat === 1 ? 'bar-line' : 'beat-line'} />
+              <line x1={x(b.t)} x2={x(b.t)} y1={TEMPO_H} y2={TEMPO_H + DROP_H + FORM_H + LYR_H + BAND_H + rollH} className={b.beat === 1 ? 'bar-line' : 'beat-line'} />
               {b.beat === 1 && mode === 'original' && (
                 <rect x={x(b.t) - 6} y={TEMPO_H} width={12} height={DROP_H - 2} className="drop-hit" data-testid="drop-slot" onClick={() => toggleDrop(b.t)}>
                   <title>Bar {b.bar}: click to {markers.some((m) => Math.abs(m - b.t) < 1e-3) ? 'remove the' : 'add a'} drop marker</title>
                 </rect>
               )}
               {b.beat === 1 && (
-                <text x={x(b.t) + 2} y={TEMPO_H + DROP_H + FORM_H + BAND_H + rollH + 8} className="bar-no">
+                <text x={x(b.t) + 2} y={TEMPO_H + DROP_H + FORM_H + LYR_H + BAND_H + rollH + 8} className="bar-no">
                   {b.bar}
                 </text>
               )}
@@ -219,13 +230,57 @@ export default function TimelineInspector() {
               </text>
             </g>
           ))}
+          {/* lyrics lane (C6.2): drag a line onto a bar; it snaps to that bar's first beat */}
+          {lyrics && (
+            <text x={4} y={TEMPO_H + DROP_H + FORM_H + 14} className="lane-label">
+              lyrics
+            </text>
+          )}
+          {lyrics &&
+            (() => {
+              const clock = tickClock(tl);
+              const downs = beats.filter((b) => b.beat === 1);
+              const toBar = (px: number) => {
+                const t = t0 + (px - 20) / PX_PER_SEC;
+                let best = downs[0];
+                for (const d of downs) if (Math.abs(d.t - t) < Math.abs(best.t - t)) best = d;
+                return best?.bar;
+              };
+              return lyrics.lines.map((l) => {
+                const lx = drag?.id === l.id ? drag.x : x(clock.toSeconds(l.tick));
+                return (
+                  <g
+                    key={l.id}
+                    className={`lyric-chip${drag?.id === l.id ? ' dragging' : ''}`}
+                    data-testid="lyric-chip"
+                    data-line={l.text}
+                    onPointerDown={(e) => {
+                      (e.target as Element).setPointerCapture(e.pointerId);
+                      setDrag({ id: l.id, x: lx });
+                    }}
+                    onPointerMove={(e) => drag?.id === l.id && setDrag({ id: l.id, x: lx + e.movementX })}
+                    onPointerUp={() => {
+                      if (drag?.id !== l.id) return;
+                      const bar = toBar(drag.x);
+                      setDrag(null);
+                      if (bar !== undefined) saveLyrics(moveLineToBar(lyrics, l.id, bar, tl));
+                    }}
+                  >
+                    <rect x={lx} y={TEMPO_H + DROP_H + FORM_H + 2} width={Math.min(220, 7 + l.text.length * 6)} height={LYR_H - 5} rx={5} />
+                    <text x={lx + 4} y={TEMPO_H + DROP_H + FORM_H + 14}>
+                      {l.text.length > 34 ? `${l.text.slice(0, 33)}…` : l.text}
+                    </text>
+                  </g>
+                );
+              });
+            })()}
           {/* section bands */}
           {sections.map((s) => {
             const editedBand = !autoStarts.has(s.noteIds[0]) || (s.index + 1 < sections.length && !autoStarts.has(sections[s.index + 1].noteIds[0]));
             return (
               <g key={s.key} data-testid="section-band">
-                <rect x={x(s.firstNote)} y={TEMPO_H + DROP_H + FORM_H} width={Math.max(2, x(s.lastNote) - x(s.firstNote))} height={BAND_H - 3} className={editedBand ? 'band edited' : 'band'} rx={4} />
-                <text x={x(s.firstNote) + 4} y={TEMPO_H + DROP_H + FORM_H + 11} className="band-label">
+                <rect x={x(s.firstNote)} y={TEMPO_H + DROP_H + FORM_H + LYR_H} width={Math.max(2, x(s.lastNote) - x(s.firstNote))} height={BAND_H - 3} className={editedBand ? 'band edited' : 'band'} rx={4} />
+                <text x={x(s.firstNote) + 4} y={TEMPO_H + DROP_H + FORM_H + LYR_H + 11} className="band-label">
                   {s.index + 1}
                 </text>
               </g>
@@ -247,6 +302,20 @@ export default function TimelineInspector() {
           ))}
         </svg>
       </div>
+
+      <LyricsPanel
+        track={lyrics}
+        timeline={tl}
+        onChange={saveLyrics}
+        playerTime={() => player.current?.time ?? 0}
+        play={async (from) => {
+          await playFrom(from);
+        }}
+        stop={() => {
+          player.current?.pause();
+          setPlaying(false);
+        }}
+      />
 
       <AnalysisPanel analysis={analysis} review={review} busy={analysing} error={analysisError} songId={song.id} onAnalyse={(f) => void runAnalysis(f)} onReview={saveReview} />
 

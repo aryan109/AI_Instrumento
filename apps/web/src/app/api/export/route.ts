@@ -41,6 +41,8 @@ interface Body {
   /** Performance Mode drop points, song seconds (P4.3 / P5.3) */
   drops?: number[];
   framing?: 'full' | 'song' | 'follow';
+  /** karaoke lyric track (music-core LyricTrack, ticks) */
+  lyrics?: { version: 1; lines: { tick: number; text: string; words?: { tick: number; text: string }[] }[] };
 }
 
 function resolveSource(src: Body['source']): { file: string; title?: string } | null {
@@ -64,6 +66,23 @@ function resolveSource(src: Body['source']): { file: string; title?: string } | 
   return existsSync(file) ? { file, title: src.title } : null;
 }
 
+const isTick = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 1e9;
+const isText = (x: unknown) => typeof x === 'string' && x.length <= 300;
+function validLyrics(l: Body['lyrics']): boolean {
+  if (!l || l.version !== 1 || !Array.isArray(l.lines) || l.lines.length > 2000) return false;
+  return l.lines.every(
+    (x) => x && isTick(x.tick) && isText(x.text) && (x.words === undefined || (Array.isArray(x.words) && x.words.length <= 100 && x.words.every((w) => w && isTick(w.tick) && isText(w.text)))),
+  );
+}
+/** the exporter reads the lyric track from a file (keeps the command line short) */
+function writeLyrics(l: NonNullable<Body['lyrics']>): string {
+  const dir = path.join(ROOT, '.cache', 'export');
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `lyrics-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`);
+  writeFileSync(file, JSON.stringify({ version: 1, lines: l.lines.map((x) => ({ tick: x.tick, text: x.text, ...(x.words ? { words: x.words.map((w) => ({ tick: w.tick, text: w.text })) } : {}) })) }));
+  return file;
+}
+
 export async function POST(req: Request) {
   const body = (await req.json()) as Body;
   const source = resolveSource(body.source);
@@ -79,6 +98,7 @@ export async function POST(req: Request) {
     !['lead', 'all'].includes(body.selection) ||
     (body.mode !== undefined && !['learning', 'performance'].includes(body.mode)) ||
     (body.pack !== undefined && !PACKS.includes(body.pack)) ||
+    (body.lyrics !== undefined && !validLyrics(body.lyrics)) ||
     (body.framing !== undefined && !['full', 'song', 'follow'].includes(body.framing)) ||
     (body.drops !== undefined && (!Array.isArray(body.drops) || body.drops.length > 64 || !body.drops.every((d) => typeof d === 'number' && Number.isFinite(d) && d >= 0 && d < 36000)))
   ) {
@@ -98,6 +118,7 @@ export async function POST(req: Request) {
     '--fps', String(body.fps),
     '--mode', body.mode ?? 'learning',
     ...(body.pack ? ['--pack', body.pack] : []),
+    ...(body.lyrics ? ['--lyrics', writeLyrics(body.lyrics)] : []),
     '--framing', body.framing ?? 'full',
     ...(body.drops?.length ? ['--drops', body.drops.map((d) => d.toFixed(4)).join(',')] : []),
     '--json-progress',

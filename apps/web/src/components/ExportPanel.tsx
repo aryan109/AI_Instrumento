@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { LabelMode, ThemeId, ViewMode } from '@keysutra/engine';
 import type { Aspect } from './Stage';
+import type { LyricTrack } from '@keysutra/music-core';
+import { LYRICS_RIGHTS_NOTE } from './lyrics/Karaoke';
 
 export type ExportSource =
   | { kind: 'example'; name: string }
@@ -26,6 +28,8 @@ interface Props {
   drops?: number[];
   /** keyboard shown in the video */
   framing?: 'full' | 'song' | 'follow';
+  /** the song's lyric track, offered as a karaoke line in the video */
+  lyrics?: LyricTrack;
 }
 
 interface Progress {
@@ -38,7 +42,8 @@ interface Progress {
 }
 
 /** Starts an offline render job and streams its progress (Server-Sent Events). */
-export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops, framing = 'full' }: Props) {
+export default function ExportPanel({ source, selection, theme, labels, keyLabels, view, aspect, mode = 'learning', pack, drops, framing = 'full', lyrics }: Props) {
+  const [withLyrics, setWithLyrics] = useState(false);
   const [res, setRes] = useState<'720p' | '1080p' | '4k'>('1080p');
   const [fps, setFps] = useState(60);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -52,7 +57,7 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
       const r = await fetch('/api/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, framing, drops: drops?.length ? drops : undefined }),
+        body: JSON.stringify({ source, selection, theme, labels, keyLabels, view, aspect, res, fps, mode, pack, framing, drops: drops?.length ? drops : undefined, lyrics: lyrics && withLyrics ? lyrics : undefined }),
       });
       if (!r.ok || !r.body) throw new Error(await r.text());
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -95,6 +100,12 @@ export default function ExportPanel({ source, selection, theme, labels, keyLabel
           </button>
         ))}
       </div>
+      {lyrics && (
+        <label className="check" title={LYRICS_RIGHTS_NOTE} data-testid="export-lyrics">
+          <input type="checkbox" checked={withLyrics} onChange={(e) => setWithLyrics(e.target.checked)} /> Karaoke lyrics in the video
+        </label>
+      )}
+      {lyrics && withLyrics && <p className="hint">{LYRICS_RIGHTS_NOTE}</p>}
       <button className="primary" disabled={!source || running} onClick={() => void start()}>
         {running ? 'Rendering…' : `Render ${aspect === '9:16' ? 'vertical' : aspect} MP4`}
       </button>

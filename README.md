@@ -50,6 +50,7 @@ Play with a MIDI keyboard (Chrome/Edge), the on-screen piano, or your computer k
 ### Library, results, inspector and lab
 - **http://localhost:3000/library**: your songs (examples and imports kept on this device), progress per song, *Continue where you left off*, export of all learning data (JSON).
 - **Results** (link on the Learn page): mastery per section, timing histogram with early/late bias, accuracy over time, attempts, the recommended next step.
+- **Lyrics** (in *Inspect*): import an LRC file or paste the words, drag lines onto bars or tap-sync them while the song plays; Learn and the Studio show a karaoke line, and the video export can include it. Lyrics are kept on beats, so they follow any practice tempo.
 - **Inspect** (link on the Learn page): piano roll with bar/beat grid, tempo lane, sections (automatic vs. edited) and a note table, plus the **Song analysis** panel: key, metre, chords per bar, sections, repeated figures, mood and possible raga influences, each with how sure it is; accept, edit, reject or revert anything (kept across re-analysis). What it can and cannot infer: [`docs/analysis-limitations.md`](docs/analysis-limitations.md).
 - **http://localhost:3000/lessons**: build a lesson for a student (steps on the piano roll, instructions per step, pass rules, tempo, key notes), keep it on this device, share it as one file; *Try it in Learn* plays it.
 - **http://localhost:3000/lab**: hardware test bench (MIDI monitor, latency flash, click generator) for the owner tests in [`docs/OWNER_TEST_GUIDE.md`](docs/OWNER_TEST_GUIDE.md).
@@ -74,6 +75,7 @@ npm run export -- --file "examples/jan gan man_piano_lead.mid" --res 1080p --fps
 | `--theme` | `aurora` (default), `royal-gold`, `tiranga`, `synthwave`, `mono`, `monsoon`, `festival` |
 | `--mode` | `learning` (default, incoming notes) or `performance` (light from the keys, build-up and burst at the drop) |
 | `--pack` | `cosmic-piano`, `golden-stage`, `minimal-studio`, `monsoon`, `festival` (theme + Performance Mode settings) |
+| `--lyrics` | a lyric track JSON (as stored by the app) drawn as a karaoke line on every frame |
 | `--framing` | `full` (default: all 88 keys, fitted to any aspect ratio), `song` (the song's range), `follow` (zoom with the notes); the `cinematic` view directs its own shots |
 | `--drops` | comma-separated drop points in song seconds, e.g. `26.4,40` (snapped to downbeats; default: automatic) |
 | `--labels` | names on the falling notes: `none` (default), `western` (C D E…), `sargam` (Sa Re Ga…, relative to the key) |

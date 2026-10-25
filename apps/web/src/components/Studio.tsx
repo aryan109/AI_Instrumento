@@ -9,7 +9,8 @@ import type { Aspect } from './Stage';
 import ExportPanel, { type ExportSource } from './ExportPanel';
 import Link from 'next/link';
 import { openLibraryStore } from '@keysutra/storage';
-import { applyReview, keyName, type AnalysisReview, type SongAnalysis } from '@keysutra/music-core';
+import { applyReview, keyName, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
+import Karaoke from './lyrics/Karaoke';
 import { effectiveDrops, requestAnalysis } from './analysis/songAnalysis';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
@@ -64,6 +65,8 @@ export default function Studio() {
   const [mode, setMode] = useState<'learning' | 'performance'>('learning');
   const [pack, setPack] = useState('');
   const [framing, setFraming] = useState<'full' | 'song' | 'follow'>('full');
+  const [lyrics, setLyrics] = useState<LyricTrack | null>(null);
+  const frameT = useRef(0);
   const [labels, setLabels] = useState<LabelMode>('none');
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [aspect, setAspect] = useState<Aspect>('16:9');
@@ -195,6 +198,7 @@ export default function Studio() {
 
   const onFrame = useCallback(
     (t: number) => {
+      frameT.current = t;
       if (!timeline) return;
       const { trimStart, trimEnd } = timeline.meta;
       if (timeRef.current) timeRef.current.textContent = `${fmt(t - trimStart)} / ${fmt(trimEnd - trimStart)}`;
@@ -205,10 +209,12 @@ export default function Studio() {
 
   useEffect(() => {
     setSongAnalysis(null);
+    setLyrics(null);
     if (source?.kind !== 'example') return;
     const songId = `example:${source.name}`;
     const lib = openLibraryStore();
     let live = true;
+    void lib.getLyrics<LyricTrack>(songId).then((l) => live && setLyrics(l ?? null));
     void (async () => {
       const [review, markers] = await Promise.all([lib.getAnalysisReview<AnalysisReview>(songId), lib.getDrops(songId)]);
       const analysis = await requestAnalysis(songId, lib).catch(() => null);
@@ -290,6 +296,7 @@ export default function Studio() {
             mode={pack ? 'performance' : mode}
             pack={pack || undefined}
             framing={framing}
+            overlay={lyrics && stageTimeline ? <Karaoke track={lyrics} timeline={stageTimeline} getTime={() => frameT.current} /> : null}
           />
           {error && <div className="toast error">{error}</div>}
           {dragging && <div className="drop-hint">Drop a .mid file to analyse it</div>}
@@ -504,7 +511,7 @@ export default function Studio() {
             </label>
           </section>
 
-          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} drops={drops} framing={framing} />
+          <ExportPanel source={source} selection={selection} theme={theme} labels={labels} keyLabels={keyLabels} view={view} aspect={aspect} mode={pack ? 'performance' : mode} pack={pack || undefined} drops={drops} framing={framing} lyrics={lyrics ?? undefined} />
         </aside>
       </main>
     </div>

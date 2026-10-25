@@ -6,7 +6,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // the journeys play music in real time and time their scoring; more than 4 browsers at once on
+  // one machine makes them miss their timing windows (see OWNER_TEST_GUIDE §0)
+  workers: process.env.CI ? 1 : 4,
   reporter: 'html',
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:3000',

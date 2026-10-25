@@ -479,3 +479,16 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .lesson-settings select, .lesson-settings input { max-width: 100%; width: 100%; box-sizing: border-box; }
 .lesson-settings .mastery input[type=range] { width: 120px; }
 .lessons-side select { width: 100%; max-width: 100%; }
+/* lyrics (C6.2) */
+.roll .lyric-chip { cursor: grab; }
+.roll .lyric-chip rect { fill: rgba(167, 123, 255, 0.25); stroke: rgba(167, 123, 255, 0.8); }
+.roll .lyric-chip text { fill: var(--text); font-size: 10px; pointer-events: none; }
+.roll .lyric-chip.dragging rect { fill: rgba(167, 123, 255, 0.5); }
+.lyrics textarea { width: 100%; font: inherit; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 6px 8px; }
+.lyrics .rights { align-items: flex-start; font-size: 12px; }
+.lyric-lines li.on input { border-color: var(--accent); }
+.lyric-lines input { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 2px 6px; }
+.karaoke { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 92%; text-align: center; pointer-events: none; text-shadow: 0 2px 8px #000; }
+.karaoke .k-line { font-size: clamp(16px, 2.6vw, 26px); font-weight: 700; color: rgba(255, 255, 255, 0.55); }
+.karaoke .k-line .sung { color: #ffe08a; }
+.karaoke .k-next { font-size: clamp(11px, 1.6vw, 15px); color: rgba(255, 255, 255, 0.45); margin-top: 2px; }

@@ -45,8 +45,9 @@ import ProgressTimeline from './ProgressTimeline';
 import RhythmSheet from './RhythmSheet';
 import type { Frame } from './LearnStage';
 import CoachPanel from './CoachPanel';
-import type { AnalysisReview, SongAnalysis } from '@keysutra/music-core';
+import type { AnalysisReview, LyricTrack, SongAnalysis } from '@keysutra/music-core';
 import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
+import Karaoke from '../lyrics/Karaoke';
 import type { Lesson } from '@keysutra/timeline-schema';
 import { lessonCritical, lessonMastery, lessonSections, stepForSection } from '@keysutra/learning-engine';
 import Calibration, { loadOffsets, type InputKind, type Offsets } from './Calibration';
@@ -97,8 +98,10 @@ interface Prefs {
   view: ViewMode;
   /** how much keyboard the stage shows */
   framing: KeyboardFraming;
+  /** karaoke line when the song has lyrics */
+  lyrics: boolean;
 }
-const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true, view: 'classic', framing: 'full' };
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true, view: 'classic', framing: 'full', lyrics: true };
 const VIEW_CHOICES: { id: ViewMode; label: string; title: string }[] = [
   { id: 'classic', label: 'Player · falling', title: "Player's seat: notes fall onto the keys" },
   { id: 'runway', label: 'Player · runway', title: "Player's seat: notes glide toward you along the floor" },
@@ -209,6 +212,16 @@ export default function LearnApp() {
     const lib = libraryRef.current;
     if (song && lib)
       void Promise.all([lib.getAnalysis<SongAnalysis>(song.id), lib.getAnalysisReview<AnalysisReview>(song.id)]).then(([a, r]) => live && setSongForm(reviewedForm(a, r)));
+    return () => {
+      live = false;
+    };
+  }, [song]);
+  // the song's lyric track (C6.2), shown as a karaoke line over the stage
+  const [lyrics, setLyrics] = useState<LyricTrack | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLyrics(null);
+    if (song) void libraryRef.current?.getLyrics<LyricTrack>(song.id).then((l) => live && setLyrics(l ?? null));
     return () => {
       live = false;
     };
@@ -498,10 +511,13 @@ export default function LearnApp() {
   }, [onPress, onRelease, range.lo, start, stop]);
 
   // ------------------------------------------------------------------ rendering helpers
+  /** song time of the last rendered frame (the karaoke line reads it; frame() itself advances the session) */
+  const frameTime = useRef(0);
   const getFrame = useCallback((now: number): Frame => {
     const r = runnerRef.current;
-    if (!r) return { t: section?.start ?? 0, live: null };
-    return r.frame(now);
+    const f: Frame = r ? r.frame(now) : { t: section?.start ?? 0, live: null };
+    frameTime.current = f.t;
+    return f;
   }, [section]);
 
   const stateOf = useCallback(
@@ -945,10 +961,16 @@ export default function LearnApp() {
                 <option value="follow">Follow the notes (zooms)</option>
               </select>
             </label>
+            {lyrics && (
+              <label className="check">
+                <input type="checkbox" checked={prefs.lyrics} onChange={(e) => updatePrefs({ lyrics: e.target.checked })} /> Lyrics
+              </label>
+            )}
           </div>
 
           <div className="stage-box">
             <LearnStage timeline={timeline} theme={theme} view={prefs.view} framing={prefs.framing} noteLabels={timed(mode) ? 'none' : noteLabels} keyLabels={keyLabels} guides={GUIDES[mode]} getFrame={getFrame} />
+            {lyrics && prefs.lyrics && timeline && <Karaoke track={lyrics} timeline={timeline} getTime={() => frameTime.current} />}
             {ui?.callout && <div className={`callout ${ui.state === 'countIn' ? 'count' : ''}`}>{ui.callout}</div>}
             {ui?.followMe && ui.practise && (
               <div className="live-score" aria-live="polite" data-testid="followme-score">
