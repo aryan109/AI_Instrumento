@@ -677,6 +677,9 @@ export default function LearnApp() {
           <Link href={lesson ? `/lessons?lesson=${encodeURIComponent(lesson.id)}` : '/lessons'} className="ghost">
             Lessons
           </Link>
+          <Link href="/media" className="ghost">
+            Recordings
+          </Link>
           {song && (
             <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">
               Results

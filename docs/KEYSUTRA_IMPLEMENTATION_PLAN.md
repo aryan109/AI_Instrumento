@@ -846,6 +846,14 @@ Still open in C6.3: **[MANUAL/HUMAN]** 3 musicians rate the suggestions on 5 son
 - No note-level scoring from audio.
 - **[AUTO]** Format support tests (mp3, wav, m4a, mp4). Waveform matches duration. Alignment persists.
 
+**Status of C6.4 after the 2026-10-25 build.**
+
+| Built | Tests / evidence |
+|---|---|
+| `music-core/media.ts`: waveform peaks, tap tempo (median interval + least-squares line, tolerant of a late or missed tap, confidence), beat grid and grid-from-taps, snap to beat / bar, manual sections, recording ↔ song alignment (`songTime = (mediaTime − offset) × rate`, one-anchor and two-anchor), supported types (MP3, WAV, M4A/AAC, MP4). Stored on the device (IndexedDB v6: `media` metadata + edits, `mediaBytes` the file). `/media` (*Recordings*, also in the Learn header): import (decoded by the browser, nothing uploaded), audio or video player, waveform with playhead, section marks (M), tap tempo (T) → *Bar 1 starts here* → beat grid, metre, snap marks to bars, align to an example or a library song (first note / last note anchors, ±20 ms nudges), the song's notes drawn on the waveform, *Play the song's notes along*. No scoring from audio. | unit: waveform duration and peaks, tap tempo with sloppy taps, grid numbering and snapping, sections, alignment round trip (property) and anchors, type detection; storage v6; e2e: WAV / MP3 / M4A / MP4 fixtures (`fixtures/media/generate.sh`, ffmpeg) decode with a 1200-bucket waveform within 80 ms of 3 s; sections + 120 BPM grid from taps on the clicks + alignment survive a reload; unsupported files refused |
+
+Still open in C6.4: your check with a real recording of a song you also have as MIDI (`docs/OWNER_TEST_GUIDE.md` Session I5).
+
 ### C6.5 Transcription research (XL, research gate)
 - On DGX Spark: evaluate open audio-to-MIDI models (monophonic first, then polyphonic piano) on a held-out benchmark, e.g. a MAESTRO subset plus your own recordings.
 - **Metrics:** onset F1, note F1 (with and without offsets).

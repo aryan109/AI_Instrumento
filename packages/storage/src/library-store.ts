@@ -25,6 +25,25 @@ export interface SavedSong<T = unknown> {
   builder?: 'device' | 'analyzer';
 }
 
+/** an imported recording (C6.4); the file's bytes are stored apart so listing stays light */
+export interface SavedMedia {
+  id: string;
+  name: string;
+  /** MIME type, e.g. audio/mpeg, video/mp4 */
+  type: string;
+  kind: 'audio' | 'video';
+  size: number;
+  addedAt: number;
+  updatedAt: number;
+  /** seconds, from decoding */
+  duration: number;
+  /** waveform for display: [min, max] per bucket */
+  peaks: [number, number][];
+  segments: { start: number; label: string }[];
+  grid?: { bpm: number; firstDownbeat: number; meter: [number, number] };
+  alignment?: { songId: string; offset: number; rate: number };
+}
+
 export interface Position {
   songId: string;
   songTitle: string;
@@ -106,6 +125,12 @@ export interface LibraryStore {
   /** the song's lyric track (C6.2, music-core `LyricTrack`); undefined removes it */
   getLyrics<T>(songId: string): Promise<T | undefined>;
   setLyrics<T>(songId: string, lyrics: T | undefined): Promise<void>;
+  /** imported audio / video (C6.4) */
+  saveMedia(meta: SavedMedia, bytes?: ArrayBuffer): Promise<void>;
+  getMedia(id: string): Promise<SavedMedia | undefined>;
+  getMediaBytes(id: string): Promise<ArrayBuffer | undefined>;
+  listMedia(): Promise<SavedMedia[]>;
+  deleteMedia(id: string): Promise<void>;
   /** teacher-made lessons (C6.1); rows are lesson packages (`timeline-schema` LessonSchema) */
   saveLesson<T extends { id: string }>(lesson: T): Promise<void>;
   getLesson<T>(id: string): Promise<T | undefined>;
@@ -122,6 +147,25 @@ export class MemoryLibraryStore implements LibraryStore {
   private overrides = new Map<string, SectionOverride>();
   private analysis = new Map<string, AnalysisRow>();
   private lessons = new Map<string, unknown>();
+  private media = new Map<string, SavedMedia>();
+  private mediaBytes = new Map<string, ArrayBuffer>();
+  async saveMedia(meta: SavedMedia, bytes?: ArrayBuffer) {
+    this.media.set(meta.id, structuredClone(meta));
+    if (bytes) this.mediaBytes.set(meta.id, bytes.slice(0));
+  }
+  async getMedia(id: string) {
+    return this.media.get(id);
+  }
+  async getMediaBytes(id: string) {
+    return this.mediaBytes.get(id);
+  }
+  async listMedia() {
+    return [...this.media.values()].sort((a, b) => b.addedAt - a.addedAt);
+  }
+  async deleteMedia(id: string) {
+    this.media.delete(id);
+    this.mediaBytes.delete(id);
+  }
   async saveLesson<T extends { id: string }>(lesson: T) {
     this.lessons.set(lesson.id, structuredClone(lesson));
   }
@@ -285,6 +329,37 @@ export class IndexedDbLibraryStore implements LibraryStore {
   }
   async saveLesson<T extends { id: string }>(lesson: T) {
     await req((await this.store('lessons', 'readwrite')).put(lesson));
+  }
+  async saveMedia(meta: SavedMedia, bytes?: ArrayBuffer) {
+    const db = await this.db;
+    const tx = db.transaction(['media', 'mediaBytes'], 'readwrite');
+    tx.objectStore('media').put(meta);
+    if (bytes) tx.objectStore('mediaBytes').put({ id: meta.id, bytes });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async getMedia(id: string) {
+    return (await req((await this.store('media', 'readonly')).get(id))) as SavedMedia | undefined;
+  }
+  async getMediaBytes(id: string) {
+    const row = (await req((await this.store('mediaBytes', 'readonly')).get(id))) as { bytes: ArrayBuffer } | undefined;
+    return row?.bytes;
+  }
+  async listMedia() {
+    const rows = (await req((await this.store('media', 'readonly')).getAll())) as SavedMedia[];
+    return rows.sort((a, b) => b.addedAt - a.addedAt);
+  }
+  async deleteMedia(id: string) {
+    const db = await this.db;
+    const tx = db.transaction(['media', 'mediaBytes'], 'readwrite');
+    tx.objectStore('media').delete(id);
+    tx.objectStore('mediaBytes').delete(id);
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   }
   async getLesson<T>(id: string) {
     return (await req((await this.store('lessons', 'readonly')).get(id))) as T | undefined;

@@ -190,3 +190,21 @@ for (const [name, make] of [
     expect(await s.getLyrics('upload:a')).toBeUndefined();
   });
 }
+
+for (const [name, make] of [
+  ['IndexedDB', () => new IndexedDbLibraryStore(new IDBFactory())],
+  ['memory', () => new MemoryLibraryStore()],
+] as [string, () => LibraryStore][]) {
+  it(`media: metadata and bytes kept apart; edits (segments, grid, alignment) persist; delete removes both (${name})`, async () => {
+    const s = make();
+    const meta = { id: 'm1', name: 'take.mp3', type: 'audio/mpeg', kind: 'audio' as const, size: 4, addedAt: 1, updatedAt: 1, duration: 3, peaks: [[-0.5, 0.5]] as [number, number][], segments: [] };
+    await s.saveMedia(meta, new Uint8Array([1, 2, 3, 4]).buffer);
+    await s.saveMedia({ ...meta, segments: [{ start: 1.5, label: 'A' }], grid: { bpm: 120, firstDownbeat: 0.5, meter: [4, 4] }, alignment: { songId: 'example:x', offset: 0.2, rate: 1 }, updatedAt: 2 });
+    expect(await s.getMedia('m1')).toMatchObject({ segments: [{ start: 1.5 }], grid: { bpm: 120 }, alignment: { offset: 0.2 } });
+    expect(new Uint8Array((await s.getMediaBytes('m1'))!)).toEqual(new Uint8Array([1, 2, 3, 4])); // bytes kept
+    expect((await s.listMedia()).map((m) => m.id)).toEqual(['m1']);
+    await s.deleteMedia('m1');
+    expect(await s.getMedia('m1')).toBeUndefined();
+    expect(await s.getMediaBytes('m1')).toBeUndefined();
+  });
+}

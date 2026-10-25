@@ -296,6 +296,13 @@ New in C6.1 (2026-10-25). Where: **/lessons** (also *Lessons* in the Learn heade
 3. **Download MIDI** and open it in a DAW or player you like (GarageBand, Reaper, MuseScore…): the melody and the parts should play in time. **Keep as a new song** puts it in your library to learn or render.
 4. Do this for **5 songs** and, if you can, ask **3 musicians** to rate each style per song: usable / needs edits / unusable, and why. Notes in `evidence/phase-C6/arrangements.md`.
 
+### I5 Recordings ✅ (C6.4)
+1. Open **/media** (*Recordings* in the Learn header) and import a real recording (MP3, WAV, M4A, or an MP4 video) of a song you also have as MIDI.
+2. Play it; press **M** at each new part to mark sections, rename them.
+3. Tap **T** along with the beat for a few bars, then **Bar 1 starts here** on a downbeat. Check the white grid lines sit on the beats; *Snap marks to bars*.
+4. *Align to a song* → pick the MIDI song → stop at the first note and press *The song's first note is here*; at the last note press *…and its last note is here*; nudge ±20 ms. The gold ticks should sit on the notes you hear. Tick *Play the song's notes along*.
+5. Reload: everything comes back. Record what was fiddly and how close you could get the alignment.
+
 ### I2 Teacher pilot = E5 ✅ (C6.1 [HUMAN])
 Give 2–3 music teachers the steps in I1. Each builds a lesson for a real student and the student plays it. Measure the time to build it, where they got stuck, and what they would pay. Notes go in `evidence/phase-C6/teacher-pilot.md`.
 
@@ -332,7 +339,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 |---|---|---|
 | S5 / X1 | Desktop app (Tauri), macOS MIDI bridge | needs a Mac for the proof; after the L3 gate |
 | S6 / X2 | iPad / Android native app (Expo) | needs an iPad + Android device |
-| C6.2–C6.5 / X3–X7 | Model-based analysis (beyond templates and rules), lyrics, arrangements, audio import, transcription, cloud, sync, teacher studio | later phases |
+| C6.5 / X3–X7 | Model-based analysis (beyond templates and rules), transcription (needs the DGX), cloud, sync, teacher studio | later phases |
 
 ---
 
