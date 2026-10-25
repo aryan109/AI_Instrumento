@@ -373,6 +373,16 @@ Record a short beat on **/perform** (drums), click **Practise it**, choose **Dru
 ### M4 A song with several instruments ✅
 Import a multi-track MIDI file (piano + guitar + drums). In Learn, switch Piano / Guitar / Drums: does each show the right part? Write down any track it put on the wrong instrument.
 
+## Session N — The DGX Spark as a job worker (≈ 30 min; DGX + your tunnel)
+
+New in X5 (2026-10-25). Kill-the-worker and fallback are tested automatically on this computer; this checks the real machine.
+
+### N1 Connect the DGX ✅
+On this computer: pick a long random secret and start the API with `KEYSUTRA_WORKER_TOKENS=dgx:<secret>` (`python -m api.dev`). Make the API reachable from the DGX only through your tunnel (Tailscale / WireGuard / SSH `-R 8100:127.0.0.1:8100`). On the DGX: start the analyzer (port 8000), then `uv run --project services/api python -m api.worker --api http://<this computer through the tunnel>:8100 --name dgx --token <secret>`. Sign in on /sync and open `http://127.0.0.1:8100/workers` with your token (or check the API log): is **dgx** listed as healthy?
+
+### N2 A job on the DGX, then pull the plug ✅
+Start an analysis job (or let the test page do it). Is it run by **dgx**? Start another and, while it runs, stop the worker (Ctrl+C or unplug the network): does the job finish on **cloud** within about a minute? Record the times.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

@@ -14,16 +14,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import jobs as jobq
+from . import remote
 from . import sync as syncer
 from .db import Database, default_db
 from .objects import MAX_OBJECT, ObjectStore
 from .security import RateLimiter, check_token, check_url, load_secret, make_token, sign_url
 
-LIMITS = {"auth": (10, 60.0), "sync": (240, 60.0), "objects": (60, 60.0), "exports": (6, 60.0), "default": (600, 60.0)}
+LIMITS = {"auth": (10, 60.0), "sync": (240, 60.0), "objects": (60, 60.0), "exports": (6, 60.0), "jobs": (30, 60.0), "workers": (1200, 60.0), "default": (600, 60.0)}
 
 
 # request bodies (module level, so FastAPI can resolve them)
@@ -49,6 +50,91 @@ class ExportBody(BaseModel):
     options: dict = Field(default_factory=dict)
 
 
+class AnalysisJobBody(BaseModel):
+    sourceKey: str = Field(pattern="^[0-9a-f]{64}$")
+    grid: str = Field(default="file", pattern="^(file|estimate)$")
+    selection: str = Field(default="lead", pattern="^(lead|all)$")
+    target: str = Field(default="remote", pattern="^(remote|any)$")
+
+
+class WorkerBeat(BaseModel):
+    kinds: list[str] = Field(max_length=10)
+    info: dict = Field(default_factory=dict)
+
+
+class WorkerClaim(BaseModel):
+    kinds: list[str] = Field(max_length=10)
+
+
+class WorkerDone(BaseModel):
+    result: dict
+
+
+class WorkerFail(BaseModel):
+    error: str = Field(max_length=2000)
+    retry: bool = True
+
+
+def local_handlers() -> dict:
+    """the cloud fallback worker's handlers (same code as a remote worker's)"""
+    from .worker import analysis_handler, fake_handler, transcription_handler
+
+    fake = os.environ.get("KEYSUTRA_FAKE_ANALYSIS")
+    analysis = fake_handler(float(fake)) if fake else analysis_handler(os.environ.get("KEYSUTRA_ANALYZER_URL", "http://127.0.0.1:8000"), 170)
+    return {"analysis": analysis, "transcription": transcription_handler}
+
+
+def run_local(st: "State", job: dict, handlers: dict) -> None:
+    """run one claimed job in this process, renewing its lease like a remote worker does"""
+    from .worker import Unavailable
+
+    src = st.objects.get(job["userId"], job["params"].get("sourceKey", ""))
+    out: dict = {}
+
+    def work():
+        try:
+            out["result"] = handlers[job["kind"]](job["params"], src[0].read_bytes() if src else b"", job["attempt"])
+        except Exception as e:  # noqa: BLE001
+            out["error"] = e
+
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    limit = float(job["limits"].get("maxSeconds", 1800))
+    started = time.time()
+    while t.is_alive() and time.time() - started < limit:
+        t.join(max(0.2, remote.lease_seconds() / 3))
+        if t.is_alive() and remote.renew(st.db, job["id"], "cloud") is None:
+            return
+    if t.is_alive():
+        remote.fail(st.db, job["id"], "cloud", f"over the time limit ({int(limit)} s)", retry=False)
+    elif "error" in out:
+        remote.fail(st.db, job["id"], "cloud", str(out["error"])[:400], retry=not isinstance(out["error"], Unavailable))
+    else:
+        remote.complete(st.db, job["id"], "cloud", out["result"])
+
+
+def start_dispatcher(st: "State", stop: threading.Event, every: float = 0.5) -> threading.Thread:
+    """reap lost leases; when enabled, the cloud worker runs what no remote worker can take"""
+    local = os.environ.get("KEYSUTRA_LOCAL_WORKER", "1") != "0"
+    handlers = local_handlers() if local else {}
+
+    def loop():
+        while not stop.is_set():
+            try:
+                remote.reap(st.db)
+                job = remote.claim(st.db, "cloud", sorted(handlers), local=True) if local else None
+                if job:
+                    run_local(st, job, handlers)
+                    continue
+            except Exception:  # noqa: BLE001 — keep the dispatcher alive
+                pass
+            stop.wait(every)
+
+    th = threading.Thread(target=loop, name="job-dispatcher", daemon=True)
+    th.start()
+    return th
+
+
 class State:
     def __init__(self, db: Database | None = None, secret: bytes | None = None, limits=None, object_root=None):
         self.db = db or default_db()
@@ -56,6 +142,7 @@ class State:
         self.objects = ObjectStore(self.db, object_root)
         self.limiter = RateLimiter(limits or LIMITS)
         self.stop = threading.Event()
+        remote.migrate(self.db)
 
 
 def create_app(state: State | None = None) -> FastAPI:
@@ -65,6 +152,8 @@ def create_app(state: State | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI):
         if jobq.worker_enabled():
             jobq.start_worker(st.db, jobq.exporter_runner(st.objects), st.stop)
+        if os.environ.get("KEYSUTRA_DISPATCHER", "1") != "0":
+            start_dispatcher(st, st.stop)
         yield
         st.stop.set()
 
@@ -196,6 +285,71 @@ def create_app(state: State | None = None) -> FastAPI:
         if not j:
             raise HTTPException(404, "no such job")
         return j
+
+    # ------------------------------------------------------------ analysis jobs and remote workers (X5)
+
+    def worker(request: Request) -> str:
+        name = request.headers.get("x-worker", "")
+        if not remote.check_worker(name, request.headers.get("x-worker-token", "")):
+            raise HTTPException(401, "unknown worker")
+        return name
+
+    @app.post("/analysis-jobs", status_code=202, dependencies=[Depends(limit("jobs"))])
+    def create_analysis(body: AnalysisJobBody, uid: str = Depends(user)) -> dict:
+        if not st.objects.get(uid, body.sourceKey):
+            raise HTTPException(404, "upload the song first")
+        return remote.enqueue(st.db, uid, "analysis", {"sourceKey": body.sourceKey, "grid": body.grid, "selection": body.selection}, target=body.target)
+
+    @app.get("/analysis-jobs/{job_id}", dependencies=[Depends(limit("default"))])
+    def get_analysis(job_id: str, uid: str = Depends(user)) -> dict:
+        j = remote.get(st.db, uid, job_id)
+        if not j:
+            raise HTTPException(404, "no such job")
+        return j
+
+    @app.get("/workers", dependencies=[Depends(limit("default"))])
+    def list_workers(_uid: str = Depends(user)) -> dict:
+        return {"workers": remote.workers(st.db)}
+
+    @app.post("/workers/heartbeat", dependencies=[Depends(limit("workers"))])
+    def worker_beat(body: WorkerBeat, name: str = Depends(worker)) -> dict:
+        remote.heartbeat_worker(st.db, name, body.kinds, body.info)
+        return {"ok": True, "now": time.time(), "lease": remote.lease_seconds()}
+
+    @app.post("/workers/claim", dependencies=[Depends(limit("workers"))])
+    def worker_claim(body: WorkerClaim, name: str = Depends(worker)):
+        remote.heartbeat_worker(st.db, name, body.kinds)
+        job = remote.claim(st.db, name, [k for k in body.kinds if k in remote.KINDS])
+        if not job:
+            return Response(status_code=204)
+        src = st.objects.get(job["userId"], job["params"].get("sourceKey", ""))
+        data = src[0].read_bytes() if src else b""
+        if len(data) > job["limits"].get("maxSourceBytes", 4 << 20):
+            remote.fail(st.db, job["id"], name, "the source file is over the job's size limit", retry=False)
+            return Response(status_code=204)
+        import base64
+
+        # the user id stays on the server: a worker only sees the job
+        return {k: v for k, v in job.items() if k != "userId"} | {"source": base64.b64encode(data).decode()}
+
+    @app.post("/workers/jobs/{job_id}/heartbeat", dependencies=[Depends(limit("workers"))])
+    def worker_renew(job_id: str, name: str = Depends(worker)) -> dict:
+        lease = remote.renew(st.db, job_id, name)
+        if lease is None:
+            raise HTTPException(409, "this job is no longer yours")
+        return {"leaseUntil": lease}
+
+    @app.post("/workers/jobs/{job_id}/complete", dependencies=[Depends(limit("workers"))])
+    def worker_complete(job_id: str, body: WorkerDone, name: str = Depends(worker)) -> dict:
+        if not remote.complete(st.db, job_id, name, body.result):
+            raise HTTPException(409, "this job is no longer yours")
+        return {"ok": True}
+
+    @app.post("/workers/jobs/{job_id}/fail", dependencies=[Depends(limit("workers"))])
+    def worker_fail(job_id: str, body: WorkerFail, name: str = Depends(worker)) -> dict:
+        if not remote.fail(st.db, job_id, name, body.error, body.retry):
+            raise HTTPException(409, "this job is no longer yours")
+        return {"ok": True}
 
     @app.exception_handler(HTTPException)
     async def http_error(_req: Request, exc: HTTPException):
