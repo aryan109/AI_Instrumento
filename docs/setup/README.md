@@ -10,6 +10,7 @@ model). These guides say what to install, in what order, and how to check that e
 | [ANDROID.md](ANDROID.md) | Android Studio, JDK 17, an Android phone or tablet | No — written against Tauri 2's plugin API; Kotlin not compiled here |
 | [APPLE.md](APPLE.md) | A Mac with Xcode 15+, an Apple ID (free) or Developer account (paid) | No — Swift not compiled here; no macOS build here |
 | [SIGNING_AND_UPDATES.md](SIGNING_AND_UPDATES.md) | Your certificates and an update host | Partly — the scripts run; no real certificate was used |
+| [HUB.md](HUB.md) | This computer (GPU) plus any phone, tablet or laptop on the same network | **Yes** — renders and the Play page checked here |
 | [TRANSCRIPTION_MODELS.md](TRANSCRIPTION_MODELS.md) | The DGX (or any machine with Python), a model file | Baseline yes (CPU); the ONNX model path not run with a real model |
 
 ## What every platform shares

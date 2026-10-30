@@ -12,6 +12,7 @@
     "dev:analyzer": "uv run --project services/analyzer uvicorn analyzer.main:app --host 127.0.0.1 --port 8000",
     "dev:web": "npm run dev -w @keysutra/web",
     "export": "node services/exporter/src/export.mjs",
+    "hub": "node scripts/hub.mjs",
     "typecheck": "tsc -p packages/timeline-schema --noEmit && tsc -p packages/audio --noEmit && tsc -p packages/engine --noEmit && tsc -p packages/music-core --noEmit && tsc -p packages/learning-engine --noEmit && tsc -p packages/storage --noEmit && tsc -p packages/ui --noEmit && tsc -p packages/sync --noEmit && tsc -p apps/web --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",

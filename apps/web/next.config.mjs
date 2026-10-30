@@ -23,6 +23,8 @@ const nextConfig = {
         images: { unoptimized: true },
       }
     : {
+        // the hub (npm run hub) builds into its own folder, so it never clobbers the dev server's .next
+        distDir: process.env.NEXT_DIST_DIR ?? '.next',
         // the dev server opened from phones and tablets on the same Wi-Fi (http://<this computer's address>:3000)
         allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
         async rewrites() {

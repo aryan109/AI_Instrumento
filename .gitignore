@@ -24,6 +24,7 @@ Thumbs.db
 node_modules/
 .next/
 .next-static/
+.next-hub/
 .api-aside/
 next-env.d.ts
 *.tsbuildinfo
@@ -52,3 +53,6 @@ keystore.properties
 *.pfx
 *.key
 apps/web/public/examples/
+
+# the hub (npm run hub): uploaded songs and rendered videos
+/hub/
