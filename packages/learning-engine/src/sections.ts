@@ -100,7 +100,7 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
     ? stepGroups(timeline, opts.steps.map((st) => st.startNoteId))
     : opts.form?.length
       ? formGroups(timeline, opts.form, beatSec)
-      : planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note));
+      : (trackGroups(timeline) ?? planSections(items, sizeOptions(opts.size, beatSec)).map((g) => g.map((x) => x.note)));
   const groups = opts.edits ? applySectionEdits(timeline, auto, opts.edits) : auto;
   const sections = groups.map((g, i) => makeSection(timeline, g, i, i, opts.leadInBeats));
   // a section that repeats an earlier one (motif matching, plan L1.5): the learner already knows it
@@ -126,6 +126,33 @@ export function buildSections(timeline: Timeline, options: Partial<SectionOption
     }
   }
   return sections;
+}
+
+/** a track longer than this share of the song is a part (a hand, an instrument), not a phrase */
+const PHRASE_TRACK_MAX_SHARE = 0.4;
+
+/**
+ * Some files keep one phrase per track, played one after another. Then each track is a section,
+ * in song order (by its middle note, so a phrase that starts under the previous one's tail still
+ * comes after it). Null when the notes do not look like that.
+ */
+export function trackGroups(timeline: Timeline): TimelineNote[][] | null {
+  const byTrack = new Map<number, TimelineNote[]>();
+  for (const n of timeline.notes) {
+    if (n.track === undefined) return null;
+    if (!byTrack.has(n.track)) byTrack.set(n.track, []);
+    byTrack.get(n.track)!.push(n);
+  }
+  if (byTrack.size < 3) return null;
+  const first = Math.min(...timeline.notes.map((n) => n.start));
+  const song = Math.max(...timeline.notes.map((n) => n.end)) - first;
+  const groups = [...byTrack.values()].map((g) => [...g].sort((a, b) => a.start - b.start || a.pitch - b.pitch));
+  for (const g of groups) {
+    const span = Math.max(...g.map((n) => n.end)) - g[0].start;
+    if (span > PHRASE_TRACK_MAX_SHARE * song) return null;
+  }
+  const middle = (g: TimelineNote[]) => g[(g.length - 1) >> 1].start;
+  return groups.sort((a, b) => middle(a) - middle(b));
 }
 
 /** split the notes (by onset, chords kept together) where a step's start note sounds */

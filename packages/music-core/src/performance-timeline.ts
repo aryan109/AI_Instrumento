@@ -396,7 +396,7 @@ export function buildPerformanceTimeline(bytes: Uint8Array | ArrayBuffer, fileNa
   const noteRows = tagged.map(({ n, p }, i) => {
     noteId.set(n, i);
     const m = mapped.get(n);
-    const row = { id: i, pitch: m ? m.pitch : n.pitch, start: r4(n.start), end: r4(n.end), keyUp: r4(n.keyUp), velocity: n.velocity, hand: (p === lead || opts.pick ? 'R' : 'L') as 'R' | 'L', part: p.key, phraseId: phraseOf.get(n)! };
+    const row = { id: i, pitch: m ? m.pitch : n.pitch, start: r4(n.start), end: r4(n.end), keyUp: r4(n.keyUp), velocity: n.velocity, hand: (p === lead || opts.pick ? 'R' : 'L') as 'R' | 'L', part: p.key, phraseId: phraseOf.get(n)!, track: n.trackIndex };
     return { ...row, ...(m?.channel !== undefined ? { channel: m.channel } : {}), ...(m?.bends ? { bends: m.bends.map((b) => ({ t: r4(b.t), semitones: b.semitones })) } : {}) };
   });
 

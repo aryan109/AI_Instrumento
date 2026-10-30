@@ -16,6 +16,8 @@ export interface TimelineNote {
   hand: 'L' | 'R';
   part: string;
   phraseId: number;
+  /** the MIDI track the note came from (files that keep one phrase per track use it for sections) */
+  track?: number;
   /** the MIDI channel, kept for instrument views (a MIDI guitar sends one channel per string) */
   channel?: number;
   /** guitar views: pitch bends while the note sounds (song seconds, semitones) */

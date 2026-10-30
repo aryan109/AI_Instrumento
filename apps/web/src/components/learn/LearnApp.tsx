@@ -24,6 +24,7 @@ import {
   hasTempoChanges,
   medianBpm,
   splitSectionEdit,
+  trackGroups,
   mergeSectionEdit,
   moveBoundaryEdit,
   NO_EDITS,
@@ -307,6 +308,8 @@ export default function LearnApp() {
           : buildSections(timeline, { size: prefs.size === 'form' ? 'medium' : prefs.size, edits, form: useForm && songForm ? formIn(timeline, songForm) : undefined }),
     [timeline, prefs.size, edits, useForm, songForm, lesson],
   );
+  /** files that keep one phrase per track get one section per track; the size choice does not apply */
+  const byTrack = useMemo(() => !!timeline && !lesson && !useForm && trackGroups(timeline) !== null, [timeline, lesson, useForm]);
   const masteryRules = useMemo(() => lessonMastery(lesson), [lesson]);
   const plan = useMemo(
     () => buildBracketPlan(sections.length, { joinPrevious: prefs.joinPrevious, window: prefs.fromStart ? Infinity : 4 }),
@@ -869,7 +872,7 @@ export default function LearnApp() {
             <select
               value={prefs.size}
               aria-label="Section size"
-              disabled={running}
+              disabled={running || byTrack}
               onChange={(e) => {
                 updatePrefs({ size: e.target.value as SizeChoice });
                 setSectionIdx(0);
@@ -886,6 +889,7 @@ export default function LearnApp() {
               </option>
             </select>
           </label>
+          {byTrack && <p className="hint" data-testid="sections-by-track">One section per MIDI track: this song keeps each phrase on its own track.</p>}
           {prefs.size === 'form' && !songForm && <p className="hint">Song form needs reviewed sections: open the timeline inspector, analyse, and accept or edit the sections. Using medium sections for now.</p>}
           {prefs.plan === 'single' && (
             <div className="edit-row">

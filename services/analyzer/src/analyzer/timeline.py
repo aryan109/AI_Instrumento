@@ -174,6 +174,7 @@ def build_timeline(path: str | Path, selection: Selection = "lead") -> dict:
                 "hand": "R" if p is lead else "L",
                 "part": p.key,
                 "phraseId": phrase_of[id(n)],
+                "track": n.track,
             }
         )
 
