@@ -12,7 +12,10 @@ npm run hub
 
 - The first time, it builds the app (a few minutes). Later starts reuse the build unless the code
   changed. `--no-build` always reuses it.
-- It prints the addresses to open, for example `http://192.168.50.110:3000/play`.
+- It prints the addresses to open and the **access code**:
+  - `http://keysutra.local/play`: a fixed name that always points at this computer's Wi-Fi or Ethernet
+    address, never at Tailscale or a virtual adapter. No port number is needed while port 80 is free.
+  - `http://192.168.50.110/play` (the plain address): for devices that do not resolve `.local` names.
 - It renders a video for every song in `examples/` and `hub/songs/`, one at a time. A 70-second song
   takes about a minute.
 - Stop it with Ctrl+C.
@@ -21,12 +24,18 @@ Options:
 - `--res 1080p` and `--fps 60` give a sharper video (720p and 30 fps by default, which suits phones).
   Changing either renders every song again.
 - `--no-render` serves the songs without rendering new ones.
-- `--port 3001` uses a different port.
+- `--port 3001` uses a different port for the app (port 80 still forwards to it).
+- `--name studio` answers to `http://studio.local` instead. `--no-mdns` turns the name off.
+- `--code piano-2026` sets the access code (it is kept in `hub/access.json`). `--open` asks for none.
 
 ## On the other device
 
-Open the address in the browser (Chrome, Safari, Edge). On a phone, "Add to home screen" makes it
-feel like an app.
+Open `http://keysutra.local/play` in the browser (Chrome, Safari, Edge) and type the access code
+once; the device remembers it for a year. On a phone, "Add to home screen" makes it feel like an app.
+
+- The name works out of the box on iPhone, iPad, Mac, Windows and Linux, and on recent Android
+  versions. If a device says the site cannot be found, use the plain address instead.
+- Tailscale can stay off on the other devices: the name and the address are on your own network.
 
 1. Pick a song. While its video is still being made, the list shows how far along it is.
 2. Choose a section. On files that keep one phrase per MIDI track, each track is a section.
@@ -36,7 +45,10 @@ feel like an app.
    - Press keys on the on-screen piano.
    - On a laptop, A S D F G H J K L are the white keys and W E T Y U O P the black keys.
    - A MIDI keyboard also works, but only on https (see below).
-5. **Add a song (MIDI)** sends a file to the hub, which renders it within a few seconds.
+5. **Keep on this device** downloads the song's video (about 50 MB for a 70-second song). It then
+   plays from the device: it starts at once, seeks instantly, and still plays when the hub is off
+   while the Play page is open. "Remove" frees the space.
+6. **Add a song (MIDI)** sends a file to the hub, which renders it within a few seconds.
 
 ## Where things are kept
 
@@ -44,8 +56,15 @@ feel like an app.
 - `hub/renders/<id>/`: one folder per song, holding `song.mid`, `timeline.json`, `video.mp4` and
   `manifest.json`. The id is a hash of the file, so an edited file renders again.
 - `hub/index.json`: the song list the Play page shows.
+- `hub/access.json`: the access code. Change it with `--code`; every device then asks again.
 
 All of these are local files and stay out of git. Delete a render folder to make that video again.
+
+## Who can use it
+
+Only devices on your network, and only with the access code: every page, song list and video asks for
+it. Wrong codes are slowed down after five tries a minute. The code travels over plain http, so treat
+it as a door lock for the house, not a bank vault; the hosted service below adds https and real logins.
 
 ## Limits
 
@@ -54,4 +73,18 @@ All of these are local files and stay out of git. Delete a render folder to make
   Chrome add the address under `chrome://flags` → "Insecure origins treated as secure".
 - The full app (`/learn`, `/` and the rest) still renders in 3D on the device. Use `/play` on small
   devices.
-- This computer must be on, with `npm run hub` running.
+- This computer must be on, with `npm run hub` running. Kept songs play without it only while the
+  Play page is already open: loading the page from scratch offline needs https (see below).
+
+## Next: a hosted service
+
+The hub is built so the same pieces can move to the cloud later:
+- **Address**: a tunnel (for example Cloudflare Tunnel) gives a fixed `https://` name that works
+  from anywhere, with no Tailscale on the devices. With https, MIDI keyboards, the microphone and fully
+  offline pages also work.
+- **Who can use it**: the access code becomes a real sign-in (for example Cloudflare Access with
+  email codes), so it stays internal.
+- **Videos**: rendered files can live in a storage bucket (for example Cloudflare R2), served through
+  short-lived signed links so they stay private.
+
+Each of these needs an account and sends data off this computer, so none is turned on yet.

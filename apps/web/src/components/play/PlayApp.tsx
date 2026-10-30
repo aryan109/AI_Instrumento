@@ -6,11 +6,13 @@
  *   Learn: watch a section, loop it, slow it down.
  *   Practise: the video stops at each note until you press it (on-screen keys, a MIDI keyboard or
  *   the computer keyboard), then plays on; you get a score per section.
+ * A song can be kept on the device (offline.ts): it then plays from there, even without the hub.
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { buildSections, sectionNotes, type LearnSection } from '@keysutra/learning-engine';
+import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
 
 interface HubSong {
@@ -34,13 +36,21 @@ export default function PlayApp() {
   const [hub, setHub] = useState(true);
   const [songId, setSongId] = useState<string | null>(null);
   const [upload, setUpload] = useState<string | null>(null);
+  const [kept, setKept] = useState<KeptSong[]>([]);
+  const refreshKept = useCallback(() => void listKept().then(setKept), []);
 
   useEffect(() => {
     setSongId(new URLSearchParams(window.location.search).get('song'));
-  }, []);
+    refreshKept();
+  }, [refreshKept]);
 
   const refresh = useCallback(async () => {
     const r = await fetch('/api/hub/songs', { cache: 'no-store' }).catch(() => null);
+    if (r?.status === 401) {
+      // the access code is needed again (a new code on the hub, or the cookie was cleared)
+      window.location.href = `/unlock?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      return;
+    }
     if (!r?.ok) {
       setHub(false);
       setSongs([]);
@@ -74,7 +84,13 @@ export default function PlayApp() {
     void refresh();
   };
 
-  const song = songs?.find((s) => s.id === songId && s.state === 'ready');
+  // the hub's songs, plus kept ones the hub no longer has (or cannot be reached for)
+  const keptIds = new Set(kept.map((k) => k.id));
+  const listed: HubSong[] = [
+    ...(songs ?? []),
+    ...kept.filter((k) => !songs?.some((s) => s.id === k.id)).map((k) => ({ id: k.id, name: k.title, title: k.title, state: 'ready' as const, duration: k.duration })),
+  ];
+  const song = listed.find((s) => s.id === songId && s.state === 'ready');
 
   return (
     <div className="play">
@@ -92,18 +108,22 @@ export default function PlayApp() {
       </header>
 
       {song ? (
-        <Player key={song.id} song={song} />
+        <Player key={song.id} song={song} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} />
       ) : (
         <main className="play-list">
-          {!hub && <p className="hint">No hub on this computer yet. Start it with npm run hub; songs and their videos appear here.</p>}
+          {!hub && (
+            <p className="hint">
+              {kept.length ? 'The hub cannot be reached right now: these are the songs kept on this device.' : 'The hub cannot be reached. Start it with npm run hub on the hub computer; songs and their videos appear here.'}
+            </p>
+          )}
           {songs === null && <p className="hint">Loading…</p>}
           <ul>
-            {songs?.map((s) => (
+            {listed.map((s) => (
               <li key={s.id}>
                 <button className="play-song" disabled={s.state !== 'ready'} onClick={() => open(s.id)} data-testid="play-song">
                   <span className="t">{s.title}</span>
                   <span className="s">
-                    {s.state === 'ready' && `${Math.round(s.duration ?? 0)} s · ready`}
+                    {s.state === 'ready' && `${Math.round(s.duration ?? 0)} s · ${keptIds.has(s.id) ? 'on this device' : 'ready'}`}
                     {s.state === 'rendering' && `making the video… ${Math.round((s.progress ?? 0) * 100)}%`}
                     {s.state === 'queued' && 'waiting to be made'}
                     {s.state === 'failed' && `could not be made: ${s.error ?? ''}`}
@@ -127,10 +147,12 @@ export default function PlayApp() {
 
 // -------------------------------------------------------------------------------------- player
 
-function Player({ song }: { song: HubSong }) {
+function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: KeptSong | null; online: boolean; onKeptChange: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [tl, setTl] = useState<Timeline | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<number | null>(null);
   const [mode, setMode] = useState<'learn' | 'practise'>('learn');
   const [secIdx, setSecIdx] = useState(0);
   const [loop, setLoop] = useState(true);
@@ -139,12 +161,44 @@ function Player({ song }: { song: HubSong }) {
   const [running, setRunning] = useState(false);
   const [flash, setFlash] = useState<{ pitch: number; ok: boolean } | null>(null);
 
+  // a kept song plays from the device; otherwise the video streams from the hub
+  const isKept = !!kept;
   useEffect(() => {
-    fetch(file(song.id, 'timeline.json'))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
-      .then((j: Timeline) => setTl(j))
-      .catch((e) => setError(`Could not load the song: ${e.message}`));
-  }, [song.id]);
+    let url: string | null = null;
+    let gone = false;
+    (async () => {
+      const rec = isKept ? await getKept(song.id) : undefined;
+      if (gone) return;
+      if (rec) {
+        url = URL.createObjectURL(rec.video);
+        setTl(rec.timeline);
+        setSrc(url);
+        return;
+      }
+      setSrc(file(song.id, 'video.mp4'));
+      const r = await fetch(file(song.id, 'timeline.json')).catch(() => null);
+      if (gone) return;
+      if (r?.ok) setTl((await r.json()) as Timeline);
+      else setError(`Could not load the song${r ? `: ${r.statusText}` : ': the hub cannot be reached'}`);
+    })();
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [song.id, isKept]);
+
+  const keepHere = async () => {
+    setSaving(0);
+    setError(null);
+    try {
+      await keep(song, `/api/hub/renders/${song.id}`, setSaving);
+      onKeptChange();
+    } catch (e) {
+      setError(`Could not keep it on this device: ${(e as Error).message}`);
+    } finally {
+      setSaving(null);
+    }
+  };
 
   const sections = useMemo(() => (tl ? buildSections(tl) : []), [tl]);
   const section: LearnSection | undefined = sections[secIdx];
@@ -246,7 +300,7 @@ function Player({ song }: { song: HubSong }) {
     <main className="play-player">
       <video
         ref={video}
-        src={file(song.id, 'video.mp4')}
+        src={src ?? undefined}
         playsInline
         preload="metadata"
         controls={mode === 'learn'}
@@ -254,6 +308,22 @@ function Player({ song }: { song: HubSong }) {
         data-testid="play-video"
       />
       {error && <p className="hint">{error}</p>}
+      <p className="play-keep">
+        {kept ? (
+          <>
+            On this device ({megabytes(kept.bytes)}): plays without the hub.{' '}
+            <button className="link" onClick={() => void forget(song.id).then(onKeptChange)}>
+              Remove
+            </button>
+          </>
+        ) : saving !== null ? (
+          `Keeping it on this device… ${Math.round(saving * 100)}%`
+        ) : online ? (
+          <button className="ghost" onClick={() => void keepHere()} data-testid="play-keep">
+            Keep on this device
+          </button>
+        ) : null}
+      </p>
 
       <div className="play-controls">
         <div className="seg" role="tablist" aria-label="Mode">

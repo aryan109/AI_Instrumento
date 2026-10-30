@@ -15,8 +15,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; fil
   // a render is only served once its manifest exists (it is written last)
   if (!existsSync(full) || !existsSync(path.join(HUB_DIR, 'renders', id, 'manifest.json'))) return new Response('not found', { status: 404 });
   const size = statSync(full).size;
-  // a song's id is the hash of its bytes, so a render never changes: cache it for a day
-  const headers: Record<string, string> = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400' };
+  // a song's id is the hash of its bytes, so a render never changes: cache it for a day, on the device
+  // only (private), since the hub may be behind an access code
+  const headers: Record<string, string> = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' };
   const range = parseRange(req.headers.get('range'), size);
   if (range === 'invalid') return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
   const { start, end } = range ?? { start: 0, end: size - 1 };

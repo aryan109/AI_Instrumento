@@ -424,6 +424,22 @@ Follow [`docs/setup/ANDROID.md`](setup/ANDROID.md) or [`docs/setup/APPLE.md`](se
 ### P6 The piano transcription model on the DGX
 [`docs/setup/TRANSCRIPTION_MODELS.md`](setup/TRANSCRIPTION_MODELS.md): run `transcribe_eval poly` with the model; send `evidence/phase-C6/transcription-poly-eval.json`. Then *Draft the notes → Piano with chords* on a recording of yours.
 
+## Session H — The hub and the Play page on your other devices (≈ 20 min; a phone and a laptop)
+
+New 2026-10-30. On this computer run `npm run hub`; note the access code it prints. Guide: [`docs/setup/HUB.md`](setup/HUB.md).
+
+### H1 The fixed name
+With Tailscale **off** on the phone, open `http://keysutra.local/play`. Does it open? Repeat on the laptop, and on any Android device you have. If one says the site cannot be found, note the device and its system version in `evidence/owner-tests/H1-name.txt`, then try the plain address the hub printed.
+
+### H2 The access code
+The first visit asks for the code: does a wrong one get refused, and the right one open the song list? Close the browser and come back: is it remembered?
+
+### H3 Learn and Practise on the phone
+Open a song: does the video play, loop a section, and slow to 50%? In Practise, does it stop at each note and go on when you press the lit key? Is the on-screen piano easy enough to hit?
+
+### H4 Keep on this device
+Press **Keep on this device**, wait for it, then stop the hub (Ctrl+C) with the page still open: does the song still play? Start the hub again afterwards.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

@@ -597,6 +597,13 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .play-actions .primary { padding: 10px 16px; }
 .play-status { margin: 0; flex-basis: 100%; font-size: 15px; min-height: 22px; }
+.play-keep { margin: 0; font-size: 13px; color: var(--muted); }
+.play-keep .ghost { padding: 6px 12px; font-size: 13px; }
+.unlock { max-width: 360px; padding-top: 12vh; }
+.unlock h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.unlock-form { display: grid; gap: 10px; }
+.unlock-form input { font-size: 20px; letter-spacing: 0.12em; padding: 12px; text-transform: uppercase; }
+.unlock-form .primary { padding: 12px; font-size: 16px; }
 .play-keys { position: relative; height: clamp(110px, 26vw, 170px); touch-action: none; user-select: none; -webkit-user-select: none; }
 .play-keys button { position: absolute; top: 0; padding: 0; border: 1px solid #222; cursor: pointer; }
 .play-keys .white { height: 100%; background: linear-gradient(#f4f4f8, #dcdde6); border-radius: 0 0 6px 6px; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
