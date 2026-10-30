@@ -87,4 +87,5 @@ The hub is built so the same pieces can move to the cloud later:
 - **Videos**: rendered files can live in a storage bucket (for example Cloudflare R2), served through
   short-lived signed links so they stay private.
 
-Each of these needs an account and sends data off this computer, so none is turned on yet.
+Each of these needs an account and sends data off this computer, so none is turned on yet. The plan,
+and what it needs from you, is in [TUNNEL.md](TUNNEL.md).
