@@ -23,6 +23,8 @@ const nextConfig = {
         images: { unoptimized: true },
       }
     : {
+        // the dev server opened from phones and tablets on the same Wi-Fi (http://<this computer's address>:3000)
+        allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
         async rewrites() {
           return [{ source: '/api/analyzer/:path*', destination: `${ANALYZER}/:path*` }];
         },
