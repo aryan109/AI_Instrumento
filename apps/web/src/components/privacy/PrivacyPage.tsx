@@ -16,6 +16,7 @@ const LICENCES: { what: string; licence: string }[] = [
   { what: 'Music notation font: Bravura (via VexFlow)', licence: 'SIL Open Font License 1.1' },
   { what: 'VexFlow, Tone.js, three.js, postprocessing, React, Next.js', licence: 'MIT' },
   { what: 'Example song: Jana Gana Mana (national anthem of India), MIDI arrangement in examples/', licence: 'check the arrangement’s source before publishing videos' },
+  { what: 'Example song: Laxmi Mata Aarti (traditional devotional song), MIDI arrangement in examples/', licence: 'check the arrangement’s source before publishing videos' },
 ];
 
 /**
