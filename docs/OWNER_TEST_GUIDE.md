@@ -475,7 +475,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 | Plan item | What | Why not yet |
 |---|---|---|
 | X1 (macOS) | The Mac build | needs a Mac — code ready, see `docs/setup/APPLE.md` |
-| X2 | iPad / iPhone / Android app | code ready, not compiled here — see `docs/setup/` (P4) |
+| X2 | iPad / iPhone / Android app | Android APKs build here (2026-11-01), not yet run on a phone (H5); iPad/iPhone not compiled — see `docs/setup/` (P4) |
 | — | A cloud deployment of the sync server | later |
 
 ---

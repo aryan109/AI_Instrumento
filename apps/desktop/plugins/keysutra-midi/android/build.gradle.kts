@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.keysutra.midi"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24

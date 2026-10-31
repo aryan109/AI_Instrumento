@@ -28,6 +28,11 @@ const cleartext = /(getByName\("release"\)\s*\{[\s\S]*?manifestPlaceholders\["us
 if (cleartext.test(s)) {
   s = s.replace(cleartext, '$1"true"');
   done.push('plain http in release builds (for the hub on the home network)');
+} else if (!/getByName\("release"\)\s*\{[^}]*usesCleartextTraffic/.test(s)) {
+  // newer Tauri templates set it only in defaultConfig ("false") and leave release without it
+  s = s.replace(/getByName\("release"\)\s*\{/, (m) => `${m}
+            manifestPlaceholders["usesCleartextTraffic"] = "true"`);
+  done.push('plain http in release builds (for the hub on the home network)');
 }
 
 if (!s.includes('keystore.properties')) {

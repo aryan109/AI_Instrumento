@@ -2,9 +2,15 @@
 
 The code is written: the Tauri 2 shell (`apps/desktop`), the Kotlin MIDI plugin
 (`apps/desktop/plugins/keysutra-midi/android`), the Android settings in `tauri.conf.json`
-(`minSdkVersion` 26 = Android 8) and a release-signing script. **It has not been compiled here**
-(no Android SDK on this computer), so expect to fix small things on the first build — the
-"If it fails" section lists the likely ones.
+(`minSdkVersion` 26 = Android 8) and a release-signing script. **It builds on this computer**
+(2026-11-01: JDK 17, SDK platform 37, NDK 27.2, APKs for arm64 and 32-bit ARM), but it has not yet
+been run on a phone: that is owner test H5 and session P.
+
+Ready-made APKs from that build (install on your own phones; see "Install an APK" below):
+
+- `apps/desktop/src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`
+  (about 12 MB): almost every phone from 2017 on.
+- `.../apk/arm/release/app-arm-release.apk` (about 10 MB): older or very cheap 32-bit phones.
 
 ## 1. Install (once, on your Windows computer)
 
@@ -56,6 +62,30 @@ npm run android:dev
 ```
 
 The first build takes 5–15 minutes (Gradle downloads). The app opens on your phone.
+
+### Without Windows Developer Mode
+
+Tauri links the built Rust library into the Android project with a symbolic link, which Windows
+only allows with **Developer Mode** on (*Settings → System → For developers*). With it on, the
+`npm run android:*` commands work as they are. Without it they stop at *"Creation symbolic link is
+not allowed"* after the Rust build has finished; then package the APKs with the script instead:
+
+```bash
+npx tauri android build --apk --target aarch64
+npx tauri android build --apk --target armv7
+node scripts/android-package.mjs
+```
+
+The script copies each built library into the project, runs Gradle without the Rust step, and
+signs release APKs with `keystore.properties` or, if that is missing, this computer's Android debug
+key (fine for your own phones, not for Google Play). `--debug` packages debug libraries instead,
+but those are unoptimized and much slower on a weak phone.
+
+### Install an APK
+
+Copy the `.apk` to the phone and open it (allow *Install unknown apps* for the file manager), or
+with USB debugging on: `adb install -r app-arm64-release.apk`. An APK signed with the debug key
+must be uninstalled before installing one signed with your release key, and the other way round.
 
 ## 4. Connect the phone to the hub (pre-rendered songs)
 
@@ -123,6 +153,12 @@ Write the results in `evidence/owner-tests/` (owner guide session P).
    Signing* (Google keeps the final key; yours is the upload key).
 
 ## If it fails
+
+- **"Creation symbolic link is not allowed"** → see "Without Windows Developer Mode" above.
+- **"requires … to compile against version 36 or later"** → a plugin's `compileSdk` is too old;
+  the MIDI plugin uses 37, the same as the app.
+- **Kotlin "this and base files have different roots"** → the Tauri sources are on another drive
+  than the project; `kotlin.incremental=false` in `src-tauri/gen/android/gradle.properties` handles it.
 
 - **"NDK not found"** → `NDK_HOME` points to a folder that does not exist; use the exact version folder.
 - **Kotlin errors in `MidiPlugin.kt`** → Tauri's Android plugin API changed between versions;
