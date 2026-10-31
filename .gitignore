@@ -25,6 +25,7 @@ node_modules/
 .next/
 .next-static/
 .next-hub/
+.next-android/
 .api-aside/
 .middleware-aside.ts
 next-env.d.ts

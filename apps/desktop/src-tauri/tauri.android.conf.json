@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "version": "1.0.0",
+  "build": {
+    "frontendDist": "../../web/.next-android",
+    "beforeBuildCommand": "npm run build:static -w @keysutra/web && node scripts/android-songs.mjs"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "KeySutra",
+        "url": "play"
+      }
+    ]
+  }
+}

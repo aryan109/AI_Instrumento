@@ -9,6 +9,7 @@
  *   npx tauri android build --apk --target aarch64     (fails at "symbolic link": fine)
  *   npx tauri android build --apk --target armv7
  *   node scripts/android-package.mjs                    (release; --debug for debug libraries)
+ *   node scripts/android-package.mjs aarch64            (only these targets, e.g. for one tablet)
  *
  * Release APKs are signed with keystore.properties when it exists (android-signing.mjs). Without it
  * they are signed with this computer's Android debug key (~/.android/debug.keystore), which is fine
@@ -38,7 +39,8 @@ if (!existsSync(android)) {
   console.error('Run `npm run android:init` first.');
   process.exit(1);
 }
-const built = TARGETS.filter(([t]) => existsSync(path.join(tauri, 'target', t, profile, LIB)));
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const built = TARGETS.filter(([t]) => (!only.length || only.some((o) => t.startsWith(o))) && existsSync(path.join(tauri, 'target', t, profile, LIB)));
 if (!built.length) {
   console.error(`No ${profile} libraries in src-tauri/target. Run \`npx tauri android build --apk --target aarch64\` first.`);
   process.exit(1);

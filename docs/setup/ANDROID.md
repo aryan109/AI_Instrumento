@@ -6,11 +6,14 @@ The code is written: the Tauri 2 shell (`apps/desktop`), the Kotlin MIDI plugin
 (2026-11-01: JDK 17, SDK platform 37, NDK 27.2, APKs for arm64 and 32-bit ARM), but it has not yet
 been run on a phone: that is owner test H5 and session P.
 
-Ready-made APKs from that build (install on your own phones; see "Install an APK" below):
+**Every finished song is built into the app** (section 4): no hub, no Wi-Fi, nothing to download.
+New songs come as a new version of the app.
+
+Ready-made APK from that build (install on your own devices; see "Install an APK" below):
 
 - `apps/desktop/src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`
-  (about 12 MB): almost every phone from 2017 on.
-- `.../apk/arm/release/app-arm-release.apk` (about 10 MB): older or very cheap 32-bit phones.
+  (about 345 MB, with the songs): the Galaxy Tab S9/S10 Ultra and almost every phone or tablet from
+  2017 on.
 
 ## 1. Install (once, on your Windows computer)
 
@@ -87,19 +90,44 @@ Copy the `.apk` to the phone and open it (allow *Install unknown apps* for the f
 with USB debugging on: `adb install -r app-arm64-release.apk`. An APK signed with the debug key
 must be uninstalled before installing one signed with your release key, and the other way round.
 
-## 4. Connect the phone to the hub (pre-rendered songs)
+## 4. Songs built into the app
 
-This is the main way to use a phone: the computer makes every song's video once, and the phone
-plays finished videos, so even a slow phone has all of Learn, Practise, sections and slow-down.
+The computer renders every song's video once (the hub, [HUB.md](HUB.md)); the Android build copies
+each finished video and its timeline into the app. **Play** lists them straight away and plays
+them with no network, so even a slow device has all of Learn, Practise, sections and slow-down.
+The videos are 1080p, sharp on a 14-inch tablet.
 
-1. On the computer: `npm run hub` (see [HUB.md](HUB.md)). It prints the address and the access code.
-2. In the app: **Play** → hub address (`keysutra.local`, or the printed number address) and the
-   access code → **Connect**.
-3. **Keep every song on this device** is on by default: the songs download one by one, then play
-   with no Wi-Fi.
+`npx tauri android build` does this by itself (`src-tauri/tauri.android.conf.json` builds the
+pages, then `scripts/android-songs.mjs` copies the songs in). The desktop apps are not affected.
 
-The hub speaks plain `http` on your own network. Debug builds allow that; for release builds
-`npm run android:init` sets `usesCleartextTraffic` for you (`scripts/android-signing.mjs`).
+### Adding songs = a new version of the app
+
+1. Put the new MIDI files in `hub/songs/` and render them at 1080p:
+   `npm run hub -- --res 1080p` (wait until every song is ready; the build refuses otherwise).
+2. Raise `"version"` in `apps/desktop/src-tauri/tauri.android.conf.json` (e.g. `1.0.0` → `1.1.0`).
+   Android only installs over the old app when this number goes up.
+3. Build and package (section 3, *Without Windows Developer Mode*):
+   `npx tauri android build --apk --target aarch64`, then `node scripts/android-package.mjs aarch64`.
+4. Install the new APK over the old one (`adb install -r …` or open it on the tablet).
+
+Updates only install over the old app when both are signed with **the same key**. The APKs here are
+signed with this computer's debug key (`%USERPROFILE%\.android\debug.keystore`): keep a copy of that
+file, or make your own release key now (section 6) before relying on the tablet, since switching
+keys later means uninstalling the app once.
+
+Each song adds about 110 MB per 70 seconds of video (1080p); three songs make an APK of about 345 MB. That is
+fine to install by cable or file copy; Google Play would need a smaller app or downloads.
+
+Later, songs could be downloaded straight into the installed app instead of a new version; the
+hub's download and keep-offline code (`apps/web/src/components/play/hub-client.ts`, `offline.ts`) is
+a starting point. Not built yet.
+
+### The hub screen (desktop apps)
+
+The desktop apps have no songs built in and show the hub screen instead: start `npm run hub` on the
+computer, then in **Play** enter its address and access code → **Connect**; **Keep every song on
+this device** downloads them for use without Wi-Fi. The hub speaks plain `http` on your own network;
+`npm run android:init` still allows that in Android release builds (`scripts/android-signing.mjs`).
 
 ### The analyzer (only for adding songs on the phone itself)
 
@@ -115,8 +143,8 @@ uv run --project services/analyzer uvicorn analyzer.main:app --host 0.0.0.0 --po
 
 ## 5. What to check first (in this order)
 
-1. The app opens; **Play** connects to the hub, every song downloads, and with Wi-Fi off a song
-   still plays and Practise works.
+1. With Wi-Fi off, the app opens; **Play** lists the built-in songs, a song plays and Practise
+   works. On the tablet in landscape the video, controls and keys fit on one screen.
 2. **Library** shows the example songs; one plays with sound.
 3. **Learn** with the on-screen piano (touch).
 4. A **USB keyboard** through OTG: keys light up as you play. Unplug and replug it.

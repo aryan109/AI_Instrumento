@@ -587,7 +587,8 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-song:disabled { cursor: default; opacity: 0.75; }
 .play-add { display: inline-block; margin-top: 12px; padding: 10px 14px; }
 .play-player { display: grid; gap: 10px; }
-.play-player video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+/* as wide as fits while the controls and the keys below stay on screen (tablets in landscape) */
+.play-player video { width: min(100%, max(480px, calc((100dvh - 470px) * 16 / 9))); justify-self: center; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
 .play-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .play-controls .seg button { min-width: 52px; padding: 8px 10px; }
 .play-sections { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }

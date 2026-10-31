@@ -65,8 +65,7 @@
       "infoPlist": "./ios/Info.plist"
     },
     "android": {
-      "minSdkVersion": 26,
-      "versionCode": 1
+      "minSdkVersion": 26
     }
   }
 }

@@ -9,11 +9,13 @@
  * A song can be kept on the device (offline.ts): it then plays from there, even without the hub.
  * In the phone and desktop apps the hub is reached by its address (hub-client.ts), and every song is
  * kept on the device by default, so a slow or small device only ever plays finished videos.
+ * An app built with its songs inside (bundled.ts) plays only those: no hub, no download.
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { buildSections, sectionNotes, type LearnSection } from '@keysutra/learning-engine';
+import { loadBundle, openBundled, type Bundle } from './bundled';
 import { connectHub, DEFAULT_HUB, forgetHub, hubFetch, hubLink, hubUrl, needsHubAddress } from './hub-client';
 import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
@@ -47,10 +49,17 @@ export default function PlayApp() {
   const [keepAll, setKeepAll] = useState(false);
   const [syncing, setSyncing] = useState<string | null>(null);
   const failedKeep = useRef(new Set<string>());
+  // songs built into the app (undefined: still looking)
+  const [bundle, setBundle] = useState<Bundle | null | undefined>(undefined);
 
   useEffect(() => {
     setSongId(new URLSearchParams(window.location.search).get('song'));
-    setLinked(hubLink() !== null);
+    void (async () => {
+      const b = needsHubAddress() ? await loadBundle() : null;
+      setBundle(b);
+      if (b) setSongs(b.songs.map((s) => ({ id: s.id, name: s.title, title: s.title, state: 'ready', duration: s.duration })));
+      else setLinked(hubLink() !== null);
+    })();
     try {
       setKeepAll((localStorage.getItem(KEEP_ALL) ?? (needsHubAddress() ? '1' : '0')) === '1');
     } catch {}
@@ -88,7 +97,7 @@ export default function PlayApp() {
 
   // keep every song on this device, one at a time, while the hub can be reached
   useEffect(() => {
-    if (!keepAll || !hub || syncing !== null || !songs) return;
+    if (bundle || !keepAll || !hub || syncing !== null || !songs) return;
     const todo = songs.filter((s) => s.state === 'ready' && !kept.some((k) => k.id === s.id) && !failedKeep.current.has(s.id));
     if (!todo.length) return;
     const s = todo[0];
@@ -100,7 +109,7 @@ export default function PlayApp() {
         setSyncing(null);
         refreshKept();
       });
-  }, [keepAll, hub, syncing, songs, kept, refreshKept]);
+  }, [bundle, keepAll, hub, syncing, songs, kept, refreshKept]);
 
   const setKeepAllSaved = (on: boolean) => {
     setKeepAll(on);
@@ -157,7 +166,23 @@ export default function PlayApp() {
           }}
         />
       ) : song ? (
-        <Player key={song.id} song={song} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} />
+        <Player key={song.id} song={song} bundled={!!bundle} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} />
+      ) : bundle ? (
+        <main className="play-list">
+          <ul>
+            {listed.map((s) => (
+              <li key={s.id}>
+                <button className="play-song" onClick={() => open(s.id)} data-testid="play-song">
+                  <span className="t">{s.title}</span>
+                  <span className="s">{Math.round(s.duration ?? 0)} s · in this app</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="hint" data-testid="play-bundle">
+            {bundle.songs.length} song{bundle.songs.length > 1 ? 's' : ''} built into this app (version {bundle.version}). New songs come with a new version of the app.
+          </p>
+        </main>
       ) : (
         <main className="play-list">
           {!hub && (
@@ -218,7 +243,7 @@ export default function PlayApp() {
 
 // -------------------------------------------------------------------------------------- player
 
-function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: KeptSong | null; online: boolean; onKeptChange: () => void }) {
+function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; bundled: boolean; kept: KeptSong | null; online: boolean; onKeptChange: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [tl, setTl] = useState<Timeline | null>(null);
   const [src, setSrc] = useState<string | null>(null);
@@ -238,6 +263,20 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
     let url: string | null = null;
     let gone = false;
     (async () => {
+      if (bundled) {
+        // built into the app: the last one opened stays in memory, so no URL to revoke here
+        setError('Opening the song…');
+        try {
+          const b = await openBundled(song.id);
+          if (gone) return;
+          setTl(b.timeline);
+          setSrc(b.url);
+          setError(null);
+        } catch (e) {
+          if (!gone) setError(`Could not open the song: ${(e as Error).message}`);
+        }
+        return;
+      }
       const rec = isKept ? await getKept(song.id) : undefined;
       if (gone) return;
       if (rec) {
@@ -256,7 +295,7 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
       gone = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [song.id, isKept]);
+  }, [song.id, isKept, bundled]);
 
   const keepHere = async () => {
     setSaving(0);
@@ -380,7 +419,7 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
       />
       {error && <p className="hint">{error}</p>}
       <p className="play-keep">
-        {kept ? (
+        {bundled ? null : kept ? (
           <>
             On this device ({megabytes(kept.bytes)}): plays without the hub.{' '}
             <button className="link" onClick={() => void forget(song.id).then(onKeptChange)}>

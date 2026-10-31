@@ -52,7 +52,11 @@ once; the device remembers it for a year. On a phone, "Add to home screen" makes
 
 ## In the phone or desktop app
 
-The apps (Android, Windows, Mac) carry the pages inside, so they reach the hub by its address:
+**The Android app needs no hub:** its build copies every finished song into the app, and new
+songs come as a new app version ([ANDROID.md](ANDROID.md), section 4). So before building it, let
+the hub finish rendering (at 1080p for a tablet: `npm run hub -- --res 1080p`).
+
+The desktop apps (Windows, Mac) carry the pages inside, so they reach the hub by its address:
 
 1. Open **Play** (it is in the menu; on a phone the Library also suggests it).
 2. The first time, it asks for the **hub address** (`keysutra.local` is filled in; use the plain

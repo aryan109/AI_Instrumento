@@ -440,8 +440,8 @@ Open a song: does the video play, loop a section, and slow to 50%? In Practise, 
 ### H4 Keep on this device
 Press **Keep on this device**, wait for it, then stop the hub (Ctrl+C) with the page still open: does the song still play? Start the hub again afterwards.
 
-### H5 The Android app with the hub
-Once the app is built ([`docs/setup/ANDROID.md`](setup/ANDROID.md)), ideally on an older or cheaper phone: open **Play**, connect with the hub address and the code. Do all songs download by themselves ("N songs on this device")? Turn Wi-Fi off, close the app fully and open it again: does every song still play, and does Practise work with the on-screen piano and with a MIDI keyboard? Note the phone model and anything that stutters in `evidence/owner-tests/H5-android.txt`.
+### H5 The Android app on the tablet (songs built in)
+Install `apps/desktop/src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk` (about 345 MB) on the Galaxy Tab Ultra ([`docs/setup/ANDROID.md`](setup/ANDROID.md), "Install an APK"). Turn Wi-Fi off before opening it. Does **Play** list all three songs with "built into this app (version 1.0.0)"? Does each one open within a second or two, play with sound, and seek instantly? In landscape, do the video, controls and keys fit on one screen? Does Practise work with the on-screen piano and with a MIDI keyboard (USB-OTG or Bluetooth)? Note anything that stutters, plus the tablet model, in `evidence/owner-tests/H5-android.txt`.
 
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
@@ -475,7 +475,7 @@ Success thresholds for E1 *(hypotheses to adjust from the data)*: ≥ 70 % pass 
 | Plan item | What | Why not yet |
 |---|---|---|
 | X1 (macOS) | The Mac build | needs a Mac — code ready, see `docs/setup/APPLE.md` |
-| X2 | iPad / iPhone / Android app | Android APKs build here (2026-11-01), not yet run on a phone (H5); iPad/iPhone not compiled — see `docs/setup/` (P4) |
+| X2 | iPad / iPhone / Android app | Android APK with the songs built in builds here (2026-11-01, 345 MB), not yet run on the tablet (H5); iPad/iPhone not compiled — see `docs/setup/` (P4) |
 | — | A cloud deployment of the sync server | later |
 
 ---
