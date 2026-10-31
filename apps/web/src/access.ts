@@ -1,9 +1,13 @@
 /**
  * The hub's access code (internal use only). The hub passes the code in KEYSUTRA_ACCESS_CODE; a
- * device that typed it once keeps a cookie holding a keyed hash of it, never the code itself.
+ * device that typed it once keeps a cookie holding a keyed hash of it, never the code itself. The
+ * apps (their pages come from the app, not the hub) keep the same hash and send it with each request.
  * Without the variable (the dev server, the desktop app) nothing is asked.
  */
 export const ACCESS_COOKIE = 'ks_access';
+/** the phone and desktop apps send the same value as a header, or in the address of a video */
+export const ACCESS_HEADER = 'x-keysutra-key';
+export const ACCESS_QUERY = 'k';
 export const ACCESS_MAX_AGE = 60 * 60 * 24 * 365;
 
 export function accessCode(): string | null {
@@ -47,4 +51,21 @@ export function isOpenPath(pathname: string): boolean {
 /** where to go after unlocking: a path on this site only */
 export function safeNext(next: string | null | undefined): string {
   return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/play';
+}
+
+/** where the KeySutra apps' pages come from (Tauri: Windows/Android use http(s)://tauri.localhost, Apple tauri://localhost) */
+export function isAppOrigin(origin: string | null): boolean {
+  return !!origin && /^(https?:\/\/tauri\.localhost|tauri:\/\/localhost)$/.test(origin);
+}
+
+/** CORS headers that let the apps call the hub's API and play its videos */
+export function corsHeaders(origin: string): Record<string, string> {
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': `${ACCESS_HEADER}, content-type, range`,
+    'access-control-expose-headers': 'content-length, content-range, accept-ranges',
+    'access-control-max-age': '600',
+    vary: 'origin',
+  };
 }

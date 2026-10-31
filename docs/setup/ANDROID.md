@@ -57,7 +57,21 @@ npm run android:dev
 
 The first build takes 5–15 minutes (Gradle downloads). The app opens on your phone.
 
-## 4. Point the phone at the analyzer
+## 4. Connect the phone to the hub (pre-rendered songs)
+
+This is the main way to use a phone: the computer makes every song's video once, and the phone
+plays finished videos, so even a slow phone has all of Learn, Practise, sections and slow-down.
+
+1. On the computer: `npm run hub` (see [HUB.md](HUB.md)). It prints the address and the access code.
+2. In the app: **Play** → hub address (`keysutra.local`, or the printed number address) and the
+   access code → **Connect**.
+3. **Keep every song on this device** is on by default: the songs download one by one, then play
+   with no Wi-Fi.
+
+The hub speaks plain `http` on your own network. Debug builds allow that; for release builds
+`npm run android:init` sets `usesCleartextTraffic` for you (`scripts/android-signing.mjs`).
+
+### The analyzer (only for adding songs on the phone itself)
 
 The phone cannot run Python. On your computer, start the analyzer so the Wi-Fi can reach it:
 
@@ -69,22 +83,20 @@ uv run --project services/analyzer uvicorn analyzer.main:app --host 0.0.0.0 --po
 `ipconfig` (e.g. `192.168.1.20`). In the app: **Privacy & data → Song analyzer address** →
 `http://192.168.1.20:8000` → **Save**; it says *Connected* when it works.
 
-Debug builds allow plain `http`. A **release** build blocks it by default; either put the analyzer
-behind HTTPS, or in `src-tauri/gen/android/app/build.gradle.kts` in `buildTypes { getByName("release") { … } }`
-set `manifestPlaceholders["usesCleartextTraffic"] = "true"`.
-
 ## 5. What to check first (in this order)
 
-1. The app opens; **Library** shows the example songs; one plays with sound.
-2. **Learn** with the on-screen piano (touch).
-3. A **USB keyboard** through OTG: keys light up as you play. Unplug and replug it.
-4. A **Bluetooth MIDI keyboard**: pair it in the phone's Bluetooth settings, then in the app
+1. The app opens; **Play** connects to the hub, every song downloads, and with Wi-Fi off a song
+   still plays and Practise works.
+2. **Library** shows the example songs; one plays with sound.
+3. **Learn** with the on-screen piano (touch).
+4. A **USB keyboard** through OTG: keys light up as you play. Unplug and replug it.
+5. A **Bluetooth MIDI keyboard**: pair it in the phone's Bluetooth settings, then in the app
    **Privacy & data → Bluetooth MIDI devices** → tap its name (Android 12+ asks for the *Nearby
    devices* permission the first time). Android only offers a Bluetooth keyboard as a MIDI input
    after an app opens it, which that button does — once per app start.
-5. Audio latency: **Learn → Calibrate** (tap along); note the number. Over ~60 ms we add a native
+6. Audio latency: **Learn → Calibrate** (tap along); note the number. Over ~60 ms we add a native
    audio path.
-6. Turn the screen sideways; the keyboard still fits.
+7. Turn the screen sideways; the keyboard still fits.
 
 Write the results in `evidence/owner-tests/` (owner guide session P).
 
@@ -118,5 +130,7 @@ Write the results in `evidence/owner-tests/` (owner guide session P).
   `JSObject`, `@Command`) and adjust. Send us the error text if unsure.
 - **`midir` errors when building for Android** → it must only be a dependency for desktop
   targets (it is, in `src-tauri/Cargo.toml`); make sure nothing else pulls it in.
+- **Play says no hub answers** → same Wi-Fi? Is `npm run hub` running? Try the number address
+  it prints, and open `http://<address>/play` in the phone's browser.
 - **The phone cannot reach the analyzer** → same Wi-Fi? firewall? `--host 0.0.0.0`? Try
   `http://<address>:8000/examples` in the phone's browser.

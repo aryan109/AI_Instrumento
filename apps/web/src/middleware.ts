@@ -1,14 +1,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ACCESS_COOKIE, accessCode, accessToken, isOpenPath, sameString } from './access';
+import { ACCESS_COOKIE, ACCESS_HEADER, ACCESS_QUERY, accessCode, accessToken, corsHeaders, isAppOrigin, isOpenPath, sameString } from './access';
 
-/** on the hub, every page and API asks for the access code once per device (see access.ts) */
+/**
+ * On the hub, every page and API asks for the access code once per device (see access.ts). Browsers
+ * send it as a cookie; the phone and desktop apps as a header, or in a video's address.
+ */
 export async function middleware(req: NextRequest) {
-  const code = accessCode();
   const { pathname, search } = req.nextUrl;
-  if (!code || isOpenPath(pathname)) return NextResponse.next();
-  const cookie = req.cookies.get(ACCESS_COOKIE)?.value ?? '';
-  if (cookie && sameString(cookie, await accessToken(code))) return NextResponse.next();
-  if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'access code needed' }, { status: 401 });
+  const origin = req.headers.get('origin');
+  const app = pathname.startsWith('/api/hub/') && isAppOrigin(origin) ? corsHeaders(origin!) : null;
+  if (app && req.method === 'OPTIONS') return new NextResponse(null, { status: 204, headers: app });
+  const pass = () => {
+    const res = NextResponse.next();
+    if (app) for (const [k, v] of Object.entries(app)) res.headers.set(k, v);
+    return res;
+  };
+
+  const code = accessCode();
+  if (!code || isOpenPath(pathname)) return pass();
+  const token = await accessToken(code);
+  const given = req.cookies.get(ACCESS_COOKIE)?.value || req.headers.get(ACCESS_HEADER) || req.nextUrl.searchParams.get(ACCESS_QUERY) || '';
+  if (given && sameString(given, token)) return pass();
+  if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'access code needed' }, { status: 401, headers: app ?? undefined });
   const url = req.nextUrl.clone();
   url.pathname = '/unlock';
   url.search = `?next=${encodeURIComponent(pathname + search)}`;

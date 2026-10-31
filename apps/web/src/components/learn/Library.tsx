@@ -8,6 +8,7 @@ import { listExamples, importMidi } from './songs';
 import { exportLearningData, download } from './exportData';
 import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
 import Welcome from './Welcome';
+import LightDeviceHint from '../play/LightDeviceHint';
 
 type Row = { id: string; title: string; source: 'example' | 'import'; sub: string; position?: Position };
 
@@ -93,6 +94,9 @@ export default function Library() {
           <Link href="/learn" className="ghost">
             Learn
           </Link>
+          <Link href="/play" className="ghost">
+            Play
+          </Link>
           <Link href="/compose" className="ghost">
             Compose
           </Link>
@@ -121,6 +125,7 @@ export default function Library() {
           <span>{busy ? 'Importing…' : 'Import MIDI'}</span>
         </label>
       </header>
+      <LightDeviceHint />
       {error && <div className="toast error">{error}</div>}
 
       <main className="library-main">

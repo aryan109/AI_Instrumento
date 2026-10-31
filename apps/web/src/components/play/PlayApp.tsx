@@ -7,11 +7,14 @@
  *   Practise: the video stops at each note until you press it (on-screen keys, a MIDI keyboard or
  *   the computer keyboard), then plays on; you get a score per section.
  * A song can be kept on the device (offline.ts): it then plays from there, even without the hub.
+ * In the phone and desktop apps the hub is reached by its address (hub-client.ts), and every song is
+ * kept on the device by default, so a slow or small device only ever plays finished videos.
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { buildSections, sectionNotes, type LearnSection } from '@keysutra/learning-engine';
+import { connectHub, DEFAULT_HUB, forgetHub, hubFetch, hubLink, hubUrl, needsHubAddress } from './hub-client';
 import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
 
@@ -26,6 +29,7 @@ interface HubSong {
 }
 
 const file = (id: string, f: string) => `/api/hub/renders/${id}/${f}`;
+const KEEP_ALL = 'keysutra.keepAll';
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const noteName = (p: number) => `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`;
 const isBlack = (p: number) => [1, 3, 6, 8, 10].includes(p % 12);
@@ -38,17 +42,30 @@ export default function PlayApp() {
   const [upload, setUpload] = useState<string | null>(null);
   const [kept, setKept] = useState<KeptSong[]>([]);
   const refreshKept = useCallback(() => void listKept().then(setKept), []);
+  // the apps: is a hub address saved (null: not known yet), and should every song be kept here
+  const [linked, setLinked] = useState<boolean | null>(null);
+  const [keepAll, setKeepAll] = useState(false);
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const failedKeep = useRef(new Set<string>());
 
   useEffect(() => {
     setSongId(new URLSearchParams(window.location.search).get('song'));
+    setLinked(hubLink() !== null);
+    try {
+      setKeepAll((localStorage.getItem(KEEP_ALL) ?? (needsHubAddress() ? '1' : '0')) === '1');
+    } catch {}
     refreshKept();
   }, [refreshKept]);
 
   const refresh = useCallback(async () => {
-    const r = await fetch('/api/hub/songs', { cache: 'no-store' }).catch(() => null);
+    if (hubLink() === null) return;
+    const r = await hubFetch('/api/hub/songs', { cache: 'no-store' });
     if (r?.status === 401) {
       // the access code is needed again (a new code on the hub, or the cookie was cleared)
-      window.location.href = `/unlock?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      if (needsHubAddress()) {
+        forgetHub();
+        setLinked(false);
+      } else window.location.href = `/unlock?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       return;
     }
     if (!r?.ok) {
@@ -62,11 +79,35 @@ export default function PlayApp() {
   }, []);
 
   useEffect(() => {
+    if (!linked) return;
     void refresh();
     const busy = songs?.some((s) => s.state === 'rendering' || s.state === 'queued');
     const t = setInterval(() => void refresh(), busy ? 3000 : 20000);
     return () => clearInterval(t);
-  }, [refresh, songs]);
+  }, [refresh, songs, linked]);
+
+  // keep every song on this device, one at a time, while the hub can be reached
+  useEffect(() => {
+    if (!keepAll || !hub || syncing !== null || !songs) return;
+    const todo = songs.filter((s) => s.state === 'ready' && !kept.some((k) => k.id === s.id) && !failedKeep.current.has(s.id));
+    if (!todo.length) return;
+    const s = todo[0];
+    const more = todo.length > 1 ? ` (${todo.length - 1} more)` : '';
+    setSyncing(`Keeping ${s.title} on this device… 0%${more}`);
+    void keep(s, (f) => setSyncing(`Keeping ${s.title} on this device… ${Math.round(f * 100)}%${more}`))
+      .catch(() => failedKeep.current.add(s.id))
+      .finally(() => {
+        setSyncing(null);
+        refreshKept();
+      });
+  }, [keepAll, hub, syncing, songs, kept, refreshKept]);
+
+  const setKeepAllSaved = (on: boolean) => {
+    setKeepAll(on);
+    try {
+      localStorage.setItem(KEEP_ALL, on ? '1' : '0');
+    } catch {}
+  };
 
   const open = (id: string | null) => {
     setSongId(id);
@@ -78,7 +119,7 @@ export default function PlayApp() {
     setUpload(`Sending ${f.name}…`);
     const body = new FormData();
     body.append('file', f);
-    const r = await fetch('/api/hub/songs', { method: 'POST', body }).catch(() => null);
+    const r = await hubFetch('/api/hub/songs', { method: 'POST', body });
     const j = r ? await r.json().catch(() => ({})) : {};
     setUpload(r?.ok ? `${j.name} added: its video is being made.` : (j.error ?? 'Could not reach the hub.'));
     void refresh();
@@ -107,7 +148,15 @@ export default function PlayApp() {
         <h1>{song ? song.title : 'Play'}</h1>
       </header>
 
-      {song ? (
+      {linked === false && !song ? (
+        <ConnectHub
+          onDone={() => {
+            setLinked(true);
+            setHub(true);
+            setSongs(null);
+          }}
+        />
+      ) : song ? (
         <Player key={song.id} song={song} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} />
       ) : (
         <main className="play-list">
@@ -139,6 +188,28 @@ export default function PlayApp() {
             </label>
           )}
           {upload && <p className="hint">{upload}</p>}
+          <div className="play-sync">
+            <label className="check">
+              <input type="checkbox" checked={keepAll} onChange={(e) => setKeepAllSaved(e.target.checked)} data-testid="play-keep-all" /> Keep every song on this device
+            </label>
+            <span className="hint" data-testid="play-sync-status">
+              {syncing ?? (kept.length ? `${kept.length} song${kept.length > 1 ? 's' : ''} on this device (${megabytes(kept.reduce((n, k) => n + k.bytes, 0))})` : 'Kept songs play without the Wi-Fi.')}
+            </span>
+            {needsHubAddress() && linked && (
+              <span className="hint">
+                Hub: {hubLink()?.base}{' '}
+                <button
+                  className="link"
+                  onClick={() => {
+                    forgetHub();
+                    setLinked(false);
+                  }}
+                >
+                  Change
+                </button>
+              </span>
+            )}
+          </div>
         </main>
       )}
     </div>
@@ -175,8 +246,8 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
         setSrc(url);
         return;
       }
-      setSrc(file(song.id, 'video.mp4'));
-      const r = await fetch(file(song.id, 'timeline.json')).catch(() => null);
+      setSrc(hubUrl(file(song.id, 'video.mp4')));
+      const r = await hubFetch(file(song.id, 'timeline.json'));
       if (gone) return;
       if (r?.ok) setTl((await r.json()) as Timeline);
       else setError(`Could not load the song${r ? `: ${r.statusText}` : ': the hub cannot be reached'}`);
@@ -191,7 +262,7 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
     setSaving(0);
     setError(null);
     try {
-      await keep(song, `/api/hub/renders/${song.id}`, setSaving);
+      await keep(song, setSaving);
       onKeptChange();
     } catch (e) {
       setError(`Could not keep it on this device: ${(e as Error).message}`);
@@ -403,6 +474,38 @@ function Player({ song, kept, online, onKeptChange }: { song: HubSong; kept: Kep
       )}
 
       <Keys lo={range.lo} hi={range.hi} lit={lit} flash={flash} onPress={onPress} />
+    </main>
+  );
+}
+
+// -------------------------------------------------------------------------------------- the apps: connect to the hub
+
+function ConnectHub({ onDone }: { onDone: () => void }) {
+  const [address, setAddress] = useState(DEFAULT_HUB);
+  const [code, setCode] = useState('');
+  const [state, setState] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('Connecting…');
+    const r = await connectHub(address, code);
+    if (r.ok) onDone();
+    else setState(r.error);
+  };
+  return (
+    <main className="play-connect" data-testid="play-connect">
+      <p className="hint">The hub computer makes the videos; this device plays them. Connect once, on the same Wi-Fi.</p>
+      <form onSubmit={(e) => void submit(e)} className="unlock-form">
+        <label htmlFor="hub-address">Hub address</label>
+        <input id="hub-address" value={address} onChange={(e) => setAddress(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} />
+        <label htmlFor="hub-code">Access code</label>
+        <input id="hub-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-EFGH" autoCapitalize="characters" autoComplete="off" spellCheck={false} required />
+        <button className="primary" type="submit">
+          Connect
+        </button>
+      </form>
+      <p className="hint" role="status">
+        {state ?? 'Both are shown on the hub computer when npm run hub starts.'}
+      </p>
     </main>
   );
 }

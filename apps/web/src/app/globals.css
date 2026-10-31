@@ -599,6 +599,8 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-status { margin: 0; flex-basis: 100%; font-size: 15px; min-height: 22px; }
 .play-keep { margin: 0; font-size: 13px; color: var(--muted); }
 .play-keep .ghost { padding: 6px 12px; font-size: 13px; }
+.play-sync { display: grid; gap: 4px; margin-top: 14px; }
+.play-connect { max-width: 420px; display: grid; gap: 10px; }
 .unlock { max-width: 360px; padding-top: 12vh; }
 .unlock h1 { margin: 0; font-size: 22px; font-weight: 600; }
 .unlock-form { display: grid; gap: 10px; }

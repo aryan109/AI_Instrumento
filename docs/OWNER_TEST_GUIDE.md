@@ -440,6 +440,9 @@ Open a song: does the video play, loop a section, and slow to 50%? In Practise, 
 ### H4 Keep on this device
 Press **Keep on this device**, wait for it, then stop the hub (Ctrl+C) with the page still open: does the song still play? Start the hub again afterwards.
 
+### H5 The Android app with the hub
+Once the app is built ([`docs/setup/ANDROID.md`](setup/ANDROID.md)), ideally on an older or cheaper phone: open **Play**, connect with the hub address and the code. Do all songs download by themselves ("N songs on this device")? Turn Wi-Fi off, close the app fully and open it again: does every song still play, and does Practise work with the on-screen piano and with a MIDI keyboard? Note the phone model and anything that stutters in `evidence/owner-tests/H5-android.txt`.
+
 ## Session E — Studies with other people (plan the dates; each needs recruiting)
 
 | ID | Study | Who | What | Protocol | App support |

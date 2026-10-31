@@ -50,6 +50,21 @@ once; the device remembers it for a year. On a phone, "Add to home screen" makes
    while the Play page is open. "Remove" frees the space.
 6. **Add a song (MIDI)** sends a file to the hub, which renders it within a few seconds.
 
+## In the phone or desktop app
+
+The apps (Android, Windows, Mac) carry the pages inside, so they reach the hub by its address:
+
+1. Open **Play** (it is in the menu; on a phone the Library also suggests it).
+2. The first time, it asks for the **hub address** (`keysutra.local` is filled in; use the plain
+   address if that is not found) and the **access code**. It remembers both. **Change** next to the
+   hub's address in the list connects to another one.
+3. **Keep every song on this device** is on: each finished song downloads once (about 50 MB each),
+   one at a time. After that the phone plays every song with no Wi-Fi and no hub, even from a cold
+   start, and only ever plays finished videos, so a slow phone keeps all of Learn and Practise.
+   Turn it off to keep only the songs you choose.
+4. A **MIDI keyboard** (USB-OTG or Bluetooth) works in Practise, because the app has native MIDI;
+   no https is needed.
+
 ## Where things are kept
 
 - `hub/songs/`: songs added from the Play page.
@@ -72,7 +87,7 @@ it as a door lock for the house, not a bank vault; the hosted service below adds
   From another device, use Tailscale (`tailscale serve 3000`) for an https address, or on Android
   Chrome add the address under `chrome://flags` → "Insecure origins treated as secure".
 - The full app (`/learn`, `/` and the rest) still renders in 3D on the device. Use `/play` on small
-  devices.
+  devices; the Library suggests it on phones and on machines with 4 GB or 4 cores or fewer.
 - This computer must be on, with `npm run hub` running. Kept songs play without it only while the
   Play page is already open: loading the page from scratch offline needs https (see below).
 

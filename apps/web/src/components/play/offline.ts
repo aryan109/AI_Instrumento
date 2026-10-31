@@ -4,6 +4,7 @@
  * at once, seeks instantly and does not need the Wi-Fi or the hub's video stream.
  */
 import type { Timeline } from '@keysutra/timeline-schema';
+import { hubFetch } from './hub-client';
 
 export interface KeptSong {
   id: string;
@@ -57,11 +58,14 @@ export function forget(id: string): Promise<unknown> {
   return run('readwrite', (s) => s.delete(id));
 }
 
-/** download a song's video and timeline into this device; onProgress gets 0..1 */
-export async function keep(song: { id: string; title: string; duration?: number }, base: string, onProgress: (f: number) => void): Promise<void> {
-  const tl = await fetch(`${base}/timeline.json`).then((r) => (r.ok ? (r.json() as Promise<Timeline>) : Promise.reject(new Error(`timeline: ${r.status}`))));
-  const res = await fetch(`${base}/video.mp4`);
-  if (!res.ok || !res.body) throw new Error(`video: ${res.status}`);
+/** download a song's video and timeline from the hub into this device; onProgress gets 0..1 */
+export async function keep(song: { id: string; title: string; duration?: number }, onProgress: (f: number) => void): Promise<void> {
+  const base = `/api/hub/renders/${song.id}`;
+  const tr = await hubFetch(`${base}/timeline.json`);
+  if (!tr?.ok) throw new Error(tr ? `timeline: ${tr.status}` : 'the hub cannot be reached');
+  const tl = (await tr.json()) as Timeline;
+  const res = await hubFetch(`${base}/video.mp4`);
+  if (!res?.ok || !res.body) throw new Error(res ? `video: ${res.status}` : 'the hub cannot be reached');
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body.getReader();
   const parts: Uint8Array[] = [];

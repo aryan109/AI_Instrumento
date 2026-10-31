@@ -7,6 +7,10 @@
  *   keyAlias=keysutra
  *   keyPassword=...
  * Without that file release builds stay unsigned (as Tauri makes them), so this is safe to run.
+ *
+ * Also lets release builds use plain http, as debug builds already do: the hub (npm run hub) and the
+ * analyzer are reached by their address on the home network, which has no https certificate.
+ * Each step is skipped when it is already done, so running this again is safe.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,10 +22,15 @@ if (!existsSync(gradle)) {
   process.exit(1);
 }
 let s = readFileSync(gradle, 'utf8');
-if (s.includes('keystore.properties')) {
-  console.log('signing is already set up');
-  process.exit(0);
+const done = [];
+
+const cleartext = /(getByName\("release"\)\s*\{[\s\S]*?manifestPlaceholders\["usesCleartextTraffic"\]\s*=\s*)"false"/;
+if (cleartext.test(s)) {
+  s = s.replace(cleartext, '$1"true"');
+  done.push('plain http in release builds (for the hub on the home network)');
 }
+
+if (!s.includes('keystore.properties')) {
 // imports come first in a Gradle Kotlin script, then plugins {}: the import goes on top, the
 // properties just before android { }
 s = `import java.io.FileInputStream
@@ -47,5 +56,8 @@ if (!s.includes('import java.util.Properties')) s = `import java.util.Properties
 ${s}`;
 s = s.replace(/getByName\("release"\)\s*\{/, (m) => `${m}
             if (keystoreProperties.containsKey("storeFile")) signingConfig = signingConfigs.getByName("release")`);
+done.push('release signing');
+}
+
 writeFileSync(gradle, s);
-console.log(`signing added to ${gradle}`);
+console.log(done.length ? `${gradle}: added ${done.join(', ')}` : 'already set up');
