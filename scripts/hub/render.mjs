@@ -39,6 +39,10 @@ export function makeRenderer({ root, preset }) {
       '--aspect', preset.aspect,
       '--view', preset.view,
       '--theme', preset.theme,
+      // the finger to use on every falling note (feedback item 1)
+      '--labels', preset.labels ?? 'finger',
+      // zoom to the song's keys, so the notes (and their finger numbers) are wide enough to read
+      '--framing', preset.framing ?? 'song',
       '--out', path.join(dir, 'video.mp4'),
       '--json-progress',
     ];

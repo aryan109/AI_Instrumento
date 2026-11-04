@@ -24,3 +24,4 @@ export * from './drums';
 export * from './compose';
 export * from './instruments';
 export * from './motifs';
+export * from './piano-fingering';

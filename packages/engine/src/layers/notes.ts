@@ -11,7 +11,8 @@ import {
 } from 'three';
 import type { TimelineNote } from '@keysutra/timeline-schema';
 import { NOTE_SPEED, keyX, noteWidth } from '../layout';
-import { GLSL_ATLAS, labelIndex, makeLabelAtlas, type LabelMode } from '../labels';
+import { pianoFingering } from '@keysutra/music-core';
+import { fingerLabel, GLSL_ATLAS, labelIndex, makeLabelAtlas, type LabelMode } from '../labels';
 import { GLSL_COMMON } from '../shaders/common';
 import { hash01 } from '../random';
 
@@ -53,12 +54,13 @@ export class NotesLayer {
     const rect = new Float32Array(n * 2);
     const props = new Float32Array(n * 4); // velocity, label, seed, isBlackish
     const color = new Float32Array(n * 3);
+    const fingers = labels === 'finger' ? pianoFingering(notes) : null;
     notes.forEach((note, i) => {
       this.index.set(note.id, i);
       time.set([note.start, Math.max(note.end, note.start + 0.08)], i * 2);
       const v = note.velocity / 127;
       rect.set([keyX(note.pitch), noteWidth(note.pitch) * (0.9 + 0.1 * v)], i * 2);
-      const label = labelIndex(note.pitch, labels, tonicPc);
+      const label = fingers ? fingerLabel(fingers.get(note.id)) : labelIndex(note.pitch, labels, tonicPc);
       props.set([v, label, hash01(seed, note.id), 0], i * 4);
       const c = colorOf(note);
       color.set([c.r, c.g, c.b], i * 3);
@@ -192,8 +194,11 @@ export class NotesLayer {
           float label = vProps.y;
           if (label >= 0.0 && inside > 0.5) {
             float cell = min(vSize.x * 0.95, 0.7);
-            vec2 lp = vec2(vLocal.x / cell + 0.5, (vLocal.y + vSize.y * 0.5 - 0.06) / cell);
-            if (lp.y >= 0.0 && lp.y <= 1.0 && lp.x >= 0.0 && lp.x <= 1.0 && vSize.y > cell * 0.9) {
+            // finger numbers (row 4) also go on short notes, shrunk to fit: every note needs one
+            bool finger = label >= 48.0;
+            if (finger) cell = min(cell, vSize.y - 0.04);
+            vec2 lp = vec2(vLocal.x / cell + 0.5, (vLocal.y + vSize.y * 0.5 - (finger ? 0.02 : 0.06)) / cell);
+            if (lp.y >= 0.0 && lp.y <= 1.0 && lp.x >= 0.0 && lp.x <= 1.0 && (finger ? cell > 0.1 : vSize.y > cell * 0.9)) {
               float ink = atlasInk(uAtlas, label, lp);
               col = mix(col, vec3(0.02, 0.03, 0.06), ink * 0.85);
             }

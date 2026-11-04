@@ -15,14 +15,17 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import path from 'node:path';
 
 /** what the video looks like; a change renders every song again */
-export const DEFAULT_PRESET = { res: '720p', fps: 30, aspect: '16:9', view: 'classic', theme: 'aurora' };
+/** labels: what the falling notes show (finger numbers); framing: zoomed to the song's keys */
+export const DEFAULT_PRESET = { res: '720p', fps: 30, aspect: '16:9', view: 'classic', theme: 'aurora', labels: 'finger', framing: 'song' };
 
 export function songId(bytes) {
   return createHash('sha256').update(bytes).digest('hex').slice(0, 16);
 }
 
 export function presetKey(preset) {
-  return `${preset.res}-${preset.fps}-${preset.aspect}-${preset.view}-${preset.theme}`;
+  // a change of labels or framing renders every song again (older keys had neither)
+  const extra = [preset.labels, preset.framing].filter(Boolean).join('-');
+  return `${preset.res}-${preset.fps}-${preset.aspect}-${preset.view}-${preset.theme}${extra ? `-${extra}` : ''}`;
 }
 
 /** MIDI files in the folders (missing folders are skipped); the first folder wins a name clash */

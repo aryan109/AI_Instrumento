@@ -1,22 +1,29 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, type Texture } from 'three';
 import { FLAT_NAMES, KEY_FIFTHS, SARGAM_NAMES, SHARP_NAMES } from './layout';
 
-export type LabelMode = 'none' | 'western' | 'sargam';
+/** what the falling notes / keys show; 'finger' = the finger that plays the note (notes only) */
+export type LabelMode = 'none' | 'western' | 'sargam' | 'finger';
 
 /**
  * Glyph atlas shared by note and key labels, 12 columns x ATLAS_ROWS rows, white ink on black:
  *   row 0: pitch classes spelled with flats, row 1: sargam syllables,
- *   row 2: octave-tagged C0..C8 then E♯, row 3: pitch classes spelled with sharps.
+ *   row 2: octave-tagged C0..C8 then E♯, row 3: pitch classes spelled with sharps,
+ *   row 4: finger numbers 1..5.
  * Western names follow the song's key signature, so the 3D keys and notes match the sheet music
  * (a D♭-major song says D♭, never C♯).
  */
-export const ATLAS_ROWS = 4;
+export const ATLAS_ROWS = 5;
+const FINGER_ROW = 4 * 12;
+
+/** atlas cell for finger 1–5, or -1 */
+export const fingerLabel = (finger: number | undefined) => (finger && finger >= 1 && finger <= 5 ? FINGER_ROW + finger - 1 : -1);
 const E_SHARP = 24 + 9;
 const CELL = 128;
 
 /** atlas cell for a pitch, or -1 for no label. `octaveOnC` tags every C with its octave (C4 = middle C). */
 export function labelIndex(pitch: number, mode: LabelMode, tonicPc: number, octaveOnC = false): number {
-  if (mode === 'none') return -1;
+  // fingers belong to notes, not pitches: see fingerLabel
+  if (mode === 'none' || mode === 'finger') return -1;
   const pc = ((pitch % 12) + 12) % 12;
   if (mode === 'sargam') return 12 + ((pc - tonicPc + 12) % 12);
   if (octaveOnC && pc === 0) return 24 + Math.min(8, Math.max(0, Math.floor(pitch / 12) - 1));
@@ -40,7 +47,7 @@ export function makeLabelAtlas(): Texture {
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const rows = [FLAT_NAMES, SARGAM_NAMES, [...Array.from({ length: 9 }, (_, i) => `C${i}`), 'E♯'], SHARP_NAMES];
+  const rows = [FLAT_NAMES, SARGAM_NAMES, [...Array.from({ length: 9 }, (_, i) => `C${i}`), 'E♯'], SHARP_NAMES, ['1', '2', '3', '4', '5']];
   rows.forEach((names, row) => {
     names.forEach((name, i) => {
       ctx.font = `700 ${name.length > 2 ? 54 : 68}px Outfit, "Segoe UI", sans-serif`;

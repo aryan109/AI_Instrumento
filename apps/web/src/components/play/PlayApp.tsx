@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { buildSections, sectionNotes, type LearnSection } from '@keysutra/learning-engine';
+import { pianoFingering } from '@keysutra/music-core';
 import { loadBundle, openBundled, type Bundle } from './bundled';
 import { connectHub, DEFAULT_HUB, forgetHub, hubFetch, hubLink, hubUrl, needsHubAddress } from './hub-client';
 import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
@@ -38,6 +39,7 @@ interface HubSong {
 const file = (id: string, f: string) => `/api/hub/renders/${id}/${f}`;
 const KEEP_ALL = 'keysutra.keepAll';
 const VIEW = 'keysutra.view';
+const FINGERS = 'keysutra.fingers';
 type View = 'video' | 'letters' | 'both';
 const VIEWS: { id: View; label: string }[] = [
   { id: 'video', label: 'Video' },
@@ -299,6 +301,7 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
   const [cur, setCur] = useState(-1);
   const [prog, setProg] = useState<SongProgress>(EMPTY);
   const [resumed, setResumed] = useState<number | null>(null);
+  const [showFingers, setShowFingersState] = useState(true);
 
   useEffect(() => {
     try {
@@ -306,7 +309,16 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
       if (v && VIEWS.some((x) => x.id === v)) setViewState(v);
     } catch {}
     setProg(loadProgress(song.id));
+    try {
+      if (localStorage.getItem(FINGERS) === 'off') setShowFingersState(false);
+    } catch {}
   }, [song.id]);
+  const setShowFingers = (on: boolean) => {
+    setShowFingersState(on);
+    try {
+      localStorage.setItem(FINGERS, on ? 'on' : 'off');
+    } catch {}
+  };
   const setView = (v: View) => {
     setViewState(v);
     try {
@@ -382,6 +394,9 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
     return { lo: Math.floor(Math.min(...ps) / 12) * 12, hi: Math.floor(Math.max(...ps) / 12) * 12 + 11 };
   }, [tl]);
 
+  // which finger plays each note (the same fingers the video shows on the falling notes)
+  const fingers = useMemo(() => (tl ? pianoFingering(tl.notes) : new Map<number, number>()), [tl]);
+  const pitchOf = useMemo(() => new Map((tl?.notes ?? []).map((n) => [n.id, n.pitch])), [tl]);
   const tokens = useMemo<LetterToken[]>(() => (tl && section ? letterLine(sectionNotes(tl, section), tl.meta.bpm) : []), [tl, section]);
 
   // progress: save it, and continue where the learner stopped
@@ -542,6 +557,14 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
 
   const share = learnedShare(sections, prog);
   const shownTok = mode === 'practise' ? (running || finished ? wait.step : -1) : cur;
+  // the finger for each key to press now
+  const litFingers = new Map<number, number>();
+  if (showFingers && lit.length && tokens[wait.step])
+    for (const id of tokens[wait.step].noteIds) {
+      const f = fingers.get(id);
+      const pitch = pitchOf.get(id);
+      if (f && pitch !== undefined) litFingers.set(pitch, f);
+    }
 
   return (
     <main className="play-player">
@@ -566,7 +589,7 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         }}
         data-testid="play-video"
       />
-      {view !== 'video' && <NoteStrip tokens={tokens} current={shownTok} />}
+      {view !== 'video' && <NoteStrip tokens={tokens} current={shownTok} fingers={showFingers ? fingers : null} pitchOf={pitchOf} />}
       {resumed !== null && (
         <p className="play-resume" data-testid="play-resume">
           Continued where you stopped: section {resumed + 1}.{' '}
@@ -626,6 +649,9 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
             </button>
           ))}
         </div>
+        <label className="check" data-testid="play-fingers-toggle">
+          <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} /> Fingers
+        </label>
         {mode === 'learn' && (
           <label className="check">
             <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Loop section
@@ -700,13 +726,13 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         </div>
       )}
 
-      <Keys lo={range.lo} hi={range.hi} lit={lit} flash={flash} onPress={onPress} />
+      <Keys lo={range.lo} hi={range.hi} lit={lit} fingers={litFingers} flash={flash} onPress={onPress} />
     </main>
   );
 }
 
 /** the section as a caption of note letters; the current one lit, the ones before it dimmed */
-function NoteStrip({ tokens, current }: { tokens: LetterToken[]; current: number }) {
+function NoteStrip({ tokens, current, fingers, pitchOf }: { tokens: LetterToken[]; current: number; fingers: Map<number, number> | null; pitchOf: Map<number, number> }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -716,11 +742,28 @@ function NoteStrip({ tokens, current }: { tokens: LetterToken[]; current: number
       {tokens.map((t, i) => (
         <span key={i} className="tok-wrap">
           {t.before === 'line' && <span className="tok-break" />}
-          <span className={['tok', t.before === 'rest' ? 'rest' : '', i === current ? 'now' : i < current ? 'past' : ''].join(' ')}>{t.text}</span>
+          <span className={['tok', t.before === 'rest' ? 'rest' : '', i === current ? 'now' : i < current ? 'past' : ''].join(' ')}>
+            {t.text}
+            {fingers && <small className="fng">{tokenFingers(t, fingers, pitchOf)}</small>}
+          </span>
         </span>
       ))}
     </div>
   );
+}
+
+/** the fingers of a token, in the same low-to-high order as its letters ("1 3 5") */
+function tokenFingers(t: LetterToken, fingers: Map<number, number>, pitchOf: Map<number, number>) {
+  const byPitch = new Map<number, number>();
+  for (const id of t.noteIds) {
+    const f = fingers.get(id);
+    const p = pitchOf.get(id);
+    if (f && p !== undefined && !byPitch.has(p)) byPitch.set(p, f);
+  }
+  return [...byPitch.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, f]) => f)
+    .join(' ');
 }
 
 // -------------------------------------------------------------------------------------- the apps: connect to the hub
@@ -757,7 +800,7 @@ function ConnectHub({ onDone }: { onDone: () => void }) {
 
 // -------------------------------------------------------------------------------------- keyboard
 
-function Keys({ lo, hi, lit, flash, onPress }: { lo: number; hi: number; lit: number[]; flash: { pitch: number; ok: boolean } | null; onPress: (p: number) => void }) {
+function Keys({ lo, hi, lit, fingers, flash, onPress }: { lo: number; hi: number; lit: number[]; fingers: Map<number, number>; flash: { pitch: number; ok: boolean } | null; onPress: (p: number) => void }) {
   const whites = [];
   for (let p = lo; p <= hi; p++) if (!isBlack(p)) whites.push(p);
   const w = 100 / whites.length;
@@ -766,12 +809,15 @@ function Keys({ lo, hi, lit, flash, onPress }: { lo: number; hi: number; lit: nu
     <div className="play-keys" role="group" aria-label="Piano keys">
       {whites.map((p, i) => (
         <button key={p} className={`white ${cls(p)}`} style={{ left: `${i * w}%`, width: `${w}%` }} onPointerDown={(e) => (e.preventDefault(), onPress(p))} aria-label={noteName(p)}>
+          {fingers.has(p) && <b className="finger" data-testid="play-key-finger">{fingers.get(p)}</b>}
           {p % 12 === 0 && <span>{noteName(p)}</span>}
         </button>
       ))}
       {whites.map((p, i) =>
         isBlack(p + 1) && p + 1 <= hi ? (
-          <button key={p + 1} className={`black ${cls(p + 1)}`} style={{ left: `${(i + 1) * w - w * 0.3}%`, width: `${w * 0.6}%` }} onPointerDown={(e) => (e.preventDefault(), onPress(p + 1))} aria-label={noteName(p + 1)} />
+          <button key={p + 1} className={`black ${cls(p + 1)}`} style={{ left: `${(i + 1) * w - w * 0.3}%`, width: `${w * 0.6}%` }} onPointerDown={(e) => (e.preventDefault(), onPress(p + 1))} aria-label={noteName(p + 1)}>
+            {fingers.has(p + 1) && <b className="finger" data-testid="play-key-finger">{fingers.get(p + 1)}</b>}
+          </button>
         ) : null,
       )}
     </div>

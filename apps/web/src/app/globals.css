@@ -637,3 +637,13 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-song-progress em { font-style: normal; font-size: 12px; color: var(--gold); }
 .play-sections button.learned { border-color: rgba(227, 160, 74, 0.5); }
 .play-resume { margin: 0; font-size: 13px; color: var(--muted); }
+/* Play: finger numbers (feedback plan item 1) — under each letter, and on the keys to press */
+.note-strip .tok { display: inline-flex; flex-direction: column; align-items: center; }
+.note-strip .tok .fng { font-size: 0.42em; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; color: var(--gold); opacity: 0.9; }
+.note-strip .tok.now .fng { color: #120c04; }
+.note-strip .tok.past .fng { color: var(--muted); }
+.play-keys .finger { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center;
+  width: clamp(22px, 2.4vw, 30px); height: clamp(22px, 2.4vw, 30px); border-radius: 50%;
+  background: var(--gold); color: #120c04; font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; pointer-events: none; }
+.play-keys .white .finger { bottom: 26px; }
+.play-keys .black .finger { bottom: 8px; }

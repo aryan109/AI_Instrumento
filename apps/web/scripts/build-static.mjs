@@ -4,7 +4,7 @@
  * server, so src/app/api and src/middleware.ts are moved aside during the build and always put back.
  */
 import { execSync } from 'node:child_process';
-import { existsSync, renameSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
@@ -18,6 +18,9 @@ execSync('node scripts/sync-assets.mjs', { stdio: 'inherit', cwd: path.join(here
 renameSync(api, aside);
 renameSync(middleware, middlewareAside);
 try {
+  // the hub's dev server (npm run hub) writes route types into .next-hub/types; with the API routes
+  // moved aside for this build they point at missing files and fail the type check
+  rmSync(path.join(here, '..', '.next-hub', 'types'), { recursive: true, force: true });
   execSync('npx next build', { stdio: 'inherit', cwd: path.join(here, '..'), env: { ...process.env, KEYSUTRA_STATIC: '1', NEXT_DIST_DIR: '.next-static' } });
 } finally {
   renameSync(aside, api);

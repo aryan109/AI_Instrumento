@@ -50,10 +50,28 @@ MIDI files almost never carry fingering, so it has to be worked out.
 built-in songs give playable fingerings (no impossible stretches, no 4-over-5); a pianist checks
 the three songs once (owner test).
 
+**Done (phase B, app 1.2.0):**
+- `packages/music-core/src/piano-fingering.ts` with `pianoFingering`, plus tests in
+  `tests/piano-fingering.test.ts`. They cover scales in both hands, a five-finger position,
+  arpeggios, chords and repeated keys. They also check every note of the built-in songs: none is
+  unfingered, no finger slides to another key, and no fingers other than the thumb cross.
+- The engine has a `finger` label mode on the falling notes. Short notes get a smaller number, so
+  every note still shows one.
+- The hub now renders with `labels: finger` and `framing: song`. The video zooms to the song's
+  keys, so the numbers are readable. Both settings are part of the preset key, so changing them
+  renders every song again.
+- Play: a **Fingers** checkbox (remembered). It shows the finger on each key to press in Practise
+  and under each letter in the Letters view.
+- Learn: "Note names → Fingers".
+- Change from the plan: there is no `finger` field in the timeline. Play and the engine both
+  compute the fingering from the same notes, so they always match. The video's numbers are part of
+  the picture, so the Fingers checkbox does not hide them.
+- Still to do: a teacher's corrections in the lesson editor.
+
 ## 2. Letter notation instead of the falling bars
 
-**Done (phase A):** `play/letters.ts`, the **Video · Letters · Both** switch in Play. Sargam and finger
-numbers under the letters are still to do (sargam with item 6, fingers with item 1).
+**Done (phase A):** `play/letters.ts`, the **Video · Letters · Both** switch in Play. Finger numbers under the
+letters: done in phase B. Sargam is still to do (with item 6).
 
 **Plan**
 1. A view switch in the player: **Video · Letters · Both** (remembered).

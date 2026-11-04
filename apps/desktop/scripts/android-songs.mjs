@@ -41,7 +41,7 @@ for (const s of ready) {
   songs.push({ id: s.id, title: s.title, duration: s.duration, bytes: statSync(path.join(dst, 'video.mp4')).size });
 }
 const p = index.preset;
-const preset = `${p.res}-${p.fps}-${p.aspect}-${p.view}-${p.theme}`;
+const preset = [p.res, p.fps, p.aspect, p.view, p.theme, p.labels, p.framing].filter(Boolean).join('-');
 writeFileSync(path.join(to, 'songs', 'index.json'), JSON.stringify({ version: conf.version, builtAt: new Date().toISOString(), preset, songs }, null, 1));
 
 const mb = Math.round(songs.reduce((n, s) => n + s.bytes, 0) / 1e6);

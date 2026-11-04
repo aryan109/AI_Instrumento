@@ -1178,7 +1178,7 @@ export default function LearnApp() {
               pitchMax={range.hi}
               activePitches={new Set(held.keys())}
               highlightedPitches={pianoHighlights}
-              labelMode={keyLabels}
+              labelMode={keyLabels === 'finger' ? 'none' : keyLabels}
               tonicPc={tonicPc}
               onNoteOn={(p, v) => onPress(p, performance.now(), v)}
               onNoteOff={onRelease}
@@ -1327,6 +1327,7 @@ export default function LearnApp() {
               <select value={noteLabels} onChange={(e) => setNoteLabels(e.target.value as LabelMode)}>
                 <option value="western">Western</option>
                 <option value="sargam">Sargam</option>
+                <option value="finger">Fingers</option>
                 <option value="none">None</option>
               </select>
             </label>

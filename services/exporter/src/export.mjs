@@ -59,7 +59,7 @@ if (opt.help || (!opt.file && !opt.timeline)) {
   --selection lead|all   parts to include (default lead)
   --instrument guitar|drums   a guitar (tab + fretboard) or drum (lanes + kit) video of that part
   --theme aurora|royal-gold|tiranga|synthwave|mono
-  --labels none|western|sargam      note names on the falling notes
+  --labels none|western|sargam|finger  note names (or the finger to use) on the falling notes
   --key-labels none|western|sargam  note names on the piano keys (default western)
   --view classic|runway|topdown|cinematic
   --aspect 16:9|9:16|1:1 --res 720p|1080p|4k --fps 30|60

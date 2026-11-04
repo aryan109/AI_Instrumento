@@ -16,6 +16,8 @@ const EXPORTER = path.join(ROOT, 'services', 'exporter', 'src', 'export.mjs');
 const THEMES = ['aurora', 'royal-gold', 'tiranga', 'synthwave', 'mono', 'monsoon', 'festival'];
 const PACKS = ['cosmic-piano', 'golden-stage', 'minimal-studio', 'monsoon', 'festival'];
 const LABELS = ['none', 'western', 'sargam'];
+/** the falling notes may also show the finger that plays each note */
+const NOTE_LABELS = [...LABELS, 'finger'];
 const ASPECTS = ['16:9', '9:16', '1:1'];
 const VIEWS = ['classic', 'runway', 'topdown', 'cinematic'];
 const RES = ['720p', '1080p', '4k'];
@@ -91,7 +93,7 @@ export async function POST(req: Request) {
   if (
     !source ||
     !THEMES.includes(body.theme) ||
-    !LABELS.includes(body.labels) ||
+    !NOTE_LABELS.includes(body.labels) ||
     !LABELS.includes(body.keyLabels) ||
     !VIEWS.includes(body.view) ||
     !ASPECTS.includes(body.aspect) ||
