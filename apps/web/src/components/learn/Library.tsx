@@ -97,6 +97,9 @@ export default function Library() {
           <Link href="/play" className="ghost">
             Play
           </Link>
+          <Link href="/help" className="ghost">
+            Help
+          </Link>
           <Link href="/compose" className="ghost">
             Compose
           </Link>

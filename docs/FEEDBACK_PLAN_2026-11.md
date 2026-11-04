@@ -15,8 +15,8 @@ Suggested order (each phase ends with a new APK, version raised, installed over 
 | Phase | Items | Why first | Size |
 |---|---|---|---|
 | A ✓ | 5 logo, 4 progress & resume, 2 letter notation | quick, visible, no new engine | done 2026-11-04, app 1.1.0 |
-| B | 1 finger numbers | needs a fingering algorithm and a re-render | 3–4 days |
-| C | 6 modern UI, 7 help & guided tours | the help tours point at the new layout, so they come together | 4–5 days |
+| B ✓ | 1 finger numbers | needs a fingering algorithm and a re-render | done 2026-11-04, app 1.2.0 |
+| C ✓ | 6 modern UI, 7 help & guided tours | the help tours point at the new layout, so they come together | done 2026-11-04, app 1.3.0 |
 | D | 3 microphone note detection | the largest; must be tested on the tablet with a real piano | 5–7 days |
 
 ---
@@ -185,6 +185,13 @@ Focus on the tablet in landscape and portrait; the rest of the app follows the s
 4. Same treatment for the Library, Learn and the menu, in a second pass.
 5. Checked with screenshots at the tablet size (1480×924 and 924×1480), and no sideways scrolling.
 
+**Done in phase C (app 1.3.0)** for Play: tokens scoped to `.play`/`.help-page` in `globals.css`,
+song cards with a progress ring and a **Continue** card, the top bar, one control bar (Play/Pause ·
+Loop · speed), section chips, keys, and the ⚙ sheet (view, Fingers, keep on device, reset). Every
+Play control is 36 px or more (most 44 px); no sideways scroll at either tablet size.
+Still to do: the **input** picker in the control bar (with the microphone, phase D), sargam, and
+the second pass for Library, Learn and the menu (point 4).
+
 ## 7. Help: a help page and a floating help button with guided steps
 
 1. `help/topics.ts`: one list of tasks, each with a title, search words and steps, e.g. *Practise
@@ -202,6 +209,14 @@ Focus on the tablet in landscape and portrait; the rest of the app follows the s
    each step names the mark it points at.
 5. A test opens every topic and checks each step finds its control, so the help never points at a
    button that has moved (the UI changes in item 6 make this important).
+
+**Done in phase C (app 1.3.0):** `components/help/topics.ts` (12 topics, search that also finds
+plurals), `/help` with search, groups and **Show me** (`/play?guide=<topic>`), the floating **?**
+(fades to 22% while a song plays) with its search sheet, and the guide (dim, spotlight, bubble,
+Next / Back / Close; tapping the spotlighted control also moves on, and steps already done, such as
+opening a song, are skipped). `tests/help-topics.test.ts` checks every step's `data-help` mark is
+in the Play page's code. Still to do: small pictures on the help page, and the *Practise with the
+microphone* topic (phase D).
 
 ---
 

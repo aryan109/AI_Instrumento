@@ -22,6 +22,7 @@ import { loadBundle, openBundled, type Bundle } from './bundled';
 import { connectHub, DEFAULT_HUB, forgetHub, hubFetch, hubLink, hubUrl, needsHubAddress } from './hub-client';
 import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
 import Logo from '../Logo';
+import HelpButton from '../help/HelpButton';
 import { letterLine, tokenAt, type LetterToken } from './letters';
 import { EMPTY, isLearned, keepStorage, learnedShare, loadProgress, resetProgress, saveProgress, withPlace, withScore, type SongProgress } from './progress';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
@@ -67,6 +68,7 @@ export default function PlayApp() {
   const [bundle, setBundle] = useState<Bundle | null | undefined>(undefined);
   // each song's saved progress, read again when coming back to the list
   const [progress, setProgress] = useState<Record<string, SongProgress>>({});
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     setSongId(new URLSearchParams(window.location.search).get('song'));
@@ -166,34 +168,57 @@ export default function PlayApp() {
   const learnedNote = (id: string) => {
     const p = progress[id];
     if (!p?.updated) return null;
+    const pct = Math.round((p.share ?? 0) * 100);
     return (
       <span className="play-song-progress" data-testid="play-song-progress">
-        <i style={{ width: `${Math.round((p.share ?? 0) * 100)}%` }} />
-        <em>{Math.round((p.share ?? 0) * 100)}% learned</em>
+        <span className="ring" style={{ ['--pct' as string]: `${pct}%` }} aria-hidden="true" />
+        <em>{pct}% learned</em>
       </span>
     );
   };
+  // the song played last, to continue
+  const lastId = Object.entries(progress)
+    .filter(([id, p]) => p.place && listed.some((s) => s.id === id && s.state === 'ready'))
+    .sort((a, b) => b[1].updated - a[1].updated)[0]?.[0];
+  const last = lastId ? listed.find((s) => s.id === lastId) : undefined;
+  const lastPlace = lastId ? progress[lastId].place : null;
+  const continueCard = last && lastPlace && (
+    <button className="play-continue" onClick={() => open(last.id)} data-testid="play-continue" data-help="continue">
+      <span className="k">Continue</span>
+      <span className="t">{last.title}</span>
+      <span className="s">
+        {lastPlace.mode === 'practise' ? 'Practise' : 'Learn'} · {Math.round(lastPlace.rate * 100)}% speed
+      </span>
+    </button>
+  );
+  const card = (s: HubSong, status: React.ReactNode, disabled = false) => (
+    <li key={s.id}>
+      <button className="play-song" disabled={disabled} onClick={() => open(s.id)} data-testid="play-song" data-help="song">
+        <span className="t">{s.title}</span>
+        <span className="s">{status}</span>
+        {!disabled && learnedNote(s.id)}
+      </button>
+    </li>
+  );
 
   return (
     <div className="play">
-      <header className="play-top">
-        {song ? (
-          <button className="ghost" onClick={() => open(null)}>
-            ← Songs
-          </button>
-        ) : (
-          <Link href="/learn" className="ghost">
-            Full app
-          </Link>
-        )}
-        {song ? (
-          <h1>{song.title}</h1>
-        ) : (
+      {!song && (
+        <header className="play-top">
           <h1 className="brand-title">
             <Logo size={30} /> KeySutra
           </h1>
-        )}
-      </header>
+          <span className="grow" />
+          <Link href="/help" className="ghost">
+            Help
+          </Link>
+          {!bundle && (
+            <Link href="/learn" className="ghost">
+              Full app
+            </Link>
+          )}
+        </header>
+      )}
 
       {linked === false && !song ? (
         <ConnectHub
@@ -204,20 +229,11 @@ export default function PlayApp() {
           }}
         />
       ) : song ? (
-        <Player key={song.id} song={song} bundled={!!bundle} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} />
+        <Player key={song.id} song={song} bundled={!!bundle} kept={kept.find((k) => k.id === song.id) ?? null} online={hub} onKeptChange={refreshKept} onBack={() => open(null)} onPlaying={setPlaying} />
       ) : bundle ? (
         <main className="play-list">
-          <ul>
-            {listed.map((s) => (
-              <li key={s.id}>
-                <button className="play-song" onClick={() => open(s.id)} data-testid="play-song">
-                  <span className="t">{s.title}</span>
-                  <span className="s">{Math.round(s.duration ?? 0)} s · in this app</span>
-                  {learnedNote(s.id)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {continueCard}
+          <ul>{listed.map((s) => card(s, `${Math.round(s.duration ?? 0)} s · in this app`))}</ul>
           <p className="hint" data-testid="play-bundle">
             {bundle.songs.length} song{bundle.songs.length > 1 ? 's' : ''} built into this app (version {bundle.version}). New songs come with a new version of the app.
           </p>
@@ -230,21 +246,21 @@ export default function PlayApp() {
             </p>
           )}
           {songs === null && <p className="hint">Loading…</p>}
+          {continueCard}
           <ul>
-            {listed.map((s) => (
-              <li key={s.id}>
-                <button className="play-song" disabled={s.state !== 'ready'} onClick={() => open(s.id)} data-testid="play-song">
-                  <span className="t">{s.title}</span>
-                  <span className="s">
-                    {s.state === 'ready' && `${Math.round(s.duration ?? 0)} s · ${keptIds.has(s.id) ? 'on this device' : 'ready'}`}
-                    {s.state === 'rendering' && `making the video… ${Math.round((s.progress ?? 0) * 100)}%`}
-                    {s.state === 'queued' && 'waiting to be made'}
-                    {s.state === 'failed' && `could not be made: ${s.error ?? ''}`}
-                  </span>
-                  {s.state === 'ready' && learnedNote(s.id)}
-                </button>
-              </li>
-            ))}
+            {listed.map((s) =>
+              card(
+                s,
+                s.state === 'ready'
+                  ? `${Math.round(s.duration ?? 0)} s · ${keptIds.has(s.id) ? 'on this device' : 'ready'}`
+                  : s.state === 'rendering'
+                    ? `making the video… ${Math.round((s.progress ?? 0) * 100)}%`
+                    : s.state === 'queued'
+                      ? 'waiting to be made'
+                      : `could not be made: ${s.error ?? ''}`,
+                s.state !== 'ready',
+              ),
+            )}
           </ul>
           {hub && (
             <label className="ghost play-add">
@@ -277,13 +293,15 @@ export default function PlayApp() {
           </div>
         </main>
       )}
+      {linked !== false || song ? <HelpButton dim={playing && !!song} /> : null}
     </div>
   );
 }
 
 // -------------------------------------------------------------------------------------- player
 
-function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; bundled: boolean; kept: KeptSong | null; online: boolean; onKeptChange: () => void }) {
+function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }: { song: HubSong; bundled: boolean; kept: KeptSong | null; online: boolean; onKeptChange: () => void; onBack: () => void; onPlaying: (on: boolean) => void }) {
+  const [sheet, setSheet] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const [tl, setTl] = useState<Timeline | null>(null);
   const [src, setSrc] = useState<string | null>(null);
@@ -566,8 +584,40 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
       if (f && pitch !== undefined) litFingers.set(pitch, f);
     }
 
+  useEffect(() => onPlaying(playing), [playing, onPlaying]);
+  const switchMode = (m: 'learn' | 'practise') => {
+    setMode(m);
+    setRunning(false);
+    setWait(START);
+    video.current?.pause();
+  };
+  const playSection = () => {
+    const v = video.current;
+    if (!v || !win) return;
+    if (playing) return v.pause();
+    if (v.currentTime < win.start || v.currentTime >= win.end - 0.05) v.currentTime = win.start;
+    void v.play();
+  };
+
   return (
     <main className="play-player">
+      <div className="play-bar">
+        <button className="icon-btn" onClick={onBack} aria-label="Songs" data-help="back">
+          ←
+        </button>
+        <h1>{song.title}</h1>
+        <div className="seg" role="tablist" aria-label="Mode" data-help="mode">
+          {(['learn', 'practise'] as const).map((m) => (
+            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => switchMode(m)} data-help={m === 'learn' ? 'mode-learn' : 'mode-practise'}>
+              {m === 'learn' ? 'Learn' : 'Practise'}
+            </button>
+          ))}
+        </div>
+        <button className="icon-btn" onClick={() => setSheet(true)} aria-label="Settings" aria-expanded={sheet} data-testid="play-settings" data-help="settings">
+          ⚙
+        </button>
+      </div>
+
       <video
         ref={video}
         src={src ?? undefined}
@@ -588,6 +638,7 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
           savePlace();
         }}
         data-testid="play-video"
+        data-help="video"
       />
       {view !== 'video' && <NoteStrip tokens={tokens} current={shownTok} fingers={showFingers ? fingers : null} pitchOf={pitchOf} />}
       {resumed !== null && (
@@ -599,87 +650,54 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         </p>
       )}
       {error && <p className="hint">{error}</p>}
-      <p className="play-keep">
-        {bundled ? null : kept ? (
+
+      <div className="play-controls" data-testid={mode === 'practise' ? 'play-practise' : 'play-learn'}>
+        {mode === 'learn' ? (
           <>
-            On this device ({megabytes(kept.bytes)}): plays without the hub.{' '}
-            <button className="link" onClick={() => void forget(song.id).then(onKeptChange)}>
-              Remove
+            <button className="primary" onClick={playSection} data-testid="play-learn-play" data-help="play">
+              {playing ? '❚❚ Pause' : `▶ Play section ${secIdx + 1}`}
+            </button>
+            <button className={`toggle ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={() => setLoop(!loop)} data-help="loop">
+              ⟲ Loop
             </button>
           </>
-        ) : saving !== null ? (
-          `Keeping it on this device… ${Math.round(saving * 100)}%`
-        ) : online ? (
-          <button className="ghost" onClick={() => void keepHere()} data-testid="play-keep">
-            Keep on this device
-          </button>
-        ) : null}
-      </p>
-
-      <div className="play-controls">
-        <div className="seg" role="tablist" aria-label="Mode">
-          {(['learn', 'practise'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              aria-selected={mode === m}
-              className={mode === m ? 'on' : ''}
-              onClick={() => {
-                setMode(m);
-                setRunning(false);
-                setWait(START);
-                video.current?.pause();
-              }}
-            >
-              {m === 'learn' ? 'Learn' : 'Practise'}
-            </button>
-          ))}
-        </div>
-        <div className="seg" aria-label="Speed">
+        ) : (
+          <>
+            {!running && (
+              <button className="primary" onClick={startPractise} data-help="start">
+                {finished ? 'Again' : `Start section ${secIdx + 1}`}
+              </button>
+            )}
+            {finished && secIdx + 1 < sections.length && (
+              <button className="ghost" onClick={() => goTo(secIdx + 1)}>
+                Next section →
+              </button>
+            )}
+          </>
+        )}
+        <div className="seg" aria-label="Speed" data-help="speed">
           {RATES.map((r) => (
             <button key={r} className={rate === r ? 'on' : ''} onClick={() => setRate(r)} aria-pressed={rate === r}>
               {r * 100}%
             </button>
           ))}
         </div>
-        <div className="seg" aria-label="View" data-testid="play-view">
-          {VIEWS.map((v) => (
-            <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)} aria-pressed={view === v.id}>
-              {v.label}
-            </button>
-          ))}
-        </div>
-        <label className="check" data-testid="play-fingers-toggle">
-          <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} /> Fingers
-        </label>
-        {mode === 'learn' && (
-          <label className="check">
-            <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Loop section
-          </label>
-        )}
       </div>
+      <p className="play-status" aria-live="polite">
+        {mode === 'learn' && (view === 'video' ? 'Watch the lit keys, then switch to Practise.' : 'Follow the letters, then switch to Practise.')}
+        {mode === 'practise' && running && lit.length > 0 && `Press ${lit.map(noteName).join(' + ')}`}
+        {mode === 'practise' && running && !lit.length && 'Well done…'}
+        {mode === 'practise' && finished && `Section ${secIdx + 1}: ${Math.round(accuracy(wait) * 100)}% right (${wait.hits} right, ${wait.wrong} wrong)`}
+        {mode === 'practise' && !running && !finished && 'The video stops at each note until you press it.'}
+      </p>
 
-      <div className="play-progress" data-testid="play-progress">
+      <div className="play-progress" data-testid="play-progress" data-help="progress">
         <span className="bar">
           <i style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
         <span>{Math.round(share * 100)}% learned</span>
-        {Object.keys(prog.sections).length > 0 && (
-          <button
-            className="link"
-            onClick={() => {
-              if (!window.confirm('Forget the progress on this song?')) return;
-              resetProgress(song.id);
-              progRef.current = EMPTY;
-              setProg(EMPTY);
-            }}
-          >
-            Reset progress
-          </button>
-        )}
       </div>
-
-      <nav className="play-sections" aria-label="Sections" data-testid="play-sections">
+      <nav className="play-sections" aria-label="Sections" data-testid="play-sections" data-help="sections">
         {sections.map((s, i) => (
           <button key={s.key} className={[i === secIdx ? 'on' : '', isLearned(prog, s.key) ? 'learned' : ''].join(' ')} onClick={() => goTo(i)}>
             {isLearned(prog, s.key) ? `${i + 1} ✓` : i + 1}
@@ -688,45 +706,67 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         ))}
       </nav>
 
-      {mode === 'learn' ? (
-        <div className="play-actions">
-          <button
-            className="primary"
-            onClick={() => {
-              const v = video.current;
-              if (!v || !win) return;
-              if (playing) return v.pause();
-              if (v.currentTime < win.start || v.currentTime >= win.end - 0.05) v.currentTime = win.start;
-              void v.play();
-            }}
-            data-testid="play-learn-play"
-          >
-            {playing ? '❚❚ Pause' : `▶ Play section ${secIdx + 1}`}
-          </button>
-          <p className="hint">{view === 'video' ? 'Watch the lit keys, then switch to Practise.' : 'Follow the letters, then switch to Practise.'}</p>
-        </div>
-      ) : (
-        <div className="play-actions" data-testid="play-practise">
-          {!running && (
-            <button className="primary" onClick={startPractise}>
-              {finished ? 'Again' : `Start section ${secIdx + 1}`}
-            </button>
-          )}
-          {finished && secIdx + 1 < sections.length && (
-            <button className="ghost" onClick={() => goTo(secIdx + 1)}>
-              Next section →
-            </button>
-          )}
-          <p className="play-status" aria-live="polite">
-            {running && lit.length > 0 && `Press ${lit.map(noteName).join(' + ')}`}
-            {running && !lit.length && 'Well done…'}
-            {finished && `Section ${secIdx + 1}: ${Math.round(accuracy(wait) * 100)}% right (${wait.hits} right, ${wait.wrong} wrong)`}
-            {!running && !finished && 'The video stops at each note until you press it.'}
-          </p>
+      <div data-help="keys">
+        <Keys lo={range.lo} hi={range.hi} lit={lit} fingers={litFingers} flash={flash} onPress={onPress} />
+      </div>
+
+      {sheet && (
+        <div className="sheet-back" onClick={() => setSheet(false)}>
+          <section className="sheet" role="dialog" aria-label="Settings" data-testid="play-sheet" onClick={(e) => e.stopPropagation()}>
+            <header>
+              <h2>Settings</h2>
+              <button className="icon-btn" onClick={() => setSheet(false)} aria-label="Close" data-help="sheet-close">
+                ✕
+              </button>
+            </header>
+            <div className="sheet-row">
+              <span>Show</span>
+              <div className="seg" aria-label="View" data-testid="play-view" data-help="view">
+                {VIEWS.map((v) => (
+                  <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)} aria-pressed={view === v.id}>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="sheet-row check" data-testid="play-fingers-toggle" data-help="fingers">
+              <span>Finger numbers on the keys and letters</span>
+              <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} />
+            </label>
+            {!bundled && (
+              <div className="sheet-row">
+                <span>{kept ? `On this device (${megabytes(kept.bytes)}): plays without the hub.` : saving !== null ? `Keeping it on this device… ${Math.round(saving * 100)}%` : 'Plays from the hub.'}</span>
+                {kept ? (
+                  <button className="ghost" onClick={() => void forget(song.id).then(onKeptChange)}>
+                    Remove
+                  </button>
+                ) : saving === null && online ? (
+                  <button className="ghost" onClick={() => void keepHere()} data-testid="play-keep">
+                    Keep on this device
+                  </button>
+                ) : null}
+              </div>
+            )}
+            {Object.keys(prog.sections).length > 0 && (
+              <div className="sheet-row">
+                <span>{Math.round(share * 100)}% of this song learned</span>
+                <button
+                  className="ghost danger"
+                  data-help="reset"
+                  onClick={() => {
+                    if (!window.confirm('Forget the progress on this song?')) return;
+                    resetProgress(song.id);
+                    progRef.current = EMPTY;
+                    setProg(EMPTY);
+                  }}
+                >
+                  Reset progress
+                </button>
+              </div>
+            )}
+          </section>
         </div>
       )}
-
-      <Keys lo={range.lo} hi={range.hi} lit={lit} fingers={litFingers} flash={flash} onPress={onPress} />
     </main>
   );
 }
