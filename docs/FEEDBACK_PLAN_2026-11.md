@@ -17,7 +17,7 @@ Suggested order (each phase ends with a new APK, version raised, installed over 
 | A ✓ | 5 logo, 4 progress & resume, 2 letter notation | quick, visible, no new engine | done 2026-11-04, app 1.1.0 |
 | B ✓ | 1 finger numbers | needs a fingering algorithm and a re-render | done 2026-11-04, app 1.2.0 |
 | C ✓ | 6 modern UI, 7 help & guided tours | the help tours point at the new layout, so they come together | done 2026-11-04, app 1.3.0 |
-| D | 3 microphone note detection | the largest; must be tested on the tablet with a real piano | 5–7 days |
+| D ✓ | 3 microphone note detection | the largest; must be tested on the tablet with a real piano | done 2026-11-04, app 1.4.0 (owner test on the tablet still to do) |
 
 ---
 
@@ -121,6 +121,41 @@ piano's strong overtones (which fool plain pitch detectors by an octave).
 **Done when:** tests with recorded piano notes (the Salamander samples in the repo) at different
 volumes and with background noise meet the targets; on the tablet with a real piano and with a
 keyboard's speaker, one song is practised start to end (owner test).
+
+**Done in phase D (app 1.4.0):**
+- `packages/learning-engine/src/mic/detector.ts`, the `ExpectedNoteDetector`:
+  - Onsets are found from a rise in high-passed energy, or in plain energy when hiss hides the attack.
+  - Each onset gets a Hann-windowed Goertzel check of 8 harmonics at the expected pitch(es):
+    - the window is 43 ms from G♯3 up, 64 ms for C3–B3 and 85 ms below C3;
+    - the check allows for piano inharmonicity;
+    - the expected note must be sharper than its neighbours and must have grown since before the onset;
+    - it must not be the octave above, or a lower note (octave, fifth, twelfth) whose overtones explain it.
+  - Every note of a chord is checked. A same-key repeat counts again, but string beating on a long high note does not.
+  - A clear wrong note within an octave is named, so Practise counts it as wrong.
+  - `estimateTuning` (−50…+50 cents, from middle C) and `measureNoise` back the setup.
+- `tests/mic/` runs these checks on the Salamander recordings, decoded with FFmpeg:
+  - C2–C7, loud and soft, with and without noise: **100% of right notes accepted, 0% of neighbours, fifths or octaves accepted**;
+  - median delay 49 ms; 95% of notes from C3 up are decided within 80 ms;
+  - chords, repeated notes, a legato melody at 4 notes a second, a flat or sharp piano, a noisy room, and noise alone (nothing heard).
+- `apps/web/src/components/play/mic.ts` (microphone, AudioWorklet tap, the listening hook) and `MicSetup.tsx`:
+  - a **🎤 Mic** toggle in Practise, with a level meter;
+  - while it listens the video is muted and the press tone is off;
+  - ⚙ → Microphone → Set up: quiet, then middle C (tuning), then G4 (check), saved on the device;
+  - a help topic "Practise with the microphone".
+- Android: `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` in the manifest. The Tauri WebView already passes the WebView's request on to Android's permission prompt.
+- **Changed from the plan:**
+  - The worklet only forwards 512-sample blocks. The detector runs on the main thread, because it costs well under 1 ms per block. Move it into the worklet if the tablet shows stutter.
+  - No separate YIN or McLeod estimate: the wrong-note name comes from the same harmonic check.
+  - The input chip is not built yet.
+- **Known limits:**
+  - Below C3, a decision takes up to about 100 ms.
+  - Very soft playing in a loud room (noise rms 0.02) is heard about 70% of the time.
+  - A much softer restrike under a loud ringing note can be missed.
+  - A wrong note is sometimes given the wrong name, but it still counts as wrong.
+- Checked in Chrome with a fake microphone playing the F♯4 recording:
+  - the first F♯4 counted as right;
+  - the F♯4s played after that counted as wrong while G♯4 was wanted;
+  - the video was muted only while the mic was on.
 
 ## 4. Progress that is remembered: resume and percent learned
 

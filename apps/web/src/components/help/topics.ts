@@ -109,6 +109,20 @@ export const TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'mic',
+    title: 'Practise with the microphone',
+    group: 'Practise',
+    words: ['microphone', 'mic', 'listen', 'hear', 'real piano', 'acoustic', 'my piano', 'no keyboard', 'sound'],
+    steps: [
+      OPEN_SONG,
+      { target: 'settings', text: 'The first time, tap ⚙ to set up the microphone for your piano.' },
+      { target: 'mic-setup', text: 'Tap Set up, stay quiet, then play middle C and G4 when asked. Close the settings after.' },
+      { target: 'mode-practise', text: 'Tap Practise.' },
+      { target: 'mic', text: 'Tap 🎤 Mic and allow the microphone. The app goes quiet so it only hears your piano.' },
+      { target: 'start', text: 'Tap Start, then play each lit note on your piano. The video waits for every note.' },
+    ],
+  },
+  {
     id: 'letters',
     title: 'Switch to letters',
     group: 'Settings',

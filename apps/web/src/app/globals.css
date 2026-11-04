@@ -738,3 +738,10 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .guide-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .guide-buttons .ghost { min-height: 44px; padding: 0 14px; border-radius: 12px; color: #5a4a36; border: 1px solid rgba(0, 0, 0, 0.15); background: transparent; cursor: pointer; }
 .guide-buttons .primary { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #f0b45e, #d38a33); color: #1a1006; font-weight: 700; cursor: pointer; }
+
+/* microphone (app 1.4.0) */
+.play .toggle.mic { display: inline-flex; align-items: center; gap: var(--s2); }
+.play .meter { display: inline-block; width: 40px; height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; vertical-align: middle; }
+.play .meter i { display: block; height: 100%; background: var(--gold); transition: width 80ms linear; }
+.play .mic-setup small { color: var(--soft); }
+.play .mic-setup .meter { display: block; width: 100%; margin-top: var(--s2); }

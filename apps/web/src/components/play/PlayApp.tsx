@@ -25,6 +25,8 @@ import Logo from '../Logo';
 import HelpButton from '../help/HelpButton';
 import { letterLine, tokenAt, type LetterToken } from './letters';
 import { EMPTY, isLearned, keepStorage, learnedShare, loadProgress, resetProgress, saveProgress, withPlace, withScore, type SongProgress } from './progress';
+import { useMicListener } from './mic';
+import MicSetup from './MicSetup';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
 
 interface HubSong {
@@ -320,6 +322,7 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   const [prog, setProg] = useState<SongProgress>(EMPTY);
   const [resumed, setResumed] = useState<number | null>(null);
   const [showFingers, setShowFingersState] = useState(true);
+  const [micOn, setMicOn] = useState(false);
 
   useEffect(() => {
     try {
@@ -449,6 +452,7 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   }, [sections, src, song.id]);
 
   // the frame loop reads these without re-subscribing
+  const micLive = useRef(false);
   const live = useRef({ mode, loop, win, steps, wait, running, tokens, t0, section, rate });
   live.current = { mode, loop, win, steps, wait, running, tokens, t0, section, rate };
 
@@ -541,7 +545,8 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   };
 
   const onPress = useCallback((pitch: number) => {
-    tone(pitch);
+    // with the microphone on the app stays silent, so it hears only the piano
+    if (!micLive.current) tone(pitch);
     const { mode, steps, wait, running } = live.current;
     if (mode !== 'practise' || !running) return;
     const r = press(steps, wait, pitch);
@@ -555,6 +560,7 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   useMidiInput(onPress);
   useComputerKeys(range.lo, onPress);
 
+
   useEffect(() => {
     if (!flash) return;
     const t = setTimeout(() => setFlash(null), 250);
@@ -562,6 +568,14 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   }, [flash]);
 
   const lit = mode === 'practise' && running ? wanted(steps, wait) : [];
+
+  // the microphone: hears the notes Practise waits for (and names a wrong one), with the video muted
+  const listening = micOn && mode === 'practise';
+  micLive.current = listening;
+  const mic = useMicListener(listening, lit, (h) => onPress(h.pitch));
+  useEffect(() => {
+    if (video.current) video.current.muted = listening;
+  }, [listening, src]);
   const finished = mode === 'practise' && !running && wait.step > 0 && isDone(steps, wait);
 
   // a finished Practise run counts towards "learned"
@@ -668,6 +682,14 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
                 {finished ? 'Again' : `Start section ${secIdx + 1}`}
               </button>
             )}
+            <button className={`toggle mic ${micOn ? 'on' : ''}`} aria-pressed={micOn} onClick={() => setMicOn(!micOn)} data-testid="play-mic" data-help="mic">
+              🎤 Mic
+              {mic.state === 'on' && (
+                <span className="meter" aria-hidden>
+                  <i style={{ width: `${Math.round(mic.level * 100)}%` }} />
+                </span>
+              )}
+            </button>
             {finished && secIdx + 1 < sections.length && (
               <button className="ghost" onClick={() => goTo(secIdx + 1)}>
                 Next section →
@@ -683,12 +705,19 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
           ))}
         </div>
       </div>
+      {mode === 'practise' && micOn && mic.state !== 'on' && (
+        <p className="hint" data-testid="play-mic-state">
+          {mic.state === 'starting' && 'Starting the microphone…'}
+          {mic.state === 'refused' && 'The app may not use the microphone. Allow it for KeySutra in the phone’s settings, then press 🎤 Mic again.'}
+          {mic.state === 'error' && 'The microphone did not start on this device. Use the on-screen keys, a MIDI keyboard or the computer keys.'}
+        </p>
+      )}
       <p className="play-status" aria-live="polite">
         {mode === 'learn' && (view === 'video' ? 'Watch the lit keys, then switch to Practise.' : 'Follow the letters, then switch to Practise.')}
         {mode === 'practise' && running && lit.length > 0 && `Press ${lit.map(noteName).join(' + ')}`}
         {mode === 'practise' && running && !lit.length && 'Well done…'}
         {mode === 'practise' && finished && `Section ${secIdx + 1}: ${Math.round(accuracy(wait) * 100)}% right (${wait.hits} right, ${wait.wrong} wrong)`}
-        {mode === 'practise' && !running && !finished && 'The video stops at each note until you press it.'}
+        {mode === 'practise' && !running && !finished && (micOn ? 'Listening. Press Start, then play each note on your piano.' : 'The video stops at each note until you press it.')}
       </p>
 
       <div className="play-progress" data-testid="play-progress" data-help="progress">
@@ -733,6 +762,7 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
               <span>Finger numbers on the keys and letters</span>
               <input type="checkbox" checked={showFingers} onChange={(e) => setShowFingers(e.target.checked)} />
             </label>
+            <MicSetup />
             {!bundled && (
               <div className="sheet-row">
                 <span>{kept ? `On this device (${megabytes(kept.bytes)}): plays without the hub.` : saving !== null ? `Keeping it on this device… ${Math.round(saving * 100)}%` : 'Plays from the hub.'}</span>

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { GROUPS, TOPICS, searchTopics, topicById } from '../apps/web/src/components/help/topics';
 
 // every data-help mark written in the screens the guide walks through
-const SOURCES = ['apps/web/src/components/play/PlayApp.tsx', 'apps/web/src/components/help/HelpButton.tsx'];
+const SOURCES = ['apps/web/src/components/play/PlayApp.tsx', 'apps/web/src/components/play/MicSetup.tsx', 'apps/web/src/components/help/HelpButton.tsx'];
 const marks = new Set<string>();
 for (const file of SOURCES) {
   const src = readFileSync(join(__dirname, '..', file), 'utf8');
@@ -35,6 +35,8 @@ describe('help topics', () => {
     expect(searchTopics('loop')[0].id).toBe('loop');
     expect(searchTopics('slow')[0].id).toBe('slow');
     expect(searchTopics('fingers')[0].id).toBe('fingers');
+    expect(searchTopics('microphone')[0].id).toBe('mic');
+    expect(searchTopics('my piano')[0].id).toBe('mic');
     expect(searchTopics('').length).toBe(TOPICS.length);
     expect(searchTopics('zzqx')).toEqual([]);
     expect(topicById('loop')?.title).toBeTruthy();

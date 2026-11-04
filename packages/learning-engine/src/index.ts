@@ -21,3 +21,4 @@ export * from './recorder';
 export * from './lesson';
 export * from './metrics';
 export * from './midi-framer';
+export * from './mic/detector';
