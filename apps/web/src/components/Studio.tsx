@@ -7,6 +7,7 @@ import type { PerformancePlayer } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 import type { Aspect } from './Stage';
 import ExportPanel, { type ExportSource } from './ExportPanel';
+import Logo from './Logo';
 import Link from 'next/link';
 import { openLibraryStore } from '@keysutra/storage';
 import { applyReview, keyName, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
@@ -252,13 +253,9 @@ export default function Studio() {
     >
       <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
+          <Logo />
           <span>
-            AI <b>Instrumento</b>
+            <b>KeySutra</b>
           </span>
           <small>Studio</small>
         </div>

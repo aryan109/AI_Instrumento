@@ -10,6 +10,8 @@
  * In the phone and desktop apps the hub is reached by its address (hub-client.ts), and every song is
  * kept on the device by default, so a slow or small device only ever plays finished videos.
  * An app built with its songs inside (bundled.ts) plays only those: no hub, no download.
+ * Progress (progress.ts) is kept per song: it continues where the learner stopped and shows how
+ * much is learned. The Letters view (letters.ts) writes the section as a line of note letters.
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,6 +20,9 @@ import { buildSections, sectionNotes, type LearnSection } from '@keysutra/learni
 import { loadBundle, openBundled, type Bundle } from './bundled';
 import { connectHub, DEFAULT_HUB, forgetHub, hubFetch, hubLink, hubUrl, needsHubAddress } from './hub-client';
 import { forget, getKept, keep, listKept, megabytes, type KeptSong } from './offline';
+import Logo from '../Logo';
+import { letterLine, tokenAt, type LetterToken } from './letters';
+import { EMPTY, isLearned, keepStorage, learnedShare, loadProgress, resetProgress, saveProgress, withPlace, withScore, type SongProgress } from './progress';
 import { accuracy, isDone, mustWait, press, START, waitSteps, wanted, type WaitState, type WaitStep } from './wait';
 
 interface HubSong {
@@ -32,6 +37,13 @@ interface HubSong {
 
 const file = (id: string, f: string) => `/api/hub/renders/${id}/${f}`;
 const KEEP_ALL = 'keysutra.keepAll';
+const VIEW = 'keysutra.view';
+type View = 'video' | 'letters' | 'both';
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'video', label: 'Video' },
+  { id: 'letters', label: 'Letters' },
+  { id: 'both', label: 'Both' },
+];
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const noteName = (p: number) => `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`;
 const isBlack = (p: number) => [1, 3, 6, 8, 10].includes(p % 12);
@@ -51,6 +63,8 @@ export default function PlayApp() {
   const failedKeep = useRef(new Set<string>());
   // songs built into the app (undefined: still looking)
   const [bundle, setBundle] = useState<Bundle | null | undefined>(undefined);
+  // each song's saved progress, read again when coming back to the list
+  const [progress, setProgress] = useState<Record<string, SongProgress>>({});
 
   useEffect(() => {
     setSongId(new URLSearchParams(window.location.search).get('song'));
@@ -64,6 +78,7 @@ export default function PlayApp() {
       setKeepAll((localStorage.getItem(KEEP_ALL) ?? (needsHubAddress() ? '1' : '0')) === '1');
     } catch {}
     refreshKept();
+    keepStorage();
   }, [refreshKept]);
 
   const refresh = useCallback(async () => {
@@ -141,6 +156,21 @@ export default function PlayApp() {
     ...kept.filter((k) => !songs?.some((s) => s.id === k.id)).map((k) => ({ id: k.id, name: k.title, title: k.title, state: 'ready' as const, duration: k.duration })),
   ];
   const song = listed.find((s) => s.id === songId && s.state === 'ready');
+  const listedIds = listed.map((s) => s.id).join(',');
+  useEffect(() => {
+    if (songId) return;
+    setProgress(Object.fromEntries(listedIds.split(',').filter(Boolean).map((id) => [id, loadProgress(id)])));
+  }, [songId, listedIds]);
+  const learnedNote = (id: string) => {
+    const p = progress[id];
+    if (!p?.updated) return null;
+    return (
+      <span className="play-song-progress" data-testid="play-song-progress">
+        <i style={{ width: `${Math.round((p.share ?? 0) * 100)}%` }} />
+        <em>{Math.round((p.share ?? 0) * 100)}% learned</em>
+      </span>
+    );
+  };
 
   return (
     <div className="play">
@@ -154,7 +184,13 @@ export default function PlayApp() {
             Full app
           </Link>
         )}
-        <h1>{song ? song.title : 'Play'}</h1>
+        {song ? (
+          <h1>{song.title}</h1>
+        ) : (
+          <h1 className="brand-title">
+            <Logo size={30} /> KeySutra
+          </h1>
+        )}
       </header>
 
       {linked === false && !song ? (
@@ -175,6 +211,7 @@ export default function PlayApp() {
                 <button className="play-song" onClick={() => open(s.id)} data-testid="play-song">
                   <span className="t">{s.title}</span>
                   <span className="s">{Math.round(s.duration ?? 0)} s · in this app</span>
+                  {learnedNote(s.id)}
                 </button>
               </li>
             ))}
@@ -202,6 +239,7 @@ export default function PlayApp() {
                     {s.state === 'queued' && 'waiting to be made'}
                     {s.state === 'failed' && `could not be made: ${s.error ?? ''}`}
                   </span>
+                  {s.state === 'ready' && learnedNote(s.id)}
                 </button>
               </li>
             ))}
@@ -256,6 +294,25 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
   const [wait, setWait] = useState<WaitState>(START);
   const [running, setRunning] = useState(false);
   const [flash, setFlash] = useState<{ pitch: number; ok: boolean } | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [view, setViewState] = useState<View>('video');
+  const [cur, setCur] = useState(-1);
+  const [prog, setProg] = useState<SongProgress>(EMPTY);
+  const [resumed, setResumed] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(VIEW) as View | null;
+      if (v && VIEWS.some((x) => x.id === v)) setViewState(v);
+    } catch {}
+    setProg(loadProgress(song.id));
+  }, [song.id]);
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW, v);
+    } catch {}
+  };
 
   // a kept song plays from the device; otherwise the video streams from the hub
   const isKept = !!kept;
@@ -325,22 +382,86 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
     return { lo: Math.floor(Math.min(...ps) / 12) * 12, hi: Math.floor(Math.max(...ps) / 12) * 12 + 11 };
   }, [tl]);
 
+  const tokens = useMemo<LetterToken[]>(() => (tl && section ? letterLine(sectionNotes(tl, section), tl.meta.bpm) : []), [tl, section]);
+
+  // progress: save it, and continue where the learner stopped
+  const progRef = useRef(prog);
+  progRef.current = prog;
+  const updateProgress = useCallback(
+    (f: (p: SongProgress) => SongProgress) => {
+      const next = { ...f(progRef.current) };
+      next.share = learnedShare(sections, next);
+      progRef.current = next;
+      setProg(next);
+      saveProgress(song.id, next);
+    },
+    [sections, song.id],
+  );
+  const pendingSeek = useRef<number | null>(null);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || !sections.length || !src) return;
+    restored.current = true;
+    const place = loadProgress(song.id).place;
+    if (!place) return;
+    const i = sections.findIndex((s) => s.key === place.section);
+    if (i < 0) return;
+    setSecIdx(i);
+    setMode(place.mode);
+    setRate(place.rate);
+    setResumed(i);
+    const v = video.current;
+    if (v && v.readyState >= 1) v.currentTime = place.time;
+    else pendingSeek.current = place.time;
+  }, [sections, src, song.id]);
+
   // the frame loop reads these without re-subscribing
-  const live = useRef({ mode, loop, win, steps, wait, running });
-  live.current = { mode, loop, win, steps, wait, running };
+  const live = useRef({ mode, loop, win, steps, wait, running, tokens, t0, section, rate });
+  live.current = { mode, loop, win, steps, wait, running, tokens, t0, section, rate };
+
+  const savePlace = useCallback(
+    (el?: HTMLVideoElement | null) => {
+      const { section, mode, rate } = live.current;
+      const v = el ?? video.current;
+      if (!section || !v || !restored.current) return;
+      // a restored place not applied to the video yet is still the place
+      updateProgress((p) => withPlace(p, { section: section.key, mode, rate, time: pendingSeek.current ?? v.currentTime }));
+    },
+    [updateProgress],
+  );
+  // also when the app is closed or sent to the background
+  useEffect(() => {
+    const el = video.current;
+    const save = () => savePlace(el);
+    const hide = () => document.visibilityState === 'hidden' && save();
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', save);
+    const every = setInterval(() => el && !el.paused && save(), 5000);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', save);
+      clearInterval(every);
+      save(); // leaving the song (back to the list)
+    };
+  }, [savePlace]);
 
   useEffect(() => {
     if (video.current) video.current.playbackRate = rate;
   }, [rate]);
 
+  const curRef = useRef(-1);
   useEffect(() => {
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const v = video.current;
-      const { mode, loop, win, steps, wait, running } = live.current;
+      const { mode, loop, win, steps, wait, running, tokens, t0 } = live.current;
       if (!v || !win || v.paused) return;
       const t = v.currentTime;
+      if (mode === 'learn') {
+        const k = tokenAt(tokens, t + t0);
+        if (k !== curRef.current) setCur((curRef.current = k));
+      }
       if (mode === 'practise' && running) {
         if (mustWait(steps, wait, t)) {
           v.pause();
@@ -366,10 +487,14 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
     setSecIdx(i);
     setRunning(false);
     setWait(START);
+    setResumed(null);
+    setCur((curRef.current = -1));
     const s = sections[i];
     if (video.current && s) {
       video.current.pause();
       video.current.currentTime = Math.max(0, s.start - t0);
+      live.current.section = s;
+      savePlace();
     }
   };
 
@@ -406,6 +531,18 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
   const lit = mode === 'practise' && running ? wanted(steps, wait) : [];
   const finished = mode === 'practise' && !running && wait.step > 0 && isDone(steps, wait);
 
+  // a finished Practise run counts towards "learned"
+  useEffect(() => {
+    if (finished && section) updateProgress((p) => withScore(p, section.key, accuracy(wait)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished run
+  }, [finished]);
+  useEffect(() => {
+    if (restored.current) savePlace();
+  }, [mode, rate, savePlace]);
+
+  const share = learnedShare(sections, prog);
+  const shownTok = mode === 'practise' ? (running || finished ? wait.step : -1) : cur;
+
   return (
     <main className="play-player">
       <video
@@ -413,10 +550,31 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         src={src ?? undefined}
         playsInline
         preload="metadata"
-        controls={mode === 'learn'}
-        onLoadedMetadata={() => video.current && (video.current.playbackRate = rate)}
+        controls={mode === 'learn' && view !== 'letters'}
+        className={view === 'letters' ? 'hidden-picture' : undefined}
+        onLoadedMetadata={() => {
+          const v = video.current;
+          if (!v) return;
+          v.playbackRate = rate;
+          if (pendingSeek.current !== null) v.currentTime = pendingSeek.current;
+          pendingSeek.current = null;
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => {
+          setPlaying(false);
+          savePlace();
+        }}
         data-testid="play-video"
       />
+      {view !== 'video' && <NoteStrip tokens={tokens} current={shownTok} />}
+      {resumed !== null && (
+        <p className="play-resume" data-testid="play-resume">
+          Continued where you stopped: section {resumed + 1}.{' '}
+          <button className="link" onClick={() => goTo(0)}>
+            Start over
+          </button>
+        </p>
+      )}
       {error && <p className="hint">{error}</p>}
       <p className="play-keep">
         {bundled ? null : kept ? (
@@ -461,6 +619,13 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
             </button>
           ))}
         </div>
+        <div className="seg" aria-label="View" data-testid="play-view">
+          {VIEWS.map((v) => (
+            <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)} aria-pressed={view === v.id}>
+              {v.label}
+            </button>
+          ))}
+        </div>
         {mode === 'learn' && (
           <label className="check">
             <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Loop section
@@ -468,10 +633,30 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
         )}
       </div>
 
+      <div className="play-progress" data-testid="play-progress">
+        <span className="bar">
+          <i style={{ width: `${Math.round(share * 100)}%` }} />
+        </span>
+        <span>{Math.round(share * 100)}% learned</span>
+        {Object.keys(prog.sections).length > 0 && (
+          <button
+            className="link"
+            onClick={() => {
+              if (!window.confirm('Forget the progress on this song?')) return;
+              resetProgress(song.id);
+              progRef.current = EMPTY;
+              setProg(EMPTY);
+            }}
+          >
+            Reset progress
+          </button>
+        )}
+      </div>
+
       <nav className="play-sections" aria-label="Sections" data-testid="play-sections">
         {sections.map((s, i) => (
-          <button key={s.key} className={i === secIdx ? 'on' : ''} onClick={() => goTo(i)}>
-            {i + 1}
+          <button key={s.key} className={[i === secIdx ? 'on' : '', isLearned(prog, s.key) ? 'learned' : ''].join(' ')} onClick={() => goTo(i)}>
+            {isLearned(prog, s.key) ? `${i + 1} ✓` : i + 1}
             <small>{s.noteCount} notes</small>
           </button>
         ))}
@@ -482,14 +667,17 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
           <button
             className="primary"
             onClick={() => {
-              if (!video.current || !win) return;
-              video.current.currentTime = win.start;
-              void video.current.play();
+              const v = video.current;
+              if (!v || !win) return;
+              if (playing) return v.pause();
+              if (v.currentTime < win.start || v.currentTime >= win.end - 0.05) v.currentTime = win.start;
+              void v.play();
             }}
+            data-testid="play-learn-play"
           >
-            ▶ Play section {secIdx + 1}
+            {playing ? '❚❚ Pause' : `▶ Play section ${secIdx + 1}`}
           </button>
-          <p className="hint">Watch the lit keys, then switch to Practise.</p>
+          <p className="hint">{view === 'video' ? 'Watch the lit keys, then switch to Practise.' : 'Follow the letters, then switch to Practise.'}</p>
         </div>
       ) : (
         <div className="play-actions" data-testid="play-practise">
@@ -514,6 +702,24 @@ function Player({ song, bundled, kept, online, onKeptChange }: { song: HubSong; 
 
       <Keys lo={range.lo} hi={range.hi} lit={lit} flash={flash} onPress={onPress} />
     </main>
+  );
+}
+
+/** the section as a caption of note letters; the current one lit, the ones before it dimmed */
+function NoteStrip({ tokens, current }: { tokens: LetterToken[]; current: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [current]);
+  return (
+    <div className="note-strip" ref={box} data-testid="play-letters" aria-label="Notes of this section">
+      {tokens.map((t, i) => (
+        <span key={i} className="tok-wrap">
+          {t.before === 'line' && <span className="tok-break" />}
+          <span className={['tok', t.before === 'rest' ? 'rest' : '', i === current ? 'now' : i < current ? 'past' : ''].join(' ')}>{t.text}</span>
+        </span>
+      ))}
+    </div>
   );
 }
 

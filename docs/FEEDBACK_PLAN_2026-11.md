@@ -14,7 +14,7 @@ Suggested order (each phase ends with a new APK, version raised, installed over 
 
 | Phase | Items | Why first | Size |
 |---|---|---|---|
-| A | 5 logo, 4 progress & resume, 2 letter notation | quick, visible, no new engine | 2–3 days |
+| A ✓ | 5 logo, 4 progress & resume, 2 letter notation | quick, visible, no new engine | done 2026-11-04, app 1.1.0 |
 | B | 1 finger numbers | needs a fingering algorithm and a re-render | 3–4 days |
 | C | 6 modern UI, 7 help & guided tours | the help tours point at the new layout, so they come together | 4–5 days |
 | D | 3 microphone note detection | the largest; must be tested on the tablet with a real piano | 5–7 days |
@@ -51,6 +51,9 @@ built-in songs give playable fingerings (no impossible stretches, no 4-over-5); 
 the three songs once (owner test).
 
 ## 2. Letter notation instead of the falling bars
+
+**Done (phase A):** `play/letters.ts`, the **Video · Letters · Both** switch in Play. Sargam and finger
+numbers under the letters are still to do (sargam with item 6, fingers with item 1).
 
 **Plan**
 1. A view switch in the player: **Video · Letters · Both** (remembered).
@@ -103,6 +106,9 @@ keyboard's speaker, one song is practised start to end (owner test).
 
 ## 4. Progress that is remembered: resume and percent learned
 
+**Done (phase A) for Play:** `play/progress.ts` (kept in the app's local storage, asked to be
+persistent). The Learn page's resume line (step 4 below) is still to do.
+
 **Today:** the Learn page keeps attempt results (`@keysutra/storage`, `progress.ts` gives stages);
 Play keeps nothing.
 
@@ -124,8 +130,12 @@ app and restart the tablet: it offers to continue at the right section with the 
 
 ## 5. The new logo
 
+**Done (phase A):** every app icon (Android adaptive icon on near-black), the favicon, and the
+header mark in Play, Studio and the access-code page. The simplified small-size tracing (step 3)
+is still to do.
+
 The chosen logo (gold infinity of strings and piano keys) is kept in
-`docs/brand/keysutra-logo-source.webp` (1451×1084, transparent background).
+`docs/brand/keysutra-logo.png` (transparent background, stray specks from the cut-out removed).
 
 1. App icons: a square version (logo centred with margin on a deep-black or ivory background,
    decided by looking at both) → `npx tauri icon` makes every size, including Android's adaptive

@@ -8,6 +8,7 @@
   --accent-2: #a77bff;
   --danger: #ff5c7a;
   --radius: 14px;
+  --gold: #e3a04a; /* the logo's copper-gold */
   color-scheme: dark;
 }
 
@@ -44,9 +45,8 @@ option { color: var(--text); background-color: #10142a; }
 .brand b { font-family: Cinzel, serif; font-weight: 600; letter-spacing: 0.08em;
   background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand small { color: var(--muted); border: 1px solid var(--line); padding: 1px 8px; border-radius: 99px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; }
-.logo { display: inline-flex; gap: 3px; align-items: flex-end; height: 20px; }
-.logo i { width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px var(--accent); }
-.logo i:nth-child(1) { height: 60%; } .logo i:nth-child(2) { height: 100%; } .logo i:nth-child(3) { height: 40%; }
+.brand-title { display: flex; align-items: center; gap: 12px; }
+.logo { display: block; width: auto; object-fit: contain; }
 .now { display: flex; flex-direction: column; margin-left: auto; text-align: right; }
 .now strong { font-family: Cinzel, serif; font-weight: 600; letter-spacing: 0.06em; }
 .now span { color: var(--muted); font-size: 12px; }
@@ -616,3 +616,24 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-keys .lit.black { background: linear-gradient(#59d8ff, #1b8fb3); }
 .play-keys .ok.white, .play-keys .ok.black { background: #5cf0a0; }
 .play-keys .bad.white, .play-keys .bad.black { background: var(--danger); }
+
+/* Play: the Letters view, progress and continue (feedback plan items 2 and 4) */
+.play-player video.hidden-picture { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.note-strip { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 6px; padding: 14px 18px; max-height: 40dvh; overflow-y: auto;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel);
+  font-size: clamp(24px, 3.4vw, 40px); font-weight: 600; letter-spacing: 0.04em; line-height: 1.5; }
+.note-strip .tok-wrap { display: contents; }
+.note-strip .tok-break { flex-basis: 100%; height: 0; }
+.note-strip .tok { padding: 0 0.18em; margin-right: 0.32em; border-radius: 8px; color: var(--text); transition: background 0.12s, color 0.12s; }
+.note-strip .tok.rest { margin-left: 0.9em; }
+.note-strip .tok.past { color: var(--muted); }
+.note-strip .tok.now { background: var(--gold); color: #120c04; }
+.play-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.play-progress .bar { flex: 0 1 220px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.play-progress .bar i, .play-song-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b8642a, var(--gold)); }
+.play-song-progress { display: grid; grid-template-columns: minmax(0, 160px) auto; align-items: center; gap: 8px; margin-top: 4px; }
+.play-song-progress::before { content: ''; grid-area: 1 / 1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
+.play-song-progress i { grid-area: 1 / 1; height: 5px; }
+.play-song-progress em { font-style: normal; font-size: 12px; color: var(--gold); }
+.play-sections button.learned { border-color: rgba(227, 160, 74, 0.5); }
+.play-resume { margin: 0; font-size: 13px; color: var(--muted); }
