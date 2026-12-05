@@ -98,7 +98,8 @@ const QWERTY: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 
 const pctLabel = (x?: number) => (x === undefined ? '–' : `${Math.round(x * 100)}%`);
 
 type PlanMode = 'single' | 'bracket';
-type SheetStyle = 'standard' | 'strip';
+/** 'none': only the visual notation (the default: the falling notes, tab lanes or drum lanes are the notation) */
+type SheetStyle = 'none' | 'standard' | 'strip';
 const SARGAM = ['Sa', 're', 'Re', 'ga', 'Ga', 'ma', 'Ma', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];
 type PianoStatus = 'loading' | 'ready' | 'failed';
 const PREFS_KEY = 'keysutra.learn.prefs';
@@ -109,7 +110,8 @@ interface Prefs {
   plan: PlanMode;
   joinPrevious: boolean;
   fromStart: boolean;
-  sheet: SheetStyle;
+  /** traditional sheet music under the stage; hidden unless the learner turns it on */
+  notation: SheetStyle;
   tempoMode: TempoMode;
   hands: HandChoice;
   hearOtherHand: boolean;
@@ -120,7 +122,7 @@ interface Prefs {
   /** karaoke line when the song has lyrics */
   lyrics: boolean;
 }
-const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, sheet: 'standard', tempoMode: 'original', hands: 'R', hearOtherHand: true, view: 'classic', framing: 'full', lyrics: true };
+const DEFAULT_PREFS: Prefs = { size: 'medium', plan: 'single', joinPrevious: true, fromStart: false, notation: 'none', tempoMode: 'original', hands: 'R', hearOtherHand: true, view: 'classic', framing: 'full', lyrics: true };
 const VIEW_CHOICES: { id: ViewMode; label: string; title: string }[] = [
   { id: 'classic', label: 'Player · falling', title: "Player's seat: notes fall onto the keys" },
   { id: 'runway', label: 'Player · runway', title: "Player's seat: notes glide toward you along the floor" },
@@ -1080,6 +1082,17 @@ export default function LearnApp() {
                 </button>
               ))}
             </div>
+            {instrument !== 'drums' && (
+              <button
+                className={`ghost notation-toggle${prefs.notation !== 'none' ? ' on' : ''}`}
+                aria-pressed={prefs.notation !== 'none'}
+                data-testid="notation-toggle"
+                title="Traditional sheet music under the stage (also under Look → Sheet music)"
+                onClick={() => updatePrefs({ notation: prefs.notation === 'none' ? 'standard' : 'none' })}
+              >
+                {prefs.notation === 'none' ? '𝄞 Show sheet music' : '𝄞 Hide sheet music'}
+              </button>
+            )}
             {instrument === 'piano' && (
             <>
             <div className="seg" role="tablist" aria-label="View">
@@ -1154,7 +1167,7 @@ export default function LearnApp() {
             </button>
           )}
 
-          {instrument === 'drums' ? null : timeline && prefs.sheet === 'standard' ? (
+          {instrument === 'drums' || prefs.notation === 'none' ? null : timeline && prefs.notation === 'standard' ? (
             <RhythmSheet
               timeline={timeline}
               notes={notes}
@@ -1309,7 +1322,8 @@ export default function LearnApp() {
             </label>
             <label className="row">
               Sheet music
-              <select value={prefs.sheet} onChange={(e) => updatePrefs({ sheet: e.target.value as SheetStyle })} aria-label="Sheet music style">
+              <select value={prefs.notation} onChange={(e) => updatePrefs({ notation: e.target.value as SheetStyle })} aria-label="Sheet music style">
+                <option value="none">Hidden</option>
                 <option value="standard">Standard notation</option>
                 <option value="strip">Time strip</option>
               </select>

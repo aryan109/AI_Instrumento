@@ -445,6 +445,8 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 /* Learn: view and keyboard framing above the stage */
 .stage-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .stage-tools .seg button { font-size: 12px; }
+.stage-tools .notation-toggle { font-size: 12px; padding: 6px 12px; border-radius: 10px; }
+.stage-tools .notation-toggle.on { border-color: rgba(89, 216, 255, 0.6); background: rgba(89, 216, 255, 0.12); }
 .stage-tools .framing { display: flex; grid-template-columns: none; gap: 8px; }
 /* lessons (C6.1) */
 .lessons { min-height: 100vh; display: flex; flex-direction: column; }

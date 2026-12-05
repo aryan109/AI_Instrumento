@@ -30,8 +30,11 @@ test('lists practice-sized sections for the example and the four modes', async (
     expect(notes).toBeGreaterThan(0); // no empty sections (KI-003)
   }
   await expect(page.locator('.mode-tabs button')).toHaveText(['1 · Learn', '2 · Practise', '3 · Test', '4 · Rhythm']);
-  // standard notation by default (VexFlow), the proportional time strip on request
+  // sheet music is hidden by default (the stage is the notation); one button shows standard notation (VexFlow)
+  await expect(page.locator('.rhythm-sheet')).toHaveCount(0);
+  await page.getByTestId('notation-toggle').click();
   await expect(page.locator('.rhythm-sheet svg .vf-stavenote').first()).toBeVisible({ timeout: 15_000 });
+  // the proportional time strip on request
   await page.getByLabel('Sheet music style').selectOption('strip');
   await expect(page.locator('.sheet .sheet-note')).toHaveCount(13);
 });
@@ -170,6 +173,8 @@ test('test mode scores right, wrong and missed notes live and saves the result',
   await expect(page.locator('.live-score')).toHaveText('12 right · 1 wrong · 1 missed');
   await expect(page.locator('.rt-note.missed')).toHaveCount(1);
   await expect(page.locator('.rt-wrong')).toHaveCount(1);
+  // the sheet music is hidden by default; shown, it marks the wrong key too
+  await page.getByTestId('notation-toggle').click();
   await expect(page.locator('.sheet-wrong')).toHaveCount(1);
   await expect(page.locator('.result-card')).toContainText('Test: 86%'); // 12 / (13 + 1)
   await expect(page.locator('.learn-sections li').first()).toContainText('86%');

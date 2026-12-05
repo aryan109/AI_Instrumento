@@ -13,7 +13,7 @@ The full practice room on a computer: sections on the left, the falling notes an
 ## What is on it
 
 - Top nav with every page (Studio, Library, Lessons, Recordings, Compose, Sync, Lab…).
-- Left: sections with bars and note counts. Middle: step tabs, tempo, the notes, sheet music, keyboard. Right: progress, tips, input delay, look settings.
+- Left: sections with bars and note counts. Middle: step tabs, tempo, the notes, keyboard. Traditional sheet music is hidden by default since 5 Dec 2026; the 𝄞 Show sheet music button (or Look → Sheet music) brings back standard notation or the time strip. Right: progress, tips, input delay, look settings.
 
 ## Notes for the redesign
 
