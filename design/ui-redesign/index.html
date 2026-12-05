@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeySutra UI today</title>
+<style>
+:root { --bg:#0b0d14; --card:#141826; --line:#262c40; --text:#e8ecff; --muted:#8a93b8; --gold:#e3a04a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, 'Segoe UI', sans-serif; }
+header { padding:32px 24px 8px; max-width:1400px; margin:auto; }
+h1 { margin:0 0 6px; font-size:28px; } header p { color:var(--muted); margin:4px 0; max-width:900px; }
+nav { position:sticky; top:0; z-index:2; background:rgba(11,13,20,.94); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; gap:8px; overflow-x:auto; }
+nav a { flex:0 0 auto; color:var(--muted); text-decoration:none; font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; }
+nav a:hover { color:var(--text); border-color:var(--gold); }
+main { max-width:1400px; margin:auto; padding:0 24px 64px; }
+h2 { margin:40px 0 12px; color:var(--gold); font-size:20px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin:0 0 20px; scroll-margin-top:60px; }
+h3 { margin:0 0 6px; font-size:20px; } .what { color:var(--muted); margin:0 0 14px; max-width:900px; }
+.shots { display:grid; grid-template-columns: minmax(0,3.2fr) minmax(0,1fr); gap:16px; align-items:start; }
+figure { margin:0; } figure img { width:100%; display:block; border-radius:8px; border:1px solid var(--line); background:#000; }
+.port img { max-height:720px; object-fit:cover; object-position:top; }
+figcaption { color:var(--muted); font-size:12px; margin-top:6px; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:14px; }
+h4 { margin:0 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+ul { margin:0; padding-left:18px; } li { margin:3px 0; }
+@media (max-width:760px) { .shots, .cols { grid-template-columns:1fr; } header, main { padding-left:16px; padding-right:16px; } }
+</style></head><body>
+<header><h1>KeySutra: UI and brand, as it is today</h1>
+<p>Every screen in tablet/desktop landscape (1480 × 924) and phone portrait (390 × 844), captured from app 1.4.0 on 2026-12-05. Click a picture to open it full size.</p>
+<p>Biggest themes: two products with two looks (gold Play app vs cyan/violet Studio and Learn); phone layouts overflow sideways; tablet screens are underused; Practise's key instruction is too quiet.</p></header>
+<nav><a href="#00-brand">Brand today</a><a href="#01-play-song-list">Play: song list</a><a href="#02-play-learn">Play: Learn mode</a><a href="#03-play-practise">Play: Practise mode</a><a href="#04-play-letters">Play: Letters view</a><a href="#05-play-settings">Play: Settings sheet</a><a href="#06-play-microphone">Play: Practise with the microphone</a><a href="#07-play-help-panel">Play: Help panel</a><a href="#08-play-guided-steps">Play: Guided steps</a><a href="#09-help-page">Help page</a><a href="#10-studio-home">Studio (video maker)</a><a href="#11-compose">Composer</a><a href="#12-perform">Perform</a><a href="#13-media">Recordings</a><a href="#14-overlay">Overlay</a><a href="#20-learn">Learn (desktop practice)</a><a href="#21-library">Your songs (library)</a><a href="#22-results">Results</a><a href="#23-lessons">Lessons</a><a href="#24-teach">Classes and courses</a><a href="#25-insights">Insights</a><a href="#26-lab">Hardware test bench</a><a href="#30-sync">Sync &amp; privacy</a><a href="#31-privacy">Privacy, rights &amp; help</a><a href="#32-unlock">Access code</a></nav>
+<main><h2>Brand</h2><section id="00-brand">
+  <h3>Brand today</h3>
+  <p class="what">The logo, colours and type the app uses now. Logo files are in this folder: logo-full-source.png (the original artwork), logo-mark.png (the small mark in the app) and app-icon.png (home-screen and browser icon).</p>
+  <div class="shots">
+    <figure class="land"><a href="00-brand/landscape.png"><img src="00-brand/landscape.png" alt="Brand today, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="00-brand/portrait.png"><img src="00-brand/portrait.png" alt="Brand today, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Logo: a copper-gold infinity loop made of piano keys, named KeySutra.</li><li>Colours: near-black blue background (#05060c), pale text, cyan (#59d8ff) and violet (#a77bff) accents, logo gold (#e3a04a), pink-red for errors.</li><li>Type: Outfit for all interface text; Cinzel (classic capitals) for titles in Studio and Learn.</li><li>Video themes (the falling-note videos): Aurora (default), Royal Gold, Tiranga, Neon Synthwave, plus Mono, Monsoon and Festival.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Two accent systems compete: the Play app (Android) is gold, while Studio and Learn are cyan and violet gradients.</li><li>Cinzel titles (Studio, Learn) and plain Outfit titles (Play) give the two halves of the product different voices.</li><li>The logo is detailed artwork; at small sizes (the 36 px mark in the top bar, the app icon) the keys inside it are hard to read.</li><li>The video themes set their own colours, so the videos and the interface around them do not always match.</li></ul></div></div>
+</section><h2>Play app (Android tablet and phone)</h2><section id="01-play-song-list">
+  <h3>Play: song list</h3>
+  <p class="what">The first screen of the Android app. It lists the songs built into the app; tapping one opens the player.</p>
+  <div class="shots">
+    <figure class="land"><a href="01-play-song-list/landscape.png"><img src="01-play-song-list/landscape.png" alt="Play: song list, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="01-play-song-list/portrait.png"><img src="01-play-song-list/portrait.png" alt="Play: song list, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Top bar: logo and name, a Help link.</li><li>One card per song with its length and &quot;in this app&quot;.</li><li>A note on which app version the songs came with.</li><li>The round ? help button in the corner (it opens the help panel).</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Very empty on a tablet: three small cards in the top-left of a large dark screen.</li><li>No pictures, progress or &quot;continue&quot; on the cards; the percent learned only shows inside a song.</li><li>Phone: fits.</li></ul></div></div>
+</section><section id="02-play-learn">
+  <h3>Play: Learn mode</h3>
+  <p class="what">Watching a section: the video plays the falling notes, with a finger number on each note, and the learner listens and watches before practising.</p>
+  <div class="shots">
+    <figure class="land"><a href="02-play-learn/landscape.png"><img src="02-play-learn/landscape.png" alt="Play: Learn mode, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="02-play-learn/portrait.png"><img src="02-play-learn/portrait.png" alt="Play: Learn mode, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Top bar: back, song title, Learn | Practise switch, ⚙ settings.</li><li>The video (falling notes onto a 3D keyboard), with the browser&#x27;s own video controls.</li><li>Controls: Play section N, Loop, speed 50% / 75% / 100%.</li><li>A one-line hint, the % learned bar, the section chips (1, 2, 3… with the note count) and an on-screen keyboard.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Phone portrait: the screen is wider than the phone (469 px of content on a 390 px screen), so it scrolls sideways; the ⚙ button and the end of the speed control are off the edge.</li><li>Two keyboards on screen at once (the one in the video and the on-screen one) can confuse a beginner.</li><li>Many small controls of equal weight; the main action (Play) does not stand out much on the tablet.</li><li>The section chips run off the right edge on a phone with no hint that they scroll.</li></ul></div></div>
+</section><section id="03-play-practise">
+  <h3>Play: Practise mode</h3>
+  <p class="what">Playing along: the video stops at each note until the learner presses the right key (on screen, on a MIDI keyboard or, from 1.4.0, on a real piano through the microphone).</p>
+  <div class="shots">
+    <figure class="land"><a href="03-play-practise/landscape.png"><img src="03-play-practise/landscape.png" alt="Play: Practise mode, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="03-play-practise/portrait.png"><img src="03-play-practise/portrait.png" alt="Play: Practise mode, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>The key to press is lit on the on-screen keyboard, with its finger number.</li><li>Controls: Start section N (or Again / Next section), 🎤 Mic, speed.</li><li>The status line says what to press (&quot;Press F♯4&quot;) and shows the score at the end.</li><li>A right note flashes green, a wrong one red.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Same sideways overflow on phones as Learn.</li><li>The instruction &quot;Press F♯4&quot; is small grey text; it is the most important thing on the screen.</li><li>No visible score or streak while playing; the result only appears as one line at the end.</li></ul></div></div>
+</section><section id="04-play-letters">
+  <h3>Play: Letters view</h3>
+  <p class="what">The section as a line of note letters (with finger numbers) in place of the video, for learners who read letters better than falling bars. Chosen under ⚙ → Show.</p>
+  <div class="shots">
+    <figure class="land"><a href="04-play-letters/landscape.png"><img src="04-play-letters/landscape.png" alt="Play: Letters view, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="04-play-letters/portrait.png"><img src="04-play-letters/portrait.png" alt="Play: Letters view, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Big note letters (F♯, G♯…) with the finger number under each; the current one lit gold.</li><li>The same controls, sections and keyboard as Learn.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>The letters wrap into a dense block; there is no sense of rhythm (long and short notes look the same).</li><li>Western letters only; sargam (Sa Re Ga) is planned but not built.</li><li>Phone: overflows sideways like Learn.</li></ul></div></div>
+</section><section id="05-play-settings">
+  <h3>Play: Settings sheet</h3>
+  <p class="what">The ⚙ sheet inside a song.</p>
+  <div class="shots">
+    <figure class="land"><a href="05-play-settings/landscape.png"><img src="05-play-settings/landscape.png" alt="Play: Settings sheet, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="05-play-settings/portrait.png"><img src="05-play-settings/portrait.png" alt="Play: Settings sheet, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Show: Video / Letters / Both.</li><li>Finger numbers on the keys and letters (on/off).</li><li>Microphone: set it up for this room and piano (1.4.0).</li><li>Keep on this device / Remove (songs from the hub), and Reset progress.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Phone portrait: the sheet opens below the bottom of the screen; only its title and the first row are visible. A real bug to fix in the redesign.</li><li>On the tablet it is a small dialog low on the screen, over a dimmed page.</li></ul></div></div>
+</section><section id="06-play-microphone">
+  <h3>Play: Practise with the microphone</h3>
+  <p class="what">Practise with the 🎤 Mic button on: the app listens to a real piano or a keyboard&#x27;s speaker and moves on when it hears the right note. The video is muted while it listens.</p>
+  <div class="shots">
+    <figure class="land"><a href="06-play-microphone/landscape.png"><img src="06-play-microphone/landscape.png" alt="Play: Practise with the microphone, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="06-play-microphone/portrait.png"><img src="06-play-microphone/portrait.png" alt="Play: Practise with the microphone, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>The Mic button turns gold and shows a small level meter.</li><li>If the microphone is refused or fails, a line under the video says so.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>The meter is tiny; learners will want a clearer &quot;I hear you&quot; signal.</li><li>The microphone setup lives in ⚙, far from the Mic button.</li></ul></div></div>
+</section><section id="07-play-help-panel">
+  <h3>Play: Help panel</h3>
+  <p class="what">The ? button opens a search: &quot;What do you want to do?&quot;. Typing a word lists the matching help topics.</p>
+  <div class="shots">
+    <figure class="land"><a href="07-play-help-panel/landscape.png"><img src="07-play-help-panel/landscape.png" alt="Play: Help panel, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="07-play-help-panel/portrait.png"><img src="07-play-help-panel/portrait.png" alt="Play: Help panel, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Search box, matching topics with their group, a link to all help topics.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>On the tablet the panel is a small box in the bottom middle; the page behind it is darkened.</li><li>Phone: fits.</li></ul></div></div>
+</section><section id="08-play-guided-steps">
+  <h3>Play: Guided steps</h3>
+  <p class="what">After choosing a topic, a bubble points at the real control to tap next (&quot;Tap a song to open it&quot;) and moves on when the learner taps it.</p>
+  <div class="shots">
+    <figure class="land"><a href="08-play-guided-steps/landscape.png"><img src="08-play-guided-steps/landscape.png" alt="Play: Guided steps, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="08-play-guided-steps/portrait.png"><img src="08-play-guided-steps/portrait.png" alt="Play: Guided steps, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>A spotlight on the control, a bubble with the step (&quot;Loop a section · 1 of 5&quot;), Close and Next.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>The bubble is a light card on a dark app; it is clear but looks like it belongs to a different product.</li></ul></div></div>
+</section><section id="09-help-page">
+  <h3>Help page</h3>
+  <p class="what">All help topics on one page, grouped (Getting started, Learn, Practise, Your progress, Settings), each with numbered steps and a Show me button that starts the guided steps.</p>
+  <div class="shots">
+    <figure class="land"><a href="09-help-page/landscape.png"><img src="09-help-page/landscape.png" alt="Help page, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="09-help-page/portrait.png"><img src="09-help-page/portrait.png" alt="Help page, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Search, group headings, topic cards with steps, gold Show me buttons.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>A long, text-heavy page; there are no pictures of the controls.</li><li>On a tablet it uses only the left half of the screen.</li></ul></div></div>
+</section><h2>Studio and creation tools (desktop)</h2><section id="10-studio-home">
+  <h3>Studio (video maker)</h3>
+  <p class="what">The desktop home: make a falling-note tutorial video from a MIDI file. Preview on the left, settings down the right.</p>
+  <div class="shots">
+    <figure class="land"><a href="10-studio-home/landscape.png"><img src="10-studio-home/landscape.png" alt="Studio (video maker), landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="10-studio-home/portrait.png"><img src="10-studio-home/portrait.png" alt="Studio (video maker), portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Top bar: KeySutra Studio and &quot;Learn this song&quot;.</li><li>Big preview of the video with the song title card, a timeline with play, time and speed.</li><li>Right column: Score (song, upload MIDI), Parts, View (Classic, Runway, Top down, Cinematic), Keyboard, Mode, Look (theme swatches).</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>A dense tool screen with very small labels in the right column.</li><li>Phone: the right column stacks under the video; usable but long.</li><li>Cyan button styling differs from the gold of the Play app.</li></ul></div></div>
+</section><section id="11-compose">
+  <h3>Composer</h3>
+  <p class="what">Suggests chords, guitar and drum parts for a song from what you played or imported.</p>
+  <div class="shots">
+    <figure class="land"><a href="11-compose/landscape.png"><img src="11-compose/landscape.png" alt="Composer, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="11-compose/portrait.png"><img src="11-compose/portrait.png" alt="Composer, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>One row per song with a wide Compose button.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Very wide gradient buttons for a simple list; lots of empty space.</li></ul></div></div>
+</section><section id="12-perform">
+  <h3>Perform</h3>
+  <p class="what">Play live on a MIDI or on-screen keyboard and record it, with the falling notes as a stage.</p>
+  <div class="shots">
+    <figure class="land"><a href="12-perform/landscape.png"><img src="12-perform/landscape.png" alt="Perform, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="12-perform/portrait.png"><img src="12-perform/portrait.png" alt="Perform, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Top bar with instrument, view and theme choices, Record, and a full-width keyboard along the bottom.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Without a MIDI keyboard the screen is mostly empty black.</li><li>Tiny controls packed into the top bar.</li></ul></div></div>
+</section><section id="13-media">
+  <h3>Recordings</h3>
+  <p class="what">Import audio or video of a song; shows the waveform, sections and a tempo grid, and can turn it into a MIDI song.</p>
+  <div class="shots">
+    <figure class="land"><a href="13-media/landscape.png"><img src="13-media/landscape.png" alt="Recordings, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="13-media/portrait.png"><img src="13-media/portrait.png" alt="Recordings, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Import button, an empty list (&quot;No recordings yet&quot;) and an empty work area.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>The empty state gives no picture of what the tool does.</li></ul></div></div>
+</section><section id="14-overlay">
+  <h3>Overlay</h3>
+  <p class="what">A see-through keyboard for streaming or screen recording (put over a camera or game capture).</p>
+  <div class="shots">
+    <figure class="land"><a href="14-overlay/landscape.png"><img src="14-overlay/landscape.png" alt="Overlay, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="14-overlay/portrait.png"><img src="14-overlay/portrait.png" alt="Overlay, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Only a keyboard along the bottom; the rest is transparent.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Looks blank on its own; that is by design.</li></ul></div></div>
+</section><h2>Learn (desktop)</h2><section id="20-learn">
+  <h3>Learn (desktop practice)</h3>
+  <p class="what">The full practice room on a computer: sections on the left, the falling notes and sheet music in the middle, coaching and settings on the right. Four steps per section: Learn, Practise, Test, Rhythm.</p>
+  <div class="shots">
+    <figure class="land"><a href="20-learn/landscape.png"><img src="20-learn/landscape.png" alt="Learn (desktop practice), landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="20-learn/portrait.png"><img src="20-learn/portrait.png" alt="Learn (desktop practice), portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Top nav with every page (Studio, Library, Lessons, Recordings, Compose, Sync, Lab…).</li><li>Left: sections with bars and note counts. Middle: step tabs, tempo, the notes, sheet music, keyboard. Right: progress, tips, input delay, look settings.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>The densest screen in the product: three columns of small controls.</li><li>Phone portrait: overflows sideways (685 px of content on a 390 px screen).</li><li>The top nav lists about a dozen pages, several of them tools for the owner (Lab, Insights).</li></ul></div></div>
+</section><section id="21-library">
+  <h3>Your songs (library)</h3>
+  <p class="what">The song list for desktop Learn: a welcome with the four steps, &quot;continue where you left off&quot;, and each song with Start / Continue, Results and Compose.</p>
+  <div class="shots">
+    <figure class="land"><a href="21-library/landscape.png"><img src="21-library/landscape.png" alt="Your songs (library), landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="21-library/portrait.png"><img src="21-library/portrait.png" alt="Your songs (library), portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Welcome card, continue card, song rows with three actions each.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Phone portrait: overflows sideways.</li><li>Different from the Play song list (cards vs rows), though both list the same songs.</li></ul></div></div>
+</section><section id="22-results">
+  <h3>Results</h3>
+  <p class="what">Practice results for one song: mastery by section, timing, accuracy over time, all attempts.</p>
+  <div class="shots">
+    <figure class="land"><a href="22-results/landscape.png"><img src="22-results/landscape.png" alt="Results, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="22-results/portrait.png"><img src="22-results/portrait.png" alt="Results, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Shown here with no song chosen: a red note and empty tables.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Mostly empty tables and small grey text; no chart until two tests are done.</li></ul></div></div>
+</section><h2>Teaching (desktop)</h2><section id="23-lessons">
+  <h3>Lessons</h3>
+  <p class="what">A teacher builds a lesson for a student from a song: steps, instructions, rules; shared as a file.</p>
+  <div class="shots">
+    <figure class="land"><a href="23-lessons/landscape.png"><img src="23-lessons/landscape.png" alt="Lessons, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="23-lessons/portrait.png"><img src="23-lessons/portrait.png" alt="Lessons, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Your lessons, New lesson from a song, Import a lesson file.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Empty state with no example.</li></ul></div></div>
+</section><section id="24-teach">
+  <h3>Classes and courses</h3>
+  <p class="what">Teachers share courses and see the progress students choose to share. Needs a sign-in to the KeySutra server.</p>
+  <div class="shots">
+    <figure class="land"><a href="24-teach/landscape.png"><img src="24-teach/landscape.png" alt="Classes and courses, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="24-teach/portrait.png"><img src="24-teach/portrait.png" alt="Classes and courses, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Sign-in form (email, age check) and a wide Sign in button.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Only a sign-in form until set up.</li></ul></div></div>
+</section><h2>Owner tools</h2><section id="25-insights">
+  <h3>Insights</h3>
+  <p class="what">Usage numbers worked out on this device (time to first passed test, sections mastered, days practised…). Nothing is sent anywhere.</p>
+  <div class="shots">
+    <figure class="land"><a href="25-insights/landscape.png"><img src="25-insights/landscape.png" alt="Insights, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="25-insights/portrait.png"><img src="25-insights/portrait.png" alt="Insights, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>A switch to record usage events, download / delete, and a table of numbers.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>A plain table; an owner tool more than a learner screen.</li></ul></div></div>
+</section><section id="26-lab">
+  <h3>Hardware test bench</h3>
+  <p class="what">Tests for MIDI input, latency and the click generator, used in the owner tests.</p>
+  <div class="shots">
+    <figure class="land"><a href="26-lab/landscape.png"><img src="26-lab/landscape.png" alt="Hardware test bench, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="26-lab/portrait.png"><img src="26-lab/portrait.png" alt="Hardware test bench, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Three tabs (S1 MIDI monitor, S2 Latency flash, S3 Click generator), logs in monospace.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>A developer screen; probably hidden from learners.</li></ul></div></div>
+</section><h2>Account and privacy</h2><section id="30-sync">
+  <h3>Sync &amp; privacy</h3>
+  <p class="what">What stays on the device and what an optional sync server keeps, and the form to turn sync on.</p>
+  <div class="shots">
+    <figure class="land"><a href="30-sync/landscape.png"><img src="30-sync/landscape.png" alt="Sync &amp; privacy, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="30-sync/portrait.png"><img src="30-sync/portrait.png" alt="Sync &amp; privacy, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>A table of what stays where, then server address, email and consent boxes.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Long text table; the important switch is at the bottom.</li></ul></div></div>
+</section><section id="31-privacy">
+  <h3>Privacy, rights &amp; help</h3>
+  <p class="what">What is stored where, music rights, takedown requests, and the rules for students and children.</p>
+  <div class="shots">
+    <figure class="land"><a href="31-privacy/landscape.png"><img src="31-privacy/landscape.png" alt="Privacy, rights &amp; help, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="31-privacy/portrait.png"><img src="31-privacy/portrait.png" alt="Privacy, rights &amp; help, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Long sections of text in cards.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Readable but plain; no headings that stand out.</li></ul></div></div>
+</section><section id="32-unlock">
+  <h3>Access code</h3>
+  <p class="what">The hub&#x27;s lock screen: enter the access code to open it.</p>
+  <div class="shots">
+    <figure class="land"><a href="32-unlock/landscape.png"><img src="32-unlock/landscape.png" alt="Access code, landscape" loading="lazy"></a><figcaption>Landscape · tablet / desktop</figcaption></figure>
+    <figure class="port"><a href="32-unlock/portrait.png"><img src="32-unlock/portrait.png" alt="Access code, portrait" loading="lazy"></a><figcaption>Portrait · phone</figcaption></figure>
+  </div>
+  <div class="cols"><div><h4>What is on it</h4><ul><li>Logo, one code field, a gold Open button.</li></ul></div><div><h4>Notes for the redesign</h4><ul><li>Simple and clear; the one screen that already matches the Play app&#x27;s gold.</li></ul></div></div>
+</section></main></body></html>
