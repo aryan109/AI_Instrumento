@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { DB_NAME, DOC_TABLES, docBackend } from '@keysutra/storage';
 import { EXPORT_RIGHTS_NOTE, IMPORT_RIGHTS_NOTE, INVENTORY } from './notes';
 import { getMotionPref, setMotionPref, type MotionPref } from '../motion';
@@ -9,6 +8,7 @@ import { dbPath, logsDir } from '../desktop/bridge';
 import Updates from '../desktop/Updates';
 import AnalyzerAddress from '../desktop/AnalyzerAddress';
 import BluetoothMidi from '../desktop/BluetoothMidi';
+import AppNav from '../nav/AppNav';
 
 const LICENCES: { what: string; licence: string }[] = [
   { what: 'Piano sound: Salamander Grand Piano V3 by Alexander Holm', licence: 'CC-BY 3.0 (attribution required — this line)' },
@@ -67,17 +67,7 @@ export default function PrivacyPage() {
   return (
     <div className="lessons">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-          <Link href="/sync" className="ghost">
-            Sync
-          </Link>
-          <Link href="/insights" className="ghost">
-            Insights
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <h1 className="page-title">Privacy, rights &amp; help</h1>
           <span>KeySutra keeps your music and your practice on this device. You decide what, if anything, leaves it.</span>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   MEDIA_MAX_BYTES,
   MEDIA_TYPES,
@@ -25,6 +24,8 @@ import type { PerformancePlayer } from '@keysutra/audio';
 import type { Timeline } from '@keysutra/timeline-schema';
 import { listExamples, loadSong } from '../learn/songs';
 import DraftNotes from './DraftNotes';
+import Link from 'next/link';
+import AppNav from '../nav/AppNav';
 
 const BUCKETS = 1200;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -219,14 +220,7 @@ export default function MediaStudio() {
   return (
     <div className="lessons media">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-          <Link href="/library" className="ghost">
-            Library
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Recordings</strong>
           <span>Audio or video of a song: waveform, sections, tap-tempo grid, align it to a MIDI song. Kept on this device.</span>
@@ -255,7 +249,24 @@ export default function MediaStudio() {
         </aside>
         <main className="lessons-main">
           {error && <p className="toast-inline error">{error}</p>}
-          {!media && <p className="hint">Import a recording on the left. Nothing is uploaded; the browser decodes it.</p>}
+          {!media && (
+            <section className="ks-empty" data-testid="media-empty">
+              <span className="ks-empty-icon" aria-hidden>
+                ♫
+              </span>
+              <h2>Import audio or video</h2>
+              <p className="hint">Import a recording on the left. Nothing is uploaded; the browser decodes it. See its waveform, tap a tempo grid and turn it into a song you can learn.</p>
+              <div className="ks-empty-actions">
+                <label className="primary">
+                  Choose audio or video file
+                  <input type="file" hidden accept=".mp3,.wav,.m4a,.aac,.mp4,audio/*,video/mp4" onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} disabled={busy} />
+                </label>
+                <Link href="/perform" className="ghost">
+                  Open live Perform
+                </Link>
+              </div>
+            </section>
+          )}
           {media && url && (
             <>
               <div className="lesson-head">

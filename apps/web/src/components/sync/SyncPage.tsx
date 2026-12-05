@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import type { Conflict } from '@keysutra/sync';
 import { AppSync, loadSyncConfig, type SyncConfig } from './appSync';
 import { INVENTORY } from '../privacy/notes';
+import AppNav from '../nav/AppNav';
 
 
 const describe = (v: unknown) => {
@@ -89,14 +89,7 @@ export default function SyncPage() {
   return (
     <div className="lessons syncpage">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-          <Link href="/library" className="ghost">
-            Library
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Sync &amp; privacy</strong>
           <span>KeySutra works fully offline. Sync is optional: turn it on to use the same progress and lessons on another device.</span>

@@ -9,6 +9,7 @@ import { openLibraryStore, openResultsStore, type LibraryStore } from '@keysutra
 import type { Lesson } from '@keysutra/timeline-schema';
 import { loadSyncConfig, saveSyncConfig, type SyncConfig } from '../sync/appSync';
 import { lessonSong } from '../learn/songs';
+import AppNav from '../nav/AppNav';
 
 interface LessonRef {
   id: string;
@@ -181,17 +182,7 @@ export default function TeachPage() {
   return (
     <div className="teach">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/library" className="ghost">
-            ← Songs
-          </Link>
-          <Link href="/lessons" className="ghost">
-            Lessons
-          </Link>
-          <Link href="/sync" className="ghost">
-            Sync
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Classes and courses</strong>
           <span>Teachers share courses and see the progress students choose to share</span>

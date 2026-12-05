@@ -9,11 +9,15 @@ import '@fontsource/outfit/400.css';
 import '@fontsource/outfit/500.css';
 import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+// design system v2 (design/ui-redesign/design-system): tokens first, the app's styles use them
+import './tokens.css';
 import './globals.css';
 import DesktopBridge from '@/components/desktop/DesktopBridge';
 
 export const metadata: Metadata = {
-  title: 'AI Instrumento Studio',
+  title: 'KeySutra',
   description: 'Turn any MIDI into a cinematic, perfectly synced piano tutorial video.',
 };
 

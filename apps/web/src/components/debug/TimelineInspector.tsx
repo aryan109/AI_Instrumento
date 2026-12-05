@@ -15,6 +15,7 @@ import AnalysisPanel from '../analysis/AnalysisPanel';
 import { requestAnalysis, reviewedForm } from '../analysis/songAnalysis';
 import { loadSong, type Song } from '../learn/songs';
 import { noteName } from '../learn/runner';
+import AppNav from '../nav/AppNav';
 
 const PX_PER_SEC = 90;
 const ROW = 9;
@@ -163,11 +164,11 @@ export default function TimelineInspector() {
   return (
     <div className="inspector">
       <header className="learn-top">
-        <nav className="learn-nav">
+        <AppNav>
           <Link href={`/learn?song=${encodeURIComponent(song.id)}`} className="ghost">
-            ← Learn
+            ← Back to Learn
           </Link>
-        </nav>
+        </AppNav>
         <div className="learn-title">
           <strong>Timeline inspector · {song.title}</strong>
           <span>

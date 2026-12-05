@@ -7,7 +7,6 @@ import type { PerformancePlayer } from '@keysutra/audio';
 import { assertTimeline, type Timeline } from '@keysutra/timeline-schema';
 import type { Aspect } from './Stage';
 import ExportPanel, { type ExportSource } from './ExportPanel';
-import Logo from './Logo';
 import Link from 'next/link';
 import { openLibraryStore } from '@keysutra/storage';
 import { applyReview, keyName, type AnalysisReview, type LyricTrack, type SongAnalysis } from '@keysutra/music-core';
@@ -15,6 +14,7 @@ import Karaoke from './lyrics/Karaoke';
 import { effectiveDrops, requestAnalysis } from './analysis/songAnalysis';
 import { IMPORT_RIGHTS_NOTE } from './privacy/notes';
 import { exampleTimeline, listExamples } from './learn/songs';
+import AppNav from './nav/AppNav';
 
 const Stage = dynamic(() => import('./Stage'), { ssr: false });
 
@@ -64,7 +64,7 @@ export default function Studio() {
   const [source, setSource] = useState<ExportSource | null>(null);
   const [selection, setSelection] = useState<'lead' | 'all'>('lead');
   const [timeline, setTimeline] = useState<Timeline | null>(null);
-  const [theme, setTheme] = useState<ThemeId>('aurora');
+  const [theme, setTheme] = useState<ThemeId>('royal-gold'); // design system v2: Royal Gold is the signature look
   const [mode, setMode] = useState<'learning' | 'performance'>('learning');
   const [pack, setPack] = useState('');
   const [framing, setFraming] = useState<'full' | 'song' | 'follow'>('full');
@@ -252,13 +252,7 @@ export default function Studio() {
       }}
     >
       <header className="topbar">
-        <div className="brand">
-          <Logo />
-          <span>
-            <b>KeySutra</b>
-          </span>
-          <small>Studio</small>
-        </div>
+        <AppNav />
         <div className="now">
           {meta ? (
             <>

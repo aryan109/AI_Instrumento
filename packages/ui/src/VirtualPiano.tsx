@@ -77,7 +77,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
         display: 'flex',
         width: '100%',
         height: '140px',
-        backgroundColor: '#0a0a0c',
+        backgroundColor: '#050507',
         padding: '8px 12px',
         borderRadius: '8px',
         userSelect: 'none',
@@ -90,11 +90,11 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
         {whiteKeys.map((pitch) => {
           const isActive = activePitches.has(pitch);
           const highlight = highlightedPitches.get(pitch);
-          let bg = isActive ? '#ffcc00' : '#f0f0f2';
-          if (highlight === 'expected') bg = '#70a5ff';
-          if (highlight === 'correct') bg = '#4caf50';
-          if (highlight === 'wrong') bg = '#f44336';
-          if (highlight === 'hint') bg = '#ffd54f';
+          let bg = isActive ? '#cd9753' : '#f6e7cf';
+          if (highlight === 'expected') bg = '#1c8fbe';
+          if (highlight === 'correct') bg = '#2fb97c';
+          if (highlight === 'wrong') bg = '#e25563';
+          if (highlight === 'hint') bg = '#eb892d';
 
           return (
             <div
@@ -107,7 +107,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
                 backgroundColor: bg,
                 margin: '0 1px',
                 borderRadius: '0 0 5px 5px',
-                border: '1px solid #c8c8cc',
+                border: '1px solid #d8c8ac',
                 display: 'flex',
                 alignItems: 'flex-end',
                 justifyContent: 'center',
@@ -133,11 +133,11 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
 
           const isActive = activePitches.has(bPitch);
           const highlight = highlightedPitches.get(bPitch);
-          let bg = isActive ? '#ff9900' : '#1e1e24';
-          if (highlight === 'expected') bg = '#3d7ae8';
-          if (highlight === 'correct') bg = '#388e3c';
-          if (highlight === 'wrong') bg = '#d32f2f';
-          if (highlight === 'hint') bg = '#ffb300';
+          let bg = isActive ? '#eb892d' : '#141217';
+          if (highlight === 'expected') bg = '#1c8fbe';
+          if (highlight === 'correct') bg = '#2fb97c';
+          if (highlight === 'wrong') bg = '#e25563';
+          if (highlight === 'hint') bg = '#eb892d';
 
           const leftPercent = ((wIdx + 0.65) / whiteKeys.length) * 100;
           const widthPercent = (0.7 / whiteKeys.length) * 100;

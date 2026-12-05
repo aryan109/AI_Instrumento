@@ -16,6 +16,7 @@ import type { Aspect } from '../Stage';
 import { importMidi } from '../learn/songs';
 import { track } from '../metrics/track';
 import { shouldReduceMotion, useReducedMotion } from '../motion';
+import AppNav from '../nav/AppNav';
 
 const QWERTY: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16 };
 const LO = 36;
@@ -282,14 +283,7 @@ export default function Perform() {
       <div ref={host} className="perform-stage" data-testid="perform-stage" />
       {instrument !== 'piano' && <canvas ref={overlay} className={`perform-overlay${showPiano ? ' above-input' : ''}`} data-testid={`perform-${instrument}`} role="img" aria-label={`${INSTRUMENT_LABELS[instrument]} view of what you play`} />}
       <header className="perform-bar">
-        <nav className="learn-nav">
-          <Link href="/" className="ghost">
-            ← Studio
-          </Link>
-          <Link href="/learn" className="ghost">
-            Learn
-          </Link>
-        </nav>
+        <AppNav />
         <span className="perform-hud" data-testid="perform-hud">
           {midi} · {hud.fps} fps · quality {hud.quality} · {hud.keys} held
         </span>

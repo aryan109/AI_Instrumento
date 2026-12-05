@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { deriveMetrics, type DerivedMetrics, type MetricEvent } from '@keysutra/learning-engine';
 import { openLibraryStore } from '@keysutra/storage';
 import { metricsEnabled, setMetricsEnabled } from './track';
+import AppNav from '../nav/AppNav';
 
 const fmt = (x: number | null, unit = '', digits = 0) => (x === null ? '—' : `${x.toFixed(digits)}${unit}`);
 
@@ -52,17 +52,7 @@ export default function Insights() {
   return (
     <div className="lessons">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-          <Link href="/library" className="ghost">
-            Library
-          </Link>
-          <Link href="/privacy" className="ghost">
-            Privacy
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <h1 className="page-title">Insights</h1>
           <span>Your own usage, worked out on this device from events kept on this device. Nothing is sent anywhere unless you turn sync on.</span>

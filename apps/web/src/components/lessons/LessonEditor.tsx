@@ -7,6 +7,7 @@ import { checkLesson, criticalNoteIds, draftLesson, lessonSections, toggleCritic
 import { openLibraryStore, type LibraryStore } from '@keysutra/storage';
 import { lessonSong, lessonTimeline, listExamples, toBase64 } from '../learn/songs';
 import { noteName } from '../learn/runner';
+import AppNav from '../nav/AppNav';
 
 const PX_PER_SEC = 70;
 const ROW = 7;
@@ -149,14 +150,7 @@ export default function LessonEditor() {
   return (
     <div className="lessons">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-          <Link href="/library" className="ghost">
-            Library
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Lessons</strong>
           <span>Build a lesson for a student: steps, instructions, rules. Kept on this device; share it as a file.</span>
@@ -204,7 +198,20 @@ export default function LessonEditor() {
         <main className="lessons-main">
           {error && <p className="toast-inline error">{error}</p>}
           {busy && <p className="hint">Loading the song…</p>}
-          {!lesson && !busy && <p className="hint">Pick a lesson on the left, or start a new one from a song.</p>}
+          {!lesson && !busy && (
+            <section className="ks-empty" data-testid="lessons-empty">
+              <span className="ks-empty-icon" aria-hidden>
+                ✎
+              </span>
+              <h2>Build a lesson</h2>
+              <p className="hint">Pick a lesson on the left, or start a new one from a song. Add steps, instructions and the rules to pass, then share it as a file with your students.</p>
+              <div className="ks-empty-actions">
+                <Link href="/library" className="ghost">
+                  Browse your songs
+                </Link>
+              </div>
+            </section>
+          )}
           {lesson && timeline && (
             <>
               <div className="lesson-head">

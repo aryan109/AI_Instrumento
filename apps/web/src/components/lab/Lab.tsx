@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import * as Tone from 'tone';
 import { WebMidiAdapter, PracticeClock, metronomeClicks, type InputEvent, type MidiDevice } from '@keysutra/learning-engine';
+import AppNav from '../nav/AppNav';
 
 type Tab = 's1' | 's2' | 's3';
 
@@ -186,11 +186,7 @@ export default function Lab() {
   return (
     <div className="lab">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/learn" className="ghost">
-            ← Learn
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Hardware test bench</strong>
           <span>F0 spikes S1–S3 · see docs/OWNER_TEST_GUIDE.md</span>

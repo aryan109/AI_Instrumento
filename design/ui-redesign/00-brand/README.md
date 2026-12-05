@@ -1,8 +1,8 @@
-# Brand today
+# Brand: design system v2
 
 **Group:** Brand
 
-The logo, colours and type the app uses now. Logo files are in this folder: logo-full-source.png (the original artwork), logo-mark.png (the small mark in the app) and app-icon.png (home-screen and browser icon).
+The logo, colours and type the app uses since 6 Dec 2026 (design system v2, in design-system/: tokens.css, DESIGN_SYSTEM.md and the index.html showcase). Logo files are in this folder: logo-full-source.png (the original artwork), logo-mark.png (the small mark in the app) and app-icon.png (home-screen and browser icon).
 
 ## Pictures
 
@@ -13,13 +13,13 @@ The logo, colours and type the app uses now. Logo files are in this folder: logo
 ## What is on it
 
 - Logo: a copper-gold infinity loop made of piano keys, named KeySutra.
-- Colours: near-black blue background (#05060c), pale text, cyan (#59d8ff) and violet (#a77bff) accents, logo gold (#e3a04a), pink-red for errors.
-- Type: Outfit for all interface text; Cinzel (classic capitals) for titles in Studio and Learn.
-- Video themes (the falling-note videos): Aurora (default), Royal Gold, Tiranga, Neon Synthwave, plus Mono, Monsoon and Festival.
+- Colours: obsidian (#050507) with warm surfaces, warm ivory text (#f6e7cf), metallic gold (#cd9753) for actions and selection, amber (#eb892d) for finger badges, electric blue (#1c8fbe) for live signals (lit keys, MIDI, mic, scrubbers), electric purple (#7044b4) for the AI coach and the Composer.
+- Type: Outfit for interface text, Cinzel for brand and titles, JetBrains Mono for musical data (BPM, times, note counts).
+- Video themes: Royal Gold is now the default in Learn and Studio; Aurora, Tiranga, Neon Synthwave, Mono, Monsoon and Festival stay available.
 
 ## Notes for the redesign
 
-- Two accent systems compete: the Play app (Android) is gold, while Studio and Learn are cyan and violet gradients.
-- Cinzel titles (Studio, Learn) and plain Outfit titles (Play) give the two halves of the product different voices.
+- Done: one palette for the whole product (the gold Play app and the cyan/violet desktop are now one look).
+- Done: the KEYSUTRA wordmark in Cinzel on Play and every desktop page.
 - The logo is detailed artwork; at small sizes (the 36 px mark in the top bar, the app icon) the keys inside it are hard to read.
 - The video themes set their own colours, so the videos and the interface around them do not always match.

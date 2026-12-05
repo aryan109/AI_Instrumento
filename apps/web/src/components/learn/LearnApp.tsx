@@ -49,7 +49,6 @@ import CoachPanel from './CoachPanel';
 import type { AnalysisReview, LyricTrack, SongAnalysis } from '@keysutra/music-core';
 import { formIn, reviewedForm, type FormSection } from '../analysis/songAnalysis';
 import Karaoke from '../lyrics/Karaoke';
-import SyncBadge from '../sync/SyncBadge';
 import { track } from '../metrics/track';
 import { isPassingTest } from '@keysutra/learning-engine';
 import type { Lesson } from '@keysutra/timeline-schema';
@@ -72,6 +71,7 @@ const guitarHint = (p: number) => {
   return at ? (at.fret === 0 ? `open ${GUITAR_STRINGS[at.string]}` : `${GUITAR_STRINGS[at.string]} string, fret ${at.fret}`) : String(p);
 };
 import { drumNotes } from '../instruments/model';
+import AppNav from '../nav/AppNav';
 const InstrumentStage = dynamic(() => import('../instruments/InstrumentStage'), { ssr: false });
 
 const MODES: { id: LearnMode; label: string; hint: string }[] = [
@@ -157,7 +157,7 @@ export default function LearnApp() {
   const tempoAtGrab = useRef(0.75);
   /** a teacher's lesson (C6.1): its steps, rules, tempo and instructions drive the session */
   const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [theme, setTheme] = useState<ThemeId>('aurora');
+  const [theme, setTheme] = useState<ThemeId>('royal-gold'); // design system v2: Royal Gold is the signature look
   const [keyLabels, setKeyLabels] = useState<LabelMode>('western');
   const [noteLabels, setNoteLabels] = useState<LabelMode>('western');
   const [metronome, setMetronome] = useState(true);
@@ -783,37 +783,27 @@ export default function LearnApp() {
   return (
     <div className="learn">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/" className="ghost">← Studio</Link>
-          <Link href="/library" className="ghost">Library</Link>
-          <Link href={lesson ? `/lessons?lesson=${encodeURIComponent(lesson.id)}` : '/lessons'} className="ghost">
-            Lessons
-          </Link>
-          <Link href="/media" className="ghost">
-            Recordings
-          </Link>
-          <Link href={song ? `/compose?song=${encodeURIComponent(song.id)}` : '/compose'} className="ghost">
-            Compose
-          </Link>
-          <SyncBadge />
+        <AppNav tools={song ? [{ href: `/debug/timeline?song=${encodeURIComponent(song.id)}`, label: 'Timeline inspector', hint: 'Owner' }] : []}>
+          {lesson && (
+            <Link href={`/lessons?lesson=${encodeURIComponent(lesson.id)}`} className="ghost">
+              ← Lesson
+            </Link>
+          )}
+          {song && (
+            <Link href={`/compose?song=${encodeURIComponent(song.id)}`} className="ghost">
+              Compose
+            </Link>
+          )}
           {song && (
             <Link href={`/results?song=${encodeURIComponent(song.id)}`} className="ghost">
               Results
             </Link>
           )}
-          {song && (
-            <Link href={`/debug/timeline?song=${encodeURIComponent(song.id)}`} className="ghost" title="Timeline inspector">
-              Inspect
-            </Link>
-          )}
-          <Link href="/lab" className="ghost" title="Hardware test bench">
-            Lab
-          </Link>
-        </nav>
+        </AppNav>
         <div className="learn-title">
           <strong>{song?.title ?? 'KeySutra Learn'}</strong>
           {song && (
-            <span>
+            <span className="mono">
               {song.timeline.meta.noteCount} notes · {Math.round(timeline?.meta.bpm ?? song.timeline.meta.bpm)} BPM{prefs.tempoMode === 'simplifiedFixed' ? ' (steady)' : ''} · {sections.length} sections{edited ? ' (edited)' : ''}
               {prefs.plan === 'bracket' ? ` · ${plan.length} steps` : ''}
             </span>

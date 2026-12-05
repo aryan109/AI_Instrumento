@@ -1,0 +1,92 @@
+/* ==========================================================================
+   KeySutra Design System Tokens (v2.0)
+   Theme: Obsidian & Metallic Gold with Warm Ivory, Amber, Electric Purple & Blue
+   ========================================================================== */
+
+:root {
+  /* --- Core Brand Palette --- */
+  --ks-obsidian: #050507;
+  --ks-gold: #cd9753;
+  --ks-ivory: #f6e7cf;
+  --ks-amber: #eb892d;
+  --ks-purple: #7044b4;
+  --ks-blue: #1c8fbe;
+
+  /* --- Warm Obsidian Surface Elevation Ramp --- */
+  --ks-bg-canvas: #050507;
+  --ks-bg-surface-1: #0c0b0e;
+  --ks-bg-surface-2: #141217;
+  --ks-bg-surface-3: #1d1a21;
+  --ks-bg-surface-4: #27232c;
+  --ks-bg-glass: rgba(18, 16, 21, 0.78);
+  --ks-bg-glass-strong: rgba(12, 11, 14, 0.92);
+
+  /* --- Text Hierarchy (Warm Ivory Scale) --- */
+  --ks-text-primary: #f6e7cf;
+  --ks-text-secondary: #b9ac9b;
+  --ks-text-muted: #7c7267;
+  --ks-text-on-gold: #09080a;
+  --ks-text-on-accent: #fdf7ee;
+
+  /* --- Borders & Hairlines --- */
+  --ks-border-subtle: rgba(246, 231, 207, 0.08);
+  --ks-border-default: rgba(246, 231, 207, 0.14);
+  --ks-border-gold: rgba(205, 151, 83, 0.34);
+  --ks-border-gold-strong: rgba(205, 151, 83, 0.65);
+  --ks-border-purple: rgba(112, 68, 180, 0.45);
+  --ks-border-blue: rgba(28, 143, 190, 0.45);
+
+  /* --- Semantic & Functional Status --- */
+  --ks-success: #2fb97c;
+  --ks-success-soft: rgba(47, 185, 124, 0.14);
+  --ks-warning: #eb892d;
+  --ks-warning-soft: rgba(235, 137, 45, 0.15);
+  --ks-danger: #e25563;
+  --ks-danger-soft: rgba(226, 85, 99, 0.15);
+  --ks-ai-bg: rgba(112, 68, 180, 0.16);
+  --ks-live-bg: rgba(28, 143, 190, 0.16);
+  --ks-gold-soft: rgba(205, 151, 83, 0.14);
+
+  /* --- Signature Gradients --- */
+  --ks-grad-gold: linear-gradient(135deg, #d8a664 0%, #cd9753 50%, #eb892d 100%);
+  --ks-grad-gold-hover: linear-gradient(135deg, #e2b475 0%, #d8a25d 50%, #f3953c 100%);
+  --ks-grad-ai: linear-gradient(135deg, rgba(112, 68, 180, 0.24) 0%, rgba(28, 143, 190, 0.14) 100%);
+  --ks-grad-stage: radial-gradient(ellipse at 50% 0%, rgba(205, 151, 83, 0.11) 0%, rgba(112, 68, 180, 0.06) 45%, rgba(5, 5, 7, 1) 100%);
+  --ks-grad-card: linear-gradient(180deg, rgba(255, 245, 230, 0.03) 0%, rgba(255, 245, 230, 0.005) 100%);
+
+  /* --- Shadows & Glows --- */
+  --ks-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --ks-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.6);
+  --ks-shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.75);
+  --ks-glow-gold: 0 0 24px rgba(205, 151, 83, 0.28);
+  --ks-glow-blue: 0 0 22px rgba(28, 143, 190, 0.45);
+  --ks-glow-purple: 0 0 22px rgba(112, 68, 180, 0.35);
+
+  /* --- Typography --- */
+  --ks-font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --ks-font-sans: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ks-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* --- Radius Scale --- */
+  --ks-radius-xs: 6px;
+  --ks-radius-sm: 10px;
+  --ks-radius-md: 14px;
+  --ks-radius-lg: 20px;
+  --ks-radius-xl: 26px;
+  --ks-radius-pill: 9999px;
+
+  /* --- Spacing Scale --- */
+  --ks-space-1: 4px;
+  --ks-space-2: 8px;
+  --ks-space-3: 12px;
+  --ks-space-4: 16px;
+  --ks-space-5: 20px;
+  --ks-space-6: 24px;
+  --ks-space-8: 32px;
+  --ks-space-10: 40px;
+
+  /* --- Motion --- */
+  --ks-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ks-dur-fast: 150ms;
+  --ks-dur-base: 220ms;
+}

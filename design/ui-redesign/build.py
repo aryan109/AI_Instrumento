@@ -8,14 +8,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 # (folder, title, group, what it is, what is on it, notes for the redesign)
 S = [
-    ("00-brand", "Brand today", "Brand",
-     "The logo, colours and type the app uses now. Logo files are in this folder: logo-full-source.png (the original artwork), logo-mark.png (the small mark in the app) and app-icon.png (home-screen and browser icon).",
+    ("00-brand", "Brand: design system v2", "Brand",
+     "The logo, colours and type the app uses since 6 Dec 2026 (design system v2, in design-system/: tokens.css, DESIGN_SYSTEM.md and the index.html showcase). Logo files are in this folder: logo-full-source.png (the original artwork), logo-mark.png (the small mark in the app) and app-icon.png (home-screen and browser icon).",
      ["Logo: a copper-gold infinity loop made of piano keys, named KeySutra.",
-      "Colours: near-black blue background (#05060c), pale text, cyan (#59d8ff) and violet (#a77bff) accents, logo gold (#e3a04a), pink-red for errors.",
-      "Type: Outfit for all interface text; Cinzel (classic capitals) for titles in Studio and Learn.",
-      "Video themes (the falling-note videos): Aurora (default), Royal Gold, Tiranga, Neon Synthwave, plus Mono, Monsoon and Festival."],
-     ["Two accent systems compete: the Play app (Android) is gold, while Studio and Learn are cyan and violet gradients.",
-      "Cinzel titles (Studio, Learn) and plain Outfit titles (Play) give the two halves of the product different voices.",
+      "Colours: obsidian (#050507) with warm surfaces, warm ivory text (#f6e7cf), metallic gold (#cd9753) for actions and selection, amber (#eb892d) for finger badges, electric blue (#1c8fbe) for live signals (lit keys, MIDI, mic, scrubbers), electric purple (#7044b4) for the AI coach and the Composer.",
+      "Type: Outfit for interface text, Cinzel for brand and titles, JetBrains Mono for musical data (BPM, times, note counts).",
+      "Video themes: Royal Gold is now the default in Learn and Studio; Aurora, Tiranga, Neon Synthwave, Mono, Monsoon and Festival stay available."],
+     ["Done: one palette for the whole product (the gold Play app and the cyan/violet desktop are now one look).",
+      "Done: the KEYSUTRA wordmark in Cinzel on Play and every desktop page.",
       "The logo is detailed artwork; at small sizes (the 36 px mark in the top bar, the app icon) the keys inside it are hard to read.",
       "The video themes set their own colours, so the videos and the interface around them do not always match."]),
 
@@ -123,11 +123,28 @@ S = [
 
     ("20-learn", "Learn (desktop practice)", "Learn (desktop)",
      "The full practice room on a computer: sections on the left, the falling notes and sheet music in the middle, coaching and settings on the right. Four steps per section: Learn, Practise, Test, Rhythm.",
-     ["Top nav with every page (Studio, Library, Lessons, Recordings, Compose, Sync, Lab…).",
+     ["Top nav (since 6 Dec 2026): KEYSUTRA, the four pillars Learn · Perform · Create · Share (each opens its pages), the song's own links (Compose, Results), Sync, Help and ⚙ Tools (Privacy, Insights, Hardware lab, Timeline inspector).",
       "Left: sections with bars and note counts. Middle: step tabs, tempo, the notes, keyboard. Traditional sheet music is hidden by default since 5 Dec 2026; the 𝄞 Show sheet music button (or Look → Sheet music) brings back standard notation or the time strip. Right: progress, tips, input delay, look settings."],
      ["The densest screen in the product: three columns of small controls.",
       "Phone portrait: fits the screen since the 5 Dec 2026 fix (it used to be 685 px wide); the sections become a sideways strip.",
-      "The top nav lists about a dozen pages, several of them tools for the owner (Lab, Insights)."]),
+      "Done: owner tools moved into ⚙ Tools; the AI coach is a purple card; selects and buttons are styled; the song title shrinks so the bar stays one row."]),
+
+    ("27-learn-guitar", "Learn on guitar", "Learn (desktop)",
+     "The guitar view of a song in the learning room: string lanes in tab order (high e on top) sliding to the now line, over a fretboard.",
+     ["A gold ball bounces along the now line onto each note or chord as it is due.",
+      "Each fretted note shows its fret, and its left-hand finger in an amber badge (one finger per fret; the hand moves only when it must).",
+      "Chords (3+ strings) get a gold bracket, their name when it changes (Em, D/A, C/E) and a strum arrow: down on the beat, up between beats.",
+      "A chord box on the right shows the shape to hold now or next, with fingers, × for strings not played and o for open strings.",
+      "Rosewood fretboard with pearl inlays, ivory nut, metal frets, bronze and steel strings; the frets to hold light up with the finger badge. Notes turn green when played right."],
+     ["A busy accompaniment (this one strums every half beat) fills the lanes; a slower tempo or a smaller section helps.",
+      "Fingers are a suggestion from a simple rule; open chords sometimes get an unusual fingering."]),
+
+    ("28-learn-drums", "Learn on drums", "Learn (desktop)",
+     "The drum view of a song: a lane per kit piece (the kick has its own), a one-bar beat grid, and the kit.",
+     ["Falling gems per kit piece with beat lines (bars in gold) and the count at the side.",
+      "The beat grid: a row per piece, a column per 16th, counted 1 e & a 2 e & a…; a playhead, accents (>) and hits that flash; the count and bar shown big.",
+      "The kit seen from above lights each pad when it is due and when you hit it; on-screen pads below for playing without an e-kit."],
+     ["This example song has a sparse drum part; a full groove fills the grid (see evidence/instruments/learn-drums.png)."]),
 
     ("21-library", "Your songs (library)", "Learn (desktop)",
      "The song list for desktop Learn: a welcome with the four steps, \"continue where you left off\", and each song with Start / Continue, Results and Compose.",
@@ -189,17 +206,18 @@ for s in S:
         f.write(section_md(*s))
 
 # top README
-top = ["# KeySutra: UI and brand, as it is today", "",
+top = ["# KeySutra: UI and brand", "",
        "A picture of every screen, in tablet/desktop landscape and phone portrait, with what each one is for and what to look at in a redesign. "
        "Open **index.html** in a browser to see them all side by side.", "",
-       "Captured on 2026-12-05 from app 1.4.0 (the pages the Android app ships), with the three built-in songs, no hub and no MIDI keyboard. "
+       "Design system v2 (design-system/) applied on 2026-12-06. Captured from app 1.4.0 (the pages the Android app ships), with the three built-in songs, no hub and no MIDI keyboard. "
        "Landscape is 1480 × 924 (Galaxy Tab landscape, also a laptop window); portrait is a 390 × 844 phone. Long pages are captured whole.", "",
        "## The big picture", "",
-       "- **Two products in one.** The *Play app* (Android, for learners) is gold, calm and simple. *Studio, Learn and the tools* (desktop, for making videos and deep practice) are cyan/violet, dense and technical. They share a logo but little else.",
-       "- **Phones work, but are not designed for yet.** The sideways scrolling (Play player, desktop Learn, Library) and the off-screen settings sheet were fixed on 5 Dec 2026; the phone layouts are still the desktop ones squeezed down, and the Play top bar cuts the song title short.",
-       "- **Tablet screens are underused.** The song list and help page sit in a narrow column on a large dark screen.",
-       "- **The key instruction is too quiet.** In Practise, \"Press F♯4\" is small grey text.",
-       "- **Many pages are owner or developer tools** (Lab, Insights, Overlay) that learners never need; the desktop top bar lists about a dozen pages.", "",
+       "- **One product, one palette (done 6 Dec 2026).** Design system v2 is applied everywhere: obsidian and warm surfaces, gold for actions and selection, ivory text, blue for live signals, purple for the AI coach and the Composer. The tokens live in `apps/web/src/app/tokens.css` (a copy of `design-system/tokens.css`).",
+       "- **Navigation by the four pillars (done).** Learn · Perform · Create · Share on every desktop page; owner and developer pages are under ⚙ Tools.",
+       "- **Play app (done).** Song cards with a mastery ring and a Play / Resume pill; our own transport bar instead of the browser's video controls; the \"Press F♯4 · Finger 2\" prompt is a big pill over the keys; on phones Learn | Practise moves under the title so it is not cut short.",
+       "- **Guitar and drums (done).** The guitar view has a bouncing ball, finger numbers, chord names with strum arrows, a chord box and a wooden fretboard; the drum view has a kick lane, beat lines and a one-bar grid counted 1 e & a.",
+       "- **Traditional notation is hidden by default** in Learn; one button shows it.",
+       "- **Still open.** Tablet screens could use their width better (song list, help page); Studio's inspector and the Composer's song page keep their older layout inside the new colours; phone layouts of the desktop pages are still the desktop ones squeezed down.", "",
        "## Sections", ""]
 for g in groups:
     top += [f"### {g}", ""]
@@ -236,7 +254,7 @@ for g in groups:
 </section>''')
 toc = "".join(f'<a href="#{s[0]}">{e(s[1])}</a>' for s in S)
 page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KeySutra UI today</title>
+<title>KeySutra UI · design system v2</title>
 <style>
 :root {{ --bg:#0b0d14; --card:#141826; --line:#262c40; --text:#e8ecff; --muted:#8a93b8; --gold:#e3a04a; }}
 * {{ box-sizing:border-box; }}
@@ -261,7 +279,7 @@ ul {{ margin:0; padding-left:18px; }} li {{ margin:3px 0; }}
 </style></head><body>
 <header><h1>KeySutra: UI and brand, as it is today</h1>
 <p>Every screen in tablet/desktop landscape (1480 × 924) and phone portrait (390 × 844), captured from app 1.4.0 on 2026-12-05. Click a picture to open it full size.</p>
-<p>Biggest themes: two products with two looks (gold Play app vs cyan/violet Studio and Learn); phone layouts are squeezed desktop layouts; tablet screens are underused; Practise's key instruction is too quiet.</p></header>
+<p>Design system v2 applied on 6 Dec 2026: one palette, the four pillars, the new Play cards and prompt, and the guitar and drum views. Still open: tablet layouts and the older inner layouts of Studio and the Composer.</p></header>
 <nav>{toc}</nav>
 <main>{"".join(cards)}</main></body></html>'''
 with open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8") as f:

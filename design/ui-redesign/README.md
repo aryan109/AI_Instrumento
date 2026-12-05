@@ -1,22 +1,23 @@
-# KeySutra: UI and brand, as it is today
+# KeySutra: UI and brand
 
 A picture of every screen, in tablet/desktop landscape and phone portrait, with what each one is for and what to look at in a redesign. Open **index.html** in a browser to see them all side by side.
 
-Captured on 2026-12-05 from app 1.4.0 (the pages the Android app ships), with the three built-in songs, no hub and no MIDI keyboard. Landscape is 1480 × 924 (Galaxy Tab landscape, also a laptop window); portrait is a 390 × 844 phone. Long pages are captured whole.
+Design system v2 (design-system/) applied on 2026-12-06. Captured from app 1.4.0 (the pages the Android app ships), with the three built-in songs, no hub and no MIDI keyboard. Landscape is 1480 × 924 (Galaxy Tab landscape, also a laptop window); portrait is a 390 × 844 phone. Long pages are captured whole.
 
 ## The big picture
 
-- **Two products in one.** The *Play app* (Android, for learners) is gold, calm and simple. *Studio, Learn and the tools* (desktop, for making videos and deep practice) are cyan/violet, dense and technical. They share a logo but little else.
-- **Phones work, but are not designed for yet.** The sideways scrolling (Play player, desktop Learn, Library) and the off-screen settings sheet were fixed on 5 Dec 2026; the phone layouts are still the desktop ones squeezed down, and the Play top bar cuts the song title short.
-- **Tablet screens are underused.** The song list and help page sit in a narrow column on a large dark screen.
-- **The key instruction is too quiet.** In Practise, "Press F♯4" is small grey text.
-- **Many pages are owner or developer tools** (Lab, Insights, Overlay) that learners never need; the desktop top bar lists about a dozen pages.
+- **One product, one palette (done 6 Dec 2026).** Design system v2 is applied everywhere: obsidian and warm surfaces, gold for actions and selection, ivory text, blue for live signals, purple for the AI coach and the Composer. The tokens live in `apps/web/src/app/tokens.css` (a copy of `design-system/tokens.css`).
+- **Navigation by the four pillars (done).** Learn · Perform · Create · Share on every desktop page; owner and developer pages are under ⚙ Tools.
+- **Play app (done).** Song cards with a mastery ring and a Play / Resume pill; our own transport bar instead of the browser's video controls; the "Press F♯4 · Finger 2" prompt is a big pill over the keys; on phones Learn | Practise moves under the title so it is not cut short.
+- **Guitar and drums (done).** The guitar view has a bouncing ball, finger numbers, chord names with strum arrows, a chord box and a wooden fretboard; the drum view has a kick lane, beat lines and a one-bar grid counted 1 e & a.
+- **Traditional notation is hidden by default** in Learn; one button shows it.
+- **Still open.** Tablet screens could use their width better (song list, help page); Studio's inspector and the Composer's song page keep their older layout inside the new colours; phone layouts of the desktop pages are still the desktop ones squeezed down.
 
 ## Sections
 
 ### Brand
 
-- [Brand today](00-brand/README.md): The logo, colours and type the app uses now.
+- [Brand: design system v2](00-brand/README.md): The logo, colours and type the app uses since 6 Dec 2026 (design system v2, in design-system/: tokens.css, DESIGN_SYSTEM.md and the index.html showcase).
 
 ### Play app (Android tablet and phone)
 
@@ -41,6 +42,8 @@ Captured on 2026-12-05 from app 1.4.0 (the pages the Android app ships), with th
 ### Learn (desktop)
 
 - [Learn (desktop practice)](20-learn/README.md): The full practice room on a computer: sections on the left, the falling notes and sheet music in the middle, coaching and settings on the right.
+- [Learn on guitar](27-learn-guitar/README.md): The guitar view of a song in the learning room: string lanes in tab order (high e on top) sliding to the now line, over a fretboard.
+- [Learn on drums](28-learn-drums/README.md): The drum view of a song: a lane per kit piece (the kick has its own), a one-bar beat grid, and the kit.
 - [Your songs (library)](21-library/README.md): The song list for desktop Learn: a welcome with the four steps, "continue where you left off", and each song with Start / Continue, Results and Compose.
 - [Results](22-results/README.md): Practice results for one song: mastery by section, timing, accuracy over time, all attempts.
 

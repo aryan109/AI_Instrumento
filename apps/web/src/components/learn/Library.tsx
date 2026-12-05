@@ -9,6 +9,7 @@ import { exportLearningData, download } from './exportData';
 import { IMPORT_RIGHTS_NOTE } from '../privacy/notes';
 import Welcome from './Welcome';
 import LightDeviceHint from '../play/LightDeviceHint';
+import AppNav from '../nav/AppNav';
 
 type Row = { id: string; title: string; source: 'example' | 'import'; sub: string; position?: Position };
 
@@ -87,35 +88,7 @@ export default function Library() {
   return (
     <div className="library">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/" className="ghost">
-            ← Studio
-          </Link>
-          <Link href="/learn" className="ghost">
-            Learn
-          </Link>
-          <Link href="/play" className="ghost">
-            Play
-          </Link>
-          <Link href="/help" className="ghost">
-            Help
-          </Link>
-          <Link href="/compose" className="ghost">
-            Compose
-          </Link>
-          <Link href="/teach" className="ghost">
-            Classes
-          </Link>
-          <Link href="/insights" className="ghost">
-            Insights
-          </Link>
-          <Link href="/sync" className="ghost">
-            Sync
-          </Link>
-          <Link href="/privacy" className="ghost">
-            Privacy
-          </Link>
-        </nav>
+        <AppNav />
         <div className="learn-title">
           <strong>Your songs</strong>
           <span>Everything is saved on this device</span>

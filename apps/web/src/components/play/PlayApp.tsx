@@ -196,9 +196,15 @@ export default function PlayApp() {
   const card = (s: HubSong, status: React.ReactNode, disabled = false) => (
     <li key={s.id}>
       <button className="play-song" disabled={disabled} onClick={() => open(s.id)} data-testid="play-song" data-help="song">
-        <span className="t">{s.title}</span>
-        <span className="s">{status}</span>
-        {!disabled && learnedNote(s.id)}
+        <span className="mastery" style={{ ['--pct' as string]: `${Math.round((progress[s.id]?.share ?? 0) * 100)}%` }} aria-hidden="true">
+          {Math.round((progress[s.id]?.share ?? 0) * 100)}%
+        </span>
+        <span className="body">
+          <span className="t">{s.title}</span>
+          <span className="s">{status}</span>
+          {!disabled && learnedNote(s.id)}
+        </span>
+        {!disabled && <span className="go">{progress[s.id]?.updated ? 'Resume' : 'Play'}</span>}
       </button>
     </li>
   );
@@ -208,7 +214,7 @@ export default function PlayApp() {
       {!song && (
         <header className="play-top">
           <h1 className="brand-title">
-            <Logo size={30} /> KeySutra
+            <Logo size={30} /> <span className="ks-word">KEYSUTRA</span>
           </h1>
           <span className="grow" />
           <Link href="/help" className="ghost">
@@ -588,6 +594,22 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
   }, [mode, rate, savePlace]);
 
   const share = learnedShare(sections, prog);
+  // the transport bar (design system v2): our own play / pause, time and scrubber instead of the browser's
+  const [clock, setClock] = useState({ now: 0, dur: 0 });
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const tick = () => setClock({ now: v.currentTime, dur: Number.isFinite(v.duration) ? v.duration : 0 });
+    v.addEventListener('timeupdate', tick);
+    v.addEventListener('loadedmetadata', tick);
+    v.addEventListener('seeked', tick);
+    return () => {
+      v.removeEventListener('timeupdate', tick);
+      v.removeEventListener('loadedmetadata', tick);
+      v.removeEventListener('seeked', tick);
+    };
+  }, [src]);
+  const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const shownTok = mode === 'practise' ? (running || finished ? wait.step : -1) : cur;
   // the finger for each key to press now
   const litFingers = new Map<number, number>();
@@ -637,7 +659,6 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
         src={src ?? undefined}
         playsInline
         preload="metadata"
-        controls={mode === 'learn' && view !== 'letters'}
         className={view === 'letters' ? 'hidden-picture' : undefined}
         onLoadedMetadata={() => {
           const v = video.current;
@@ -654,6 +675,27 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
         data-testid="play-video"
         data-help="video"
       />
+      {mode === 'learn' && view !== 'letters' && (
+        <div className="play-transport" data-testid="play-transport">
+          <button className="tp-play" onClick={() => (playing ? video.current?.pause() : void video.current?.play())} aria-label={playing ? 'Pause' : 'Play'}>
+            {playing ? '❚❚' : '▶'}
+          </button>
+          <span className="play-time">{mmss(clock.now)}</span>
+          <input
+            type="range"
+            min={0}
+            max={clock.dur || 1}
+            step={0.1}
+            value={Math.min(clock.now, clock.dur || 1)}
+            onChange={(e) => {
+              if (video.current) video.current.currentTime = Number(e.target.value);
+            }}
+            aria-label="Position in the song"
+            style={{ ['--pct' as string]: `${clock.dur ? (clock.now / clock.dur) * 100 : 0}%` }}
+          />
+          <span className="play-time">{mmss(clock.dur)}</span>
+        </div>
+      )}
       {view !== 'video' && <NoteStrip tokens={tokens} current={shownTok} fingers={showFingers ? fingers : null} pitchOf={pitchOf} />}
       {resumed !== null && (
         <p className="play-resume" data-testid="play-resume">
@@ -712,7 +754,7 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
           {mic.state === 'error' && 'The microphone did not start on this device. Use the on-screen keys, a MIDI keyboard or the computer keys.'}
         </p>
       )}
-      <p className="play-status" aria-live="polite">
+      <p className={`play-status${mode === 'practise' && running && lit.length > 0 ? ' has-hud' : ''}`} aria-live="polite">
         {mode === 'learn' && (view === 'video' ? 'Watch the lit keys, then switch to Practise.' : 'Follow the letters, then switch to Practise.')}
         {mode === 'practise' && running && lit.length > 0 && `Press ${lit.map(noteName).join(' + ')}`}
         {mode === 'practise' && running && !lit.length && 'Well done…'}
@@ -735,6 +777,18 @@ function Player({ song, bundled, kept, online, onKeptChange, onBack, onPlaying }
         ))}
       </nav>
 
+      {mode === 'practise' && running && lit.length > 0 && (
+        <div className="play-hud" data-testid="play-hud" aria-hidden>
+          {lit.map((p) => litFingers.get(p)).filter((f): f is number => f !== undefined).slice(0, 1).map((f) => (
+            <span key={f} className="hud-finger">{f}</span>
+          ))}
+          <b>
+            Press <em>{lit.map(noteName).join(' + ')}</em>
+          </b>
+          {lit.some((p) => litFingers.has(p)) && <span className="hud-sub">Finger {lit.map((p) => litFingers.get(p)).filter(Boolean).join(' + ')}</span>}
+          <span className="hud-sub">{micOn ? 'Waiting for your piano' : 'Waiting for the key'}</span>
+        </div>
+      )}
       <div data-help="keys">
         <Keys lo={range.lo} hi={range.hi} lit={lit} fingers={litFingers} flash={flash} onPress={onPress} />
       </div>

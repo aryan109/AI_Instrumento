@@ -7,6 +7,7 @@ import { openLibraryStore, openResultsStore, type LearnResult, type Position } f
 import { loadSong, type Song } from './songs';
 import { STAGE_LABEL } from './CoachPanel';
 import { exportLearningData, download } from './exportData';
+import AppNav from '../nav/AppNav';
 
 const pct = (x?: number) => (x === undefined ? '–' : `${Math.round(x * 100)}%`);
 const MODE_LABEL: Record<string, string> = { learn: 'Learn', practise: 'Practise', test: 'Test', rhythm: 'Rhythm' };
@@ -112,16 +113,13 @@ export default function Results() {
   return (
     <div className="results">
       <header className="learn-top">
-        <nav className="learn-nav">
-          <Link href="/library" className="ghost">
-            ← Library
-          </Link>
+        <AppNav>
           {song && (
             <Link href={`/learn?song=${encodeURIComponent(song.id)}`} className="ghost">
               Practise
             </Link>
           )}
-        </nav>
+        </AppNav>
         <div className="learn-title">
           <strong>Results{song ? ` · ${song.title}` : ''}</strong>
           <span>

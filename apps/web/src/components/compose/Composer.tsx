@@ -38,6 +38,7 @@ import type { Timeline } from '@keysutra/timeline-schema';
 import { importMidi, listExamples, loadSong } from '../learn/songs';
 import { defaultGrid, requestAnalysis, type Grid } from '../analysis/songAnalysis';
 import { ComposerPlayer, PART_LABELS, type PartId } from './playback';
+import AppNav from '../nav/AppNav';
 
 interface Saved {
   roles: (Role | undefined)[];
@@ -553,17 +554,7 @@ export default function Composer() {
 function Header({ title }: { title?: string }) {
   return (
     <header className="learn-top">
-      <nav className="learn-nav">
-        <Link href="/library" className="ghost">
-          ← Songs
-        </Link>
-        <Link href="/perform" className="ghost">
-          Perform
-        </Link>
-        <Link href="/compose" className="ghost">
-          Compose
-        </Link>
-      </nav>
+      <AppNav />
       <div className="learn-title">
         <strong>{title ?? 'Composer'}</strong>
         <span>Chords, guitar and drums from your playing — suggestions to change</span>

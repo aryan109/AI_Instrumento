@@ -125,6 +125,22 @@ for (const size of ['landscape', 'portrait']) {
   });
   await page.browserContext().close();
 }
+// the guitar and drum views, a few seconds into Learn
+for (const [dir, inst] of [['27-learn-guitar', 'guitar'], ['28-learn-drums', 'drums']]) {
+  if (ONLY && !ONLY.test(dir)) continue;
+  for (const size of ['landscape', 'portrait']) {
+    const page = await newPage(size, false);
+    await step(dir, async () => {
+      await page.goto(`http://tauri.localhost/learn?song=${encodeURIComponent('example:jan gan man.mid')}&instrument=${inst}`, { waitUntil: 'networkidle2', timeout: 30000 });
+      await page.waitForSelector(`[data-testid="${inst}-stage"]`, { timeout: 20000 });
+      await sleep(1500);
+      await jsClick(page, '.learn-controls .play');
+      await sleep(6000);
+      await shot(page, dir, size);
+    });
+    await page.browserContext().close();
+  }
+}
 console.log('PROBLEMS', problems.length ? problems.join('\n') : 'none');
 await browser.close();
 server.close();
