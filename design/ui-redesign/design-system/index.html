@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeySutra Design System & Modern UI Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--ks-bg-canvas);
+      color: var(--ks-text-primary);
+      font-family: var(--ks-font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient top glow */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 980px;
+      height: 440px;
+      background: radial-gradient(ellipse at center, rgba(205, 151, 83, 0.14) 0%, rgba(112, 68, 180, 0.06) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* --- Showcase Shell Header --- */
+    .shell-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(5, 5, 7, 0.86);
+      border-bottom: 1px solid var(--ks-border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-lockup img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 10px rgba(205, 151, 83, 0.35));
+    }
+
+    .brand-name {
+      font-family: var(--ks-font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ks-ivory);
+      line-height: 1.1;
+    }
+
+    .brand-tagline {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--ks-gold);
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .showcase-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      padding: 4px;
+      border-radius: var(--ks-radius-pill);
+    }
+
+    .showcase-tab {
+      border: none;
+      background: transparent;
+      color: var(--ks-text-secondary);
+      font-family: var(--ks-font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: var(--ks-radius-pill);
+      cursor: pointer;
+      transition: all var(--ks-dur-fast) var(--ks-ease-out);
+    }
+
+    .showcase-tab:hover { color: var(--ks-ivory); }
+
+    .showcase-tab.active {
+      background: var(--ks-grad-gold);
+      color: var(--ks-text-on-gold);
+      font-weight: 600;
+      box-shadow: var(--ks-glow-gold);
+    }
+
+    .version-pill {
+      font-family: var(--ks-font-mono);
+      font-size: 11px;
+      color: var(--ks-gold);
+      background: var(--ks-gold-soft);
+      border: 1px solid var(--ks-border-gold);
+      padding: 5px 12px;
+      border-radius: var(--ks-radius-pill);
+    }
+
+    /* --- Main Container --- */
+    .main-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 32px 28px 80px;
+    }
+
+    .tab-panel { display: none; animation: fadeIn 240ms var(--ks-ease-out); }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-heading h2 {
+      font-family: var(--ks-font-display);
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: var(--ks-ivory);
+      font-weight: 600;
+    }
+
+    .section-heading span {
+      font-size: 13px;
+      color: var(--ks-text-muted);
+    }
+
+    .block-gap { margin-top: 40px; }
+
+    /* --- Reusable KeySutra UI Components --- */
+    .ks-card {
+      background: var(--ks-bg-surface-2);
+      background-image: var(--ks-grad-card);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-lg);
+      padding: 20px;
+      box-shadow: var(--ks-shadow-sm);
+    }
+
+    .ks-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--ks-font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: var(--ks-radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--ks-dur-fast) var(--ks-ease-out);
+      white-space: nowrap;
+    }
+
+    .ks-btn-primary {
+      background: var(--ks-grad-gold);
+      color: var(--ks-text-on-gold);
+      box-shadow: 0 4px 16px rgba(205, 151, 83, 0.25);
+    }
+    .ks-btn-primary:hover {
+      background: var(--ks-grad-gold-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(235, 137, 45, 0.35);
+    }
+
+    .ks-btn-secondary {
+      background: var(--ks-bg-surface-3);
+      color: var(--ks-ivory);
+      border-color: var(--ks-border-default);
+    }
+    .ks-btn-secondary:hover {
+      border-color: var(--ks-border-gold);
+      background: var(--ks-bg-surface-4);
+    }
+
+    .ks-btn-gold-outline {
+      background: var(--ks-gold-soft);
+      color: var(--ks-gold);
+      border-color: var(--ks-border-gold);
+    }
+    .ks-btn-gold-outline:hover {
+      background: rgba(205, 151, 83, 0.22);
+      color: var(--ks-ivory);
+    }
+
+    .ks-btn-ai {
+      background: linear-gradient(135deg, #7044b4 0%, #583593 100%);
+      color: #fff;
+      border-color: rgba(164, 127, 224, 0.35);
+      box-shadow: var(--ks-glow-purple);
+    }
+    .ks-btn-ai:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .ks-btn-live {
+      background: var(--ks-live-bg);
+      color: #63c5ec;
+      border-color: var(--ks-border-blue);
+    }
+
+    .ks-btn-ghost {
+      background: transparent;
+      color: var(--ks-text-secondary);
+      border-color: transparent;
+    }
+    .ks-btn-ghost:hover {
+      background: var(--ks-bg-surface-3);
+      color: var(--ks-ivory);
+    }
+
+    .ks-btn-danger {
+      background: var(--ks-danger-soft);
+      color: #ff8b96;
+      border-color: rgba(226, 85, 99, 0.35);
+    }
+
+    .ks-btn-sm { padding: 6px 12px; font-size: 12px; border-radius: var(--ks-radius-xs); }
+    .ks-btn-pill { border-radius: var(--ks-radius-pill); }
+
+    /* Custom Styled Select */
+    .ks-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .ks-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--ks-bg-surface-3);
+      color: var(--ks-ivory);
+      border: 1px solid var(--ks-border-default);
+      border-radius: var(--ks-radius-sm);
+      font-family: var(--ks-font-sans);
+      font-size: 13px;
+      padding: 8px 34px 8px 12px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color var(--ks-dur-fast);
+    }
+    .ks-select:hover, .ks-select:focus { border-color: var(--ks-gold); }
+    .ks-select-wrap::after {
+      content: "▾";
+      position: absolute;
+      right: 11px;
+      font-size: 11px;
+      color: var(--ks-gold);
+      pointer-events: none;
+    }
+
+    /* Custom Slider */
+    .ks-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--ks-blue) 50%, var(--ks-bg-surface-4) 50%);
+      outline: none;
+    }
+    .ks-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--ks-ivory);
+      border: 2px solid var(--ks-blue);
+      box-shadow: 0 0 10px rgba(28, 143, 190, 0.6);
+      cursor: pointer;
+    }
+
+    /* Segmented Control */
+    .ks-segmented {
+      display: inline-flex;
+      background: var(--ks-bg-surface-1);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+    .ks-seg-item {
+      border: none;
+      background: transparent;
+      color: var(--ks-text-secondary);
+      font-family: var(--ks-font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all var(--ks-dur-fast);
+    }
+    .ks-seg-item.active {
+      background: var(--ks-gold-soft);
+      color: var(--ks-ivory);
+      border: 1px solid var(--ks-border-gold);
+      font-weight: 600;
+    }
+
+    /* Pills & Badges */
+    .ks-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--ks-radius-pill);
+      letter-spacing: 0.03em;
+    }
+    .ks-pill-gold { background: var(--ks-gold-soft); color: var(--ks-gold); border: 1px solid var(--ks-border-gold); }
+    .ks-pill-blue { background: var(--ks-live-bg); color: #67ccf2; border: 1px solid var(--ks-border-blue); }
+    .ks-pill-purple { background: var(--ks-ai-bg); color: #c4a6f7; border: 1px solid var(--ks-border-purple); }
+    .ks-pill-green { background: var(--ks-success-soft); color: #66dfb0; border: 1px solid rgba(47, 185, 124, 0.35); }
+
+    /* Custom Toggle Switch */
+    .ks-switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+    .ks-switch input { opacity: 0; width: 0; height: 0; }
+    .ks-switch-track {
+      position: absolute;
+      inset: 0;
+      background: var(--ks-bg-surface-4);
+      border: 1px solid var(--ks-border-default);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .ks-switch-track::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: var(--ks-text-secondary);
+      transition: 0.2s;
+    }
+    .ks-switch input:checked + .ks-switch-track {
+      background: var(--ks-gold-soft);
+      border-color: var(--ks-gold);
+    }
+    .ks-switch input:checked + .ks-switch-track::before {
+      transform: translateX(18px);
+      background: var(--ks-gold);
+    }
+
+    /* --- Tab 1: Design System --- */
+    .hero-brand-card {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 28px;
+      align-items: center;
+      background: linear-gradient(135deg, #0d0b0f 0%, #151116 60%, #09080b 100%);
+      border: 1px solid var(--ks-border-gold);
+      border-radius: var(--ks-radius-xl);
+      padding: 32px 36px;
+      box-shadow: var(--ks-shadow-md), inset 0 1px 0 rgba(246, 231, 207, 0.08);
+    }
+    .hero-brand-card h1 {
+      font-family: var(--ks-font-display);
+      font-size: 36px;
+      letter-spacing: 0.14em;
+      color: var(--ks-ivory);
+    }
+    .hero-brand-card .tagline-lg {
+      color: var(--ks-gold);
+      letter-spacing: 0.26em;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 6px 0 16px;
+    }
+    .hero-brand-card p {
+      color: var(--ks-text-secondary);
+      font-size: 14px;
+      max-width: 560px;
+    }
+    .hero-logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(205, 151, 83, 0.16) 0%, rgba(5, 5, 7, 0.9) 70%);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-lg);
+      padding: 24px;
+      min-height: 170px;
+    }
+    .hero-logo-box img {
+      max-height: 130px;
+      filter: drop-shadow(0 8px 24px rgba(205, 151, 83, 0.3));
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+    }
+    .swatch-card {
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform var(--ks-dur-fast), border-color var(--ks-dur-fast);
+    }
+    .swatch-card:hover { transform: translateY(-3px); border-color: var(--ks-border-gold); }
+    .swatch-color { height: 78px; position: relative; }
+    .swatch-copy {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      font-size: 10px;
+      font-family: var(--ks-font-mono);
+      background: rgba(5, 5, 7, 0.72);
+      color: var(--ks-ivory);
+      padding: 2px 7px;
+      border-radius: 99px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .swatch-card:hover .swatch-copy { opacity: 1; }
+    .swatch-meta { padding: 12px; }
+    .swatch-name { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--ks-ivory); }
+    .swatch-hex { font-family: var(--ks-font-mono); font-size: 11px; color: var(--ks-gold); margin: 2px 0 6px; }
+    .swatch-role { font-size: 11px; color: var(--ks-text-muted); line-height: 1.35; }
+
+    .surface-ramp {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .surface-chip {
+      border-radius: var(--ks-radius-sm);
+      border: 1px solid var(--ks-border-subtle);
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .surface-chip code { font-family: var(--ks-font-mono); font-size: 11px; color: var(--ks-text-muted); }
+
+    .ds-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .type-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--ks-border-subtle);
+    }
+    .type-row:last-child { border-bottom: none; }
+    .type-label {
+      font-family: var(--ks-font-mono);
+      font-size: 11px;
+      color: var(--ks-gold);
+      margin-bottom: 4px;
+    }
+
+    .kit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* --- Realistic Sleek Virtual Piano Component --- */
+    .ks-piano {
+      position: relative;
+      display: flex;
+      height: 118px;
+      background: #080709;
+      padding: 5px 5px 7px;
+      border-radius: var(--ks-radius-md);
+      border: 1px solid var(--ks-border-gold);
+      box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.5);
+      user-select: none;
+      overflow: hidden;
+    }
+    .ks-piano-white {
+      flex: 1;
+      position: relative;
+      background: linear-gradient(180deg, #ede0cc 0%, #f6e7cf 18%, #efe0c7 92%, #d5c1a3 100%);
+      border: 1px solid rgba(5, 5, 7, 0.35);
+      border-radius: 0 0 6px 6px;
+      margin: 0 1px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 7px;
+      font-family: var(--ks-font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: #6b5e4f;
+      cursor: pointer;
+      transition: transform 60ms, background 100ms, box-shadow 100ms;
+    }
+    .ks-piano-white:active, .ks-piano-white.pressed {
+      transform: translateY(2px);
+      background: linear-gradient(180deg, #279fd0 0%, #1c8fbe 100%);
+      color: #fff;
+      box-shadow: var(--ks-glow-blue);
+    }
+    .ks-piano-black {
+      position: absolute;
+      top: 5px;
+      width: 4.8%;
+      height: 62%;
+      background: linear-gradient(180deg, #26232a 0%, #0e0d11 75%, #1c1920 100%);
+      border: 1px solid rgba(246, 231, 207, 0.14);
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      z-index: 3;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 8px;
+      transition: transform 60ms, background 100ms;
+    }
+    .ks-piano-black.lit-blue {
+      background: linear-gradient(180deg, #32b2e6 0%, #1c8fbe 75%, #146a8e 100%);
+      border-color: #8ee0ff;
+      box-shadow: 0 0 22px rgba(28, 143, 190, 0.85);
+    }
+    .finger-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--ks-grad-gold);
+      color: var(--ks-text-on-gold);
+      font-family: var(--ks-font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    /* --- Mockup Browser / Device Frames --- */
+    .device-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.72fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .device-frame {
+      background: var(--ks-bg-canvas);
+      border: 1px solid var(--ks-border-gold);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--ks-shadow-lg), 0 0 40px rgba(205, 151, 83, 0.08);
+    }
+
+    .device-bar {
+      background: var(--ks-bg-surface-1);
+      border-bottom: 1px solid var(--ks-border-subtle);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ks-text-muted);
+      font-family: var(--ks-font-mono);
+    }
+
+    .device-dots { display: flex; gap: 6px; }
+    .device-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ks-bg-surface-4); display: block; }
+    .device-dots i:first-child { background: rgba(205, 151, 83, 0.55); }
+
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: var(--ks-bg-surface-1);
+      border-bottom: 1px solid var(--ks-border-subtle);
+      gap: 12px;
+    }
+
+    .nav-pillars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--ks-bg-surface-2);
+      padding: 3px;
+      border-radius: var(--ks-radius-pill);
+      border: 1px solid var(--ks-border-subtle);
+    }
+    .nav-pillar {
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ks-text-secondary);
+      border-radius: var(--ks-radius-pill);
+      cursor: pointer;
+    }
+    .nav-pillar.active {
+      background: var(--ks-gold-soft);
+      color: var(--ks-ivory);
+      border: 1px solid var(--ks-border-gold);
+      font-weight: 600;
+    }
+
+    /* --- Play App Stage --- */
+    .stage-canvas {
+      position: relative;
+      height: 225px;
+      background: radial-gradient(ellipse at 50% 95%, rgba(28, 143, 190, 0.22) 0%, rgba(205, 151, 83, 0.08) 40%, #050507 82%);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .stage-grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to right, rgba(246, 231, 207, 0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(246, 231, 207, 0.03) 1px, transparent 1px);
+      background-size: 48px 40px;
+      pointer-events: none;
+    }
+
+    .falling-note {
+      position: absolute;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #050507;
+    }
+    .note-gold {
+      background: linear-gradient(180deg, #f6e7cf 0%, #cd9753 55%, #eb892d 100%);
+      box-shadow: 0 0 18px rgba(235, 137, 45, 0.55);
+    }
+    .note-blue {
+      background: linear-gradient(180deg, #9ce6ff 0%, #1c8fbe 100%);
+      box-shadow: 0 0 18px rgba(28, 143, 190, 0.7);
+      color: #04131a;
+    }
+    .note-purple {
+      background: linear-gradient(180deg, #c6a8ff 0%, #7044b4 100%);
+      box-shadow: 0 0 18px rgba(112, 68, 180, 0.65);
+      color: #fff;
+    }
+
+    .stage-hud-prompt {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 11, 14, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--ks-border-gold-strong);
+      border-radius: var(--ks-radius-pill);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--ks-glow-gold);
+      z-index: 5;
+    }
+
+    .stage-custom-transport {
+      position: relative;
+      z-index: 4;
+      background: linear-gradient(180deg, transparent 0%, rgba(5, 5, 7, 0.92) 45%);
+      padding: 18px 14px 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .scrubber-bar {
+      flex: 1;
+      height: 5px;
+      background: rgba(246, 231, 207, 0.14);
+      border-radius: 99px;
+      position: relative;
+    }
+    .scrubber-fill {
+      width: 28%;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--ks-grad-gold);
+      position: relative;
+    }
+    .scrubber-fill::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: -4px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--ks-ivory);
+      border: 2px solid var(--ks-amber);
+      box-shadow: var(--ks-glow-gold);
+    }
+
+    /* Section chips strip */
+    .section-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .sec-chip {
+      min-width: 56px;
+      padding: 7px 9px;
+      border-radius: var(--ks-radius-sm);
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      text-align: center;
+      cursor: pointer;
+    }
+    .sec-chip.active {
+      background: var(--ks-gold-soft);
+      border-color: var(--ks-gold);
+      box-shadow: inset 0 0 12px rgba(205, 151, 83, 0.18);
+    }
+    .sec-chip.done {
+      border-color: rgba(47, 185, 124, 0.45);
+      background: var(--ks-success-soft);
+    }
+    .sec-chip strong { display: block; font-size: 13px; color: var(--ks-ivory); }
+    .sec-chip small { font-size: 10px; color: var(--ks-text-muted); }
+
+    /* Song Card */
+    .song-card {
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: all var(--ks-dur-fast);
+    }
+    .song-card:hover {
+      border-color: var(--ks-border-gold);
+      background: var(--ks-bg-surface-3);
+    }
+    .progress-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ks-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ks-ivory);
+      flex-shrink: 0;
+    }
+
+    /* --- Tab 3: Desktop Learn 3-Pane Workspace --- */
+    .learn-grid {
+      display: grid;
+      grid-template-columns: 225px 1fr 270px;
+      min-height: 670px;
+    }
+    .learn-left {
+      background: var(--ks-bg-surface-1);
+      border-right: 1px solid var(--ks-border-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .learn-center {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(205, 151, 83, 0.05) 0%, transparent 55%);
+    }
+    .learn-right {
+      background: var(--ks-bg-surface-1);
+      border-left: 1px solid var(--ks-border-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sec-row-item {
+      padding: 10px 12px;
+      border-radius: var(--ks-radius-sm);
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .sec-row-item.active {
+      background: var(--ks-gold-soft);
+      border-color: var(--ks-gold);
+    }
+
+    .mode-stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .mode-step {
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-sm);
+      padding: 9px 10px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ks-text-secondary);
+      cursor: pointer;
+      transition: all var(--ks-dur-fast);
+    }
+    .mode-step.active {
+      background: var(--ks-grad-gold);
+      color: var(--ks-text-on-gold);
+      font-weight: 700;
+      border-color: transparent;
+      box-shadow: var(--ks-glow-gold);
+    }
+
+    .sheet-strip {
+      background: #f6eedf;
+      border-radius: var(--ks-radius-md);
+      padding: 12px 18px;
+      border: 1px solid var(--ks-border-gold);
+      color: #1a1612;
+    }
+
+    .ai-coach-card {
+      background: var(--ks-grad-ai);
+      border: 1px solid var(--ks-border-purple);
+      border-radius: var(--ks-radius-md);
+      padding: 14px;
+    }
+
+    /* Letters View Box */
+    .letters-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 16px;
+      background: var(--ks-bg-surface-2);
+      border: 1px solid var(--ks-border-subtle);
+      border-radius: var(--ks-radius-md);
+    }
+    .letter-tile {
+      width: 48px;
+      padding: 8px 4px;
+      border-radius: var(--ks-radius-sm);
+      background: var(--ks-bg-surface-3);
+      border: 1px solid var(--ks-border-subtle);
+      text-align: center;
+    }
+    .letter-tile.active {
+      background: var(--ks-grad-gold);
+      color: var(--ks-text-on-gold);
+      border-color: transparent;
+      box-shadow: var(--ks-glow-gold);
+    }
+    .letter-tile strong { display: block; font-size: 16px; }
+    .letter-tile small { font-size: 11px; color: var(--ks-gold); font-family: var(--ks-font-mono); }
+    .letter-tile.active small { color: var(--ks-text-on-gold); font-weight: 700; }
+
+    /* Toast */
+    .copy-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ks-bg-surface-3);
+      border: 1px solid var(--ks-gold);
+      color: var(--ks-ivory);
+      padding: 10px 18px;
+      border-radius: var(--ks-radius-pill);
+      font-size: 13px;
+      box-shadow: var(--ks-shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .copy-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Responsive adjustments */
+    @media (max-width: 1120px) {
+      .palette-grid { grid-template-columns: repeat(3, 1fr); }
+      .hero-brand-card, .ds-two-col, .device-grid, .learn-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell-header">
+    <div class="brand-lockup">
+      <img src="../00-brand/logo-mark.png" alt="KeySutra Logo" />
+      <div>
+        <div class="brand-name">KEYSUTRA</div>
+        <div class="brand-tagline">LEARN • PERFORM • CREATE • SHARE</div>
+      </div>
+    </div>
+
+    <nav class="showcase-tabs" role="tablist">
+      <button class="showcase-tab active" data-tab="system">1. Design System</button>
+      <button class="showcase-tab" data-tab="play">2. Play App (Tablet & Phone)</button>
+      <button class="showcase-tab" data-tab="learn">3. Learn Workspace (Desktop)</button>
+      <button class="showcase-tab" data-tab="studio">4. Studio, Composer & Library</button>
+    </nav>
+
+    <div class="version-pill">Design System v2.0</div>
+  </header>
+
+  <main class="main-wrap">
+
+    <!-- ===================================================================
+         TAB 1: DESIGN SYSTEM
+         =================================================================== -->
+    <section id="tab-system" class="tab-panel active">
+      <div class="hero-brand-card">
+        <div>
+          <span class="ks-pill ks-pill-gold" style="margin-bottom: 12px;">Unified Brand Architecture</span>
+          <h1>KEYSUTRA</h1>
+          <div class="tagline-lg">LEARN • PERFORM • CREATE • SHARE</div>
+          <p>
+            One cohesive visual language across Android Play, Desktop Learn, Studio, and Teaching. Built on warm Obsidian surfaces, Metallic Gold actions, Warm Ivory typography, Electric Blue live note signals, and Electric Purple AI assistance.
+          </p>
+        </div>
+        <div class="hero-logo-box">
+          <img src="../00-brand/logo-mark.png" alt="KeySutra Metallic Infinity Piano Logo" />
+        </div>
+      </div>
+
+      <!-- Core Palette -->
+      <div class="block-gap">
+        <div class="section-heading">
+          <h2>Core Brand Palette</h2>
+          <span>Click any swatch to copy hex code</span>
+        </div>
+        <div class="palette-grid">
+          <div class="swatch-card" data-copy="#050507">
+            <div class="swatch-color" style="background:#050507; border-bottom:1px solid rgba(246,231,207,0.1);">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">OBSIDIAN</div>
+              <div class="swatch-hex">#050507</div>
+              <div class="swatch-role">Primary app canvas, stage backdrop, black keys</div>
+            </div>
+          </div>
+          <div class="swatch-card" data-copy="#CD9753">
+            <div class="swatch-color" style="background:#CD9753;">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">METALLIC GOLD</div>
+              <div class="swatch-hex">#CD9753</div>
+              <div class="swatch-role">Primary brand accent, active tabs, mastery rings</div>
+            </div>
+          </div>
+          <div class="swatch-card" data-copy="#F6E7CF">
+            <div class="swatch-color" style="background:#F6E7CF;">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">WARM IVORY</div>
+              <div class="swatch-hex">#F6E7CF</div>
+              <div class="swatch-role">Primary headings, readable ink, white piano keys</div>
+            </div>
+          </div>
+          <div class="swatch-card" data-copy="#EB892D">
+            <div class="swatch-color" style="background:#EB892D;">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">AMBER</div>
+              <div class="swatch-hex">#EB892D</div>
+              <div class="swatch-role">CTA gradient warmth, finger badges, loop glow</div>
+            </div>
+          </div>
+          <div class="swatch-card" data-copy="#7044B4">
+            <div class="swatch-color" style="background:#7044B4;">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ELECTRIC PURPLE</div>
+              <div class="swatch-hex">#7044B4</div>
+              <div class="swatch-role">Sutra AI Coach, Composer, Studio creative FX</div>
+            </div>
+          </div>
+          <div class="swatch-card" data-copy="#1C8FBE">
+            <div class="swatch-color" style="background:#1C8FBE;">
+              <span class="swatch-copy">Copy</span>
+            </div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ELECTRIC BLUE</div>
+              <div class="swatch-hex">#1C8FBE</div>
+              <div class="swatch-role">Lit target keys, live MIDI/mic input, scrubber</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-ramp">
+          <div class="surface-chip" style="background:#050507;"><span>Canvas</span><code>#050507</code></div>
+          <div class="surface-chip" style="background:#0C0B0E;"><span>Surface 1</span><code>#0C0B0E</code></div>
+          <div class="surface-chip" style="background:#141217;"><span>Surface 2</span><code>#141217</code></div>
+          <div class="surface-chip" style="background:#1D1A21;"><span>Surface 3</span><code>#1D1A21</code></div>
+          <div class="surface-chip" style="background:#27232C;"><span>Surface 4</span><code>#27232C</code></div>
+        </div>
+      </div>
+
+      <!-- Typography & Component Kit -->
+      <div class="block-gap ds-two-col">
+        <div class="ks-card">
+          <div class="section-heading">
+            <h2>Typography Scale</h2>
+            <span>Cinzel + Outfit + JetBrains Mono</span>
+          </div>
+          <div class="type-row">
+            <div class="type-label">Display / Brand (Cinzel 700)</div>
+            <div style="font-family:var(--ks-font-display); font-size:28px; letter-spacing:0.1em;">JAN GAN MAN</div>
+          </div>
+          <div class="type-row">
+            <div class="type-label">Section Heading (Outfit 600)</div>
+            <div style="font-size:20px; font-weight:600;">Continue where you left off</div>
+          </div>
+          <div class="type-row">
+            <div class="type-label">Body / Guidance (Outfit 400)</div>
+            <div style="font-size:14px; color:var(--ks-text-secondary);">Watch the lit keys, then switch to Practise. KeySutra waits at each note until you play it on screen, MIDI, or via microphone.</div>
+          </div>
+          <div class="type-row">
+            <div class="type-label">Musical Telemetry (JetBrains Mono 500)</div>
+            <div style="font-family:var(--ks-font-mono); font-size:13px; color:var(--ks-gold);">Db MAJOR • 100 BPM • 4/4 • 131 NOTES • 0 ms LATENCY</div>
+          </div>
+        </div>
+
+        <div class="ks-card">
+          <div class="section-heading">
+            <h2>Modern Controls (Zero Native Inputs)</h2>
+            <span>Replaces raw HTML buttons & selects</span>
+          </div>
+          <div class="kit-row">
+            <button class="ks-btn ks-btn-primary">▶ Play Section 1</button>
+            <button class="ks-btn ks-btn-gold-outline">↻ Loop</button>
+            <button class="ks-btn ks-btn-ai">✦ AI Compose</button>
+            <button class="ks-btn ks-btn-live">🎤 Mic Listening</button>
+            <button class="ks-btn ks-btn-secondary">Calibrate</button>
+            <button class="ks-btn ks-btn-danger">Reset</button>
+          </div>
+          <div class="kit-row">
+            <div class="ks-segmented">
+              <button class="ks-seg-item active">Learn</button>
+              <button class="ks-seg-item">Practise</button>
+              <button class="ks-seg-item">Test</button>
+              <button class="ks-seg-item">Rhythm</button>
+            </div>
+            <div class="ks-select-wrap">
+              <select class="ks-select">
+                <option>Medium (6 to 16 notes)</option>
+                <option>Small (4 to 8 notes)</option>
+                <option>Whole phrases</option>
+              </select>
+            </div>
+          </div>
+          <div class="kit-row" style="justify-content: space-between; margin-bottom: 12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-size:12px; color:var(--ks-text-secondary);">Tempo 75%</span>
+              <input type="range" class="ks-slider" min="40" max="120" value="75" style="width:150px;" />
+              <span style="font-family:var(--ks-font-mono); font-size:12px; color:var(--ks-ivory);">75 BPM</span>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ks-text-secondary);">
+              <span class="ks-switch"><input type="checkbox" checked /><span class="ks-switch-track"></span></span>
+              Finger numbers
+            </label>
+          </div>
+          <div class="kit-row" style="margin-bottom:0;">
+            <span class="ks-pill ks-pill-gold">★ Royal Gold Theme</span>
+            <span class="ks-pill ks-pill-blue">MIDI Connected</span>
+            <span class="ks-pill ks-pill-purple">Sutra AI Coach</span>
+            <span class="ks-pill ks-pill-green">✓ 96% Mastered</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Piano Component Specimen -->
+      <div class="block-gap ks-card">
+        <div class="section-heading">
+          <h2>Interactive Tactile Piano Component</h2>
+          <span>Warm Ivory keys, Obsidian sharps, Electric Blue target highlight & Gold finger badge (click keys)</span>
+        </div>
+        <div class="ks-piano" id="specimen-piano">
+          <div class="ks-piano-white">C4</div>
+          <div class="ks-piano-white">D4</div>
+          <div class="ks-piano-white">E4</div>
+          <div class="ks-piano-white">F4</div>
+          <div class="ks-piano-white">G4</div>
+          <div class="ks-piano-white">A4</div>
+          <div class="ks-piano-white">B4</div>
+          <div class="ks-piano-white">C5</div>
+          <div class="ks-piano-white">D5</div>
+          <div class="ks-piano-white">E5</div>
+          <div class="ks-piano-white">F5</div>
+          <div class="ks-piano-white">G5</div>
+          <div class="ks-piano-white">A5</div>
+          <div class="ks-piano-white">B5</div>
+          <!-- Black keys -->
+          <div class="ks-piano-black" style="left:4.9%;"></div>
+          <div class="ks-piano-black" style="left:12.1%;"></div>
+          <div class="ks-piano-black lit-blue" style="left:26.3%;"><span class="finger-dot">2</span></div>
+          <div class="ks-piano-black" style="left:33.5%;"></div>
+          <div class="ks-piano-black" style="left:40.7%;"></div>
+          <div class="ks-piano-black" style="left:55.0%;"></div>
+          <div class="ks-piano-black" style="left:62.1%;"></div>
+          <div class="ks-piano-black" style="left:76.3%;"></div>
+          <div class="ks-piano-black" style="left:83.5%;"></div>
+          <div class="ks-piano-black" style="left:90.7%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: PLAY APP (TABLET & PHONE)
+         =================================================================== -->
+    <section id="tab-play" class="tab-panel">
+      <div class="section-heading">
+        <h2>Play App Redesign (Android Tablet & Phone)</h2>
+        <span>Interactive modes: switch Learn / Practise / Letters and inspect the fixed mobile header</span>
+      </div>
+
+      <!-- Modern Song List Preview -->
+      <div class="device-frame" style="margin-bottom: 26px;">
+        <div class="device-bar">
+          <div class="device-dots"><i></i><i></i><i></i></div>
+          <span>PLAY APP • SONG LIBRARY (TABLET LANDSCAPE)</span>
+          <span>v2.0 Obsidian Gold</span>
+        </div>
+        <div class="app-topbar">
+          <div class="brand-lockup">
+            <img src="../00-brand/logo-mark.png" alt="KeySutra" style="width:30px;height:30px;" />
+            <span class="brand-name" style="font-size:15px;">KEYSUTRA</span>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span class="ks-pill ks-pill-blue">🎤 Mic Ready</span>
+            <button class="ks-btn ks-btn-secondary ks-btn-sm">Help & Guides</button>
+          </div>
+        </div>
+        <div style="padding: 22px; display:grid; gap:20px;">
+          <!-- Continue Hero -->
+          <div style="background: linear-gradient(125deg, rgba(205,151,83,0.16) 0%, rgba(20,18,23,0.95) 55%, rgba(112,68,180,0.12) 100%); border:1px solid var(--ks-border-gold); border-radius:var(--ks-radius-lg); padding:20px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+            <div>
+              <span class="ks-pill ks-pill-gold" style="margin-bottom:8px;">Continue Learning</span>
+              <h3 style="font-family:var(--ks-font-display); font-size:22px; letter-spacing:0.06em;">LAXMI MATA AARTI</h3>
+              <p style="font-size:13px; color:var(--ks-text-secondary); margin-top:4px;">Section 3 of 13 • Practise Mode at 75% speed • 23% mastered</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="ks-btn ks-btn-primary">▶ Continue Section 3</button>
+              <button class="ks-btn ks-btn-secondary">View Progress</button>
+            </div>
+          </div>
+
+          <!-- Rich Song Grid -->
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:14px;">
+            <div class="song-card">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div class="progress-ring" style="background: conic-gradient(var(--ks-gold) 35%, var(--ks-bg-surface-4) 0);"><div style="width:34px;height:34px;border-radius:50%;background:var(--ks-bg-surface-2);display:flex;align-items:center;justify-content:center;">35%</div></div>
+                <div>
+                  <div style="font-weight:600; font-size:15px;">Jan Gan Man</div>
+                  <div style="font-size:12px; color:var(--ks-text-muted);">1:12 • 14 sections • Piano</div>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-gold-outline ks-btn-sm">Play</button>
+            </div>
+            <div class="song-card">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div class="progress-ring" style="background: conic-gradient(var(--ks-success) 100%, var(--ks-bg-surface-4) 0);"><div style="width:34px;height:34px;border-radius:50%;background:var(--ks-bg-surface-2);display:flex;align-items:center;justify-content:center;color:#66dfb0;">✓</div></div>
+                <div>
+                  <div style="font-weight:600; font-size:15px;">Jan Gan Man (Lead)</div>
+                  <div style="font-size:12px; color:var(--ks-text-muted);">1:12 • 131 notes • Mastered</div>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-secondary ks-btn-sm">Replay</button>
+            </div>
+            <div class="song-card" style="border-color: var(--ks-border-gold);">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div class="progress-ring" style="background: conic-gradient(var(--ks-amber) 23%, var(--ks-bg-surface-4) 0);"><div style="width:34px;height:34px;border-radius:50%;background:var(--ks-bg-surface-2);display:flex;align-items:center;justify-content:center;">23%</div></div>
+                <div>
+                  <div style="font-weight:600; font-size:15px;">Laxmi Mata Aarti</div>
+                  <div style="font-size:12px; color:var(--ks-text-muted);">1:12 • 13 sections • In progress</div>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-primary ks-btn-sm">Resume</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablet + Phone Side-by-Side Player -->
+      <div class="device-grid">
+        <!-- Tablet Player -->
+        <div class="device-frame">
+          <div class="device-bar">
+            <div class="device-dots"><i></i><i></i><i></i></div>
+            <span>PLAY APP • INTERACTIVE PLAYER (TABLET LANDSCAPE)</span>
+            <div class="ks-segmented" id="play-mode-switcher">
+              <button class="ks-seg-item active" data-playmode="practise">Practise</button>
+              <button class="ks-seg-item" data-playmode="learn">Learn</button>
+              <button class="ks-seg-item" data-playmode="letters">Letters</button>
+            </div>
+          </div>
+
+          <div class="app-topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button class="ks-btn ks-btn-secondary ks-btn-sm">← Songs</button>
+              <div>
+                <div style="font-weight:600; font-size:15px;">Laxmi Mata Aarti</div>
+                <div style="font-size:11px; color:var(--ks-text-muted);">Section 1 of 13 • 19 notes</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="ks-pill ks-pill-green">23% learned</span>
+              <button class="ks-btn ks-btn-secondary ks-btn-sm" id="toggle-settings-btn">⚙ Settings</button>
+            </div>
+          </div>
+
+          <div style="padding:18px; display:flex; flex-direction:column; gap:14px;">
+            <!-- Video / Falling Stage (Hidden in Letters mode) -->
+            <div class="stage-canvas" id="play-stage-video">
+              <div class="stage-grid-lines"></div>
+              <div class="stage-hud-prompt" id="play-hud-prompt">
+                <span class="finger-dot">2</span>
+                <span style="font-size:14px; font-weight:600; color:var(--ks-ivory);">Press <span style="font-family:var(--ks-font-mono); color:#67ccf2;">F#4</span></span>
+                <span style="font-size:11px; color:var(--ks-text-muted);">Waiting for key or mic</span>
+              </div>
+
+              <!-- Stylized Falling Notes -->
+              <div class="falling-note note-gold" style="left:41%; top:24px; width:24px; height:36px;">3</div>
+              <div class="falling-note note-gold" style="left:36%; top:68px; width:24px; height:42px;">2</div>
+              <div class="falling-note note-blue" style="left:36%; top:118px; width:24px; height:58px;">2</div>
+              <div class="falling-note note-purple" style="left:46%; top:46px; width:22px; height:32px;">4</div>
+
+              <!-- Custom Transport (replaces native browser video bar) -->
+              <div class="stage-custom-transport">
+                <button class="ks-btn ks-btn-primary ks-btn-sm ks-btn-pill">▶ Play</button>
+                <span style="font-family:var(--ks-font-mono); font-size:11px; color:var(--ks-ivory);">0:12</span>
+                <div class="scrubber-bar"><div class="scrubber-fill"></div></div>
+                <span style="font-family:var(--ks-font-mono); font-size:11px; color:var(--ks-text-muted);">1:12</span>
+              </div>
+            </div>
+
+            <!-- Letters View (Shown in Letters mode) -->
+            <div class="letters-grid" id="play-stage-letters" style="display:none;">
+              <div class="letter-tile active"><strong>F#</strong><small>2</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>F#</strong><small>2</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>F#</strong><small>2</small></div>
+              <div class="letter-tile"><strong>F#</strong><small>2</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>F#</strong><small>2</small></div>
+              <div class="letter-tile"><strong>G#</strong><small>3</small></div>
+              <div class="letter-tile"><strong>F#</strong><small>2</small></div>
+            </div>
+
+            <!-- Settings Inline Drawer Preview -->
+            <div id="play-settings-drawer" style="display:none; background:var(--ks-bg-surface-2); border:1px solid var(--ks-border-gold); border-radius:var(--ks-radius-md); padding:14px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:13px; color:var(--ks-gold);">Song Settings</strong>
+                <span style="font-size:11px; color:var(--ks-text-muted);">Saved per device</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+                  <span>View:</span>
+                  <div class="ks-segmented">
+                    <button class="ks-seg-item active">Video</button>
+                    <button class="ks-seg-item">Letters</button>
+                    <button class="ks-seg-item">Both</button>
+                  </div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px;">
+                  <span class="ks-switch"><input type="checkbox" checked /><span class="ks-switch-track"></span></span>
+                  Finger numbers
+                </label>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">🎤 Calibrate Mic</button>
+              </div>
+            </div>
+
+            <!-- Unified Control Bar -->
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button class="ks-btn ks-btn-live ks-btn-sm">🎤 Mic Active</button>
+                <button class="ks-btn ks-btn-gold-outline ks-btn-sm">↻ Loop</button>
+                <div class="ks-segmented">
+                  <button class="ks-seg-item">50%</button>
+                  <button class="ks-seg-item">75%</button>
+                  <button class="ks-seg-item active">100%</button>
+                </div>
+              </div>
+              <div class="section-strip">
+                <div class="sec-chip done"><strong>1 ✓</strong><small>19 notes</small></div>
+                <div class="sec-chip active"><strong>2</strong><small>9 notes</small></div>
+                <div class="sec-chip"><strong>3</strong><small>11 notes</small></div>
+                <div class="sec-chip"><strong>4</strong><small>24 notes</small></div>
+                <div class="sec-chip"><strong>5</strong><small>10 notes</small></div>
+                <div class="sec-chip"><strong>6</strong><small>9 notes</small></div>
+              </div>
+            </div>
+
+            <!-- On-Screen Keyboard -->
+            <div class="ks-piano" style="height:106px;">
+              <div class="ks-piano-white">C4</div>
+              <div class="ks-piano-white">D4</div>
+              <div class="ks-piano-white">E4</div>
+              <div class="ks-piano-white">F4</div>
+              <div class="ks-piano-white">G4</div>
+              <div class="ks-piano-white">A4</div>
+              <div class="ks-piano-white">B4</div>
+              <div class="ks-piano-white">C5</div>
+              <div class="ks-piano-white">D5</div>
+              <div class="ks-piano-white">E5</div>
+              <div class="ks-piano-white">F5</div>
+              <div class="ks-piano-white">G5</div>
+              <div class="ks-piano-black" style="left:5.8%;"></div>
+              <div class="ks-piano-black" style="left:14.1%;"></div>
+              <div class="ks-piano-black lit-blue" style="left:30.6%;"><span class="finger-dot">2</span></div>
+              <div class="ks-piano-black" style="left:39.0%;"></div>
+              <div class="ks-piano-black" style="left:47.3%;"></div>
+              <div class="ks-piano-black" style="left:64.0%;"></div>
+              <div class="ks-piano-black" style="left:72.3%;"></div>
+              <div class="ks-piano-black" style="left:89.0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phone Portrait Mockup (Fixes Title Truncation) -->
+        <div class="device-frame" style="max-width: 390px; margin: 0 auto; width: 100%;">
+          <div class="device-bar">
+            <span>9:41</span>
+            <span>PHONE PORTRAIT (390px)</span>
+            <span>100%</span>
+          </div>
+          <!-- Two-row clean mobile header so title NEVER truncates to "lax..." -->
+          <div style="padding: 12px 14px; background: var(--ks-bg-surface-1); border-bottom: 1px solid var(--ks-border-subtle);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <button class="ks-btn ks-btn-secondary ks-btn-sm" style="padding:6px 10px;">←</button>
+              <strong style="font-size:15px; color:var(--ks-ivory); text-align:center; flex:1;">Laxmi Mata Aarti</strong>
+              <button class="ks-btn ks-btn-secondary ks-btn-sm" style="padding:6px 10px;">⚙</button>
+            </div>
+            <div class="ks-segmented" style="width:100%; display:grid; grid-template-columns:1fr 1fr;">
+              <button class="ks-seg-item">Learn</button>
+              <button class="ks-seg-item active">Practise</button>
+            </div>
+          </div>
+          <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+            <div class="stage-canvas" style="height:175px;">
+              <div class="stage-grid-lines"></div>
+              <div class="stage-hud-prompt" style="padding:5px 12px;">
+                <span class="finger-dot" style="width:19px;height:19px;font-size:11px;">2</span>
+                <span style="font-size:12px; font-weight:600;">Press <span style="font-family:var(--ks-font-mono); color:#67ccf2;">F#4</span></span>
+              </div>
+              <div class="falling-note note-gold" style="left:48%; top:46px; width:20px; height:34px;">3</div>
+              <div class="falling-note note-blue" style="left:38%; top:90px; width:20px; height:48px;">2</div>
+              <div class="stage-custom-transport" style="padding:12px 10px 8px;">
+                <span style="font-family:var(--ks-font-mono); font-size:10px;">0:12</span>
+                <div class="scrubber-bar"><div class="scrubber-fill"></div></div>
+                <span style="font-family:var(--ks-font-mono); font-size:10px; color:var(--ks-text-muted);">1:12</span>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button class="ks-btn ks-btn-primary" style="flex:1;">▶ Play Sec 1</button>
+              <button class="ks-btn ks-btn-live">🎤 Mic</button>
+              <button class="ks-btn ks-btn-secondary">75%</button>
+            </div>
+
+            <div class="section-strip">
+              <div class="sec-chip active"><strong>1</strong><small>19n</small></div>
+              <div class="sec-chip"><strong>2</strong><small>9n</small></div>
+              <div class="sec-chip"><strong>3</strong><small>11n</small></div>
+              <div class="sec-chip"><strong>4</strong><small>24n</small></div>
+              <div class="sec-chip"><strong>5</strong><small>10n</small></div>
+            </div>
+
+            <div class="ks-piano" style="height:92px;">
+              <div class="ks-piano-white">C4</div>
+              <div class="ks-piano-white">D4</div>
+              <div class="ks-piano-white">E4</div>
+              <div class="ks-piano-white">F4</div>
+              <div class="ks-piano-white">G4</div>
+              <div class="ks-piano-white">A4</div>
+              <div class="ks-piano-white">B4</div>
+              <div class="ks-piano-black" style="left:10.5%;"></div>
+              <div class="ks-piano-black" style="left:25%;"></div>
+              <div class="ks-piano-black lit-blue" style="left:53.5%;"><span class="finger-dot" style="width:18px;height:18px;font-size:10px;">2</span></div>
+              <div class="ks-piano-black" style="left:68%;"></div>
+              <div class="ks-piano-black" style="left:82%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: DESKTOP LEARN WORKSPACE
+         =================================================================== -->
+    <section id="tab-learn" class="tab-panel">
+      <div class="section-heading">
+        <h2>Desktop Learn Workspace (All Features Preserved)</h2>
+        <span>Replaces the 9-button cyan/violet clutter with 4 KeySutra pillars, Obsidian/Gold craft, and Electric Purple AI coaching</span>
+      </div>
+
+      <div class="device-frame">
+        <div class="device-bar">
+          <div class="device-dots"><i></i><i></i><i></i></div>
+          <span>KEYSUTRA DESKTOP • LEARN WORKSPACE (1480 × 924)</span>
+          <span>Offline Local-First • Sync Off</span>
+        </div>
+
+        <!-- Unified 4-Pillar Navigation -->
+        <div class="app-topbar">
+          <div style="display:flex; align-items:center; gap:18px;">
+            <div class="brand-lockup">
+              <img src="../00-brand/logo-mark.png" alt="KeySutra" style="width:28px;height:28px;" />
+              <span class="brand-name" style="font-size:14px;">KEYSUTRA</span>
+            </div>
+            <div class="nav-pillars">
+              <span class="nav-pillar active">Learn</span>
+              <span class="nav-pillar">Perform</span>
+              <span class="nav-pillar">Create</span>
+              <span class="nav-pillar">Share</span>
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            <div style="font-family:var(--ks-font-display); font-size:14px; font-weight:700; letter-spacing:0.1em;">JAN GAN MAN</div>
+            <div style="font-family:var(--ks-font-mono); font-size:11px; color:var(--ks-text-muted);">131 notes • 100 BPM • 14 sections</div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="ks-select-wrap">
+              <select class="ks-select" style="padding-top:6px; padding-bottom:6px; font-size:12px;">
+                <option>jan gan man_piano_lead.mid</option>
+                <option>laxmi mata aarti.mid</option>
+              </select>
+            </div>
+            <button class="ks-btn ks-btn-gold-outline ks-btn-sm">+ Upload MIDI</button>
+            <button class="ks-btn ks-btn-secondary ks-btn-sm" title="Sync, Privacy, Insights, Hardware Lab">⚙ Tools</button>
+          </div>
+        </div>
+
+        <!-- 3-Pane Learn Layout -->
+        <div class="learn-grid">
+          <!-- Left Sidebar: Sections / Bracketed -->
+          <aside class="learn-left">
+            <div class="ks-segmented" style="display:grid; grid-template-columns:1fr 1fr;">
+              <button class="ks-seg-item active">Sections</button>
+              <button class="ks-seg-item">Bracketed</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <label style="font-size:11px; color:var(--ks-text-muted); text-transform:uppercase; letter-spacing:0.06em;">Section Size</label>
+              <div class="ks-select-wrap" style="width:100%;">
+                <select class="ks-select" style="width:100%; font-size:12px;">
+                  <option>Medium (6 to 16 notes)</option>
+                  <option>Small (4 to 8 notes)</option>
+                  <option>Large (16 to 28 notes)</option>
+                  <option>Whole phrases</option>
+                </select>
+              </div>
+              <button class="ks-btn ks-btn-secondary ks-btn-sm" style="width:100%;">Edit Sections</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+              <div class="sec-row-item active">
+                <div><strong style="font-size:13px;">Section 1</strong><div style="font-size:11px; color:var(--ks-text-secondary);">Bars 9 to 11 • 13 notes</div></div>
+                <span class="ks-pill ks-pill-gold" style="font-size:10px;">Active</span>
+              </div>
+              <div class="sec-row-item">
+                <div><strong style="font-size:13px;">Section 2</strong><div style="font-size:11px; color:var(--ks-text-muted);">Bars 11 to 12 • 9 notes</div></div>
+                <span class="ks-pill ks-pill-green" style="font-size:10px;">✓</span>
+              </div>
+              <div class="sec-row-item">
+                <div><strong style="font-size:13px;">Section 3</strong><div style="font-size:11px; color:var(--ks-text-muted);">Bars 12 to 14 • 8 notes</div></div>
+              </div>
+              <div class="sec-row-item">
+                <div><strong style="font-size:13px;">Section 4</strong><div style="font-size:11px; color:var(--ks-text-muted);">Bars 14 to 16 • 14 notes</div></div>
+              </div>
+              <div class="sec-row-item">
+                <div><strong style="font-size:13px;">Section 5</strong><div style="font-size:11px; color:var(--ks-text-muted);">Bars 16 to 18 • 10 notes</div></div>
+              </div>
+              <div class="sec-row-item">
+                <div><strong style="font-size:13px;">Section 6</strong><div style="font-size:11px; color:var(--ks-text-muted);">Bars 18 to 20 • 10 notes</div></div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center Stage -->
+          <div class="learn-center">
+            <!-- 4-Step Mastery Mode Bar -->
+            <div class="mode-stepper" id="learn-mode-stepper">
+              <button class="mode-step active">1. Learn</button>
+              <button class="mode-step">2. Practise</button>
+              <button class="mode-step">3. Test</button>
+              <button class="mode-step">4. Rhythm</button>
+            </div>
+
+            <!-- Compact Controls Row -->
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:var(--ks-bg-surface-2); border:1px solid var(--ks-border-subtle); padding:10px 14px; border-radius:var(--ks-radius-md);">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <button class="ks-btn ks-btn-primary ks-btn-pill" style="padding:8px 16px;">▶ Play</button>
+                <div class="ks-segmented">
+                  <button class="ks-seg-item">1×</button>
+                  <button class="ks-seg-item active">3×</button>
+                  <button class="ks-seg-item">5×</button>
+                  <button class="ks-seg-item">∞</button>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; color:var(--ks-text-secondary);">Tempo</span>
+                <input type="range" class="ks-slider" min="30" max="120" value="50" style="width:110px;" />
+                <span style="font-family:var(--ks-font-mono); font-size:12px; color:var(--ks-gold);">50 BPM</span>
+                <div class="ks-select-wrap">
+                  <select class="ks-select" style="padding:5px 28px 5px 10px; font-size:12px;">
+                    <option>Song's own tempo</option>
+                    <option>Steady tempo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="ks-segmented">
+                  <button class="ks-seg-item active">Piano</button>
+                  <button class="ks-seg-item">Guitar</button>
+                  <button class="ks-seg-item">Drums</button>
+                </div>
+                <div class="ks-select-wrap">
+                  <select class="ks-select" style="padding:5px 28px 5px 10px; font-size:12px;">
+                    <option>Player: Falling</option>
+                    <option>Player: Runway</option>
+                    <option>Top-down</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D Visual Stage -->
+            <div class="stage-canvas" style="height:215px;">
+              <div class="stage-grid-lines"></div>
+              <div class="falling-note note-gold" style="left:46%; top:24px; width:18px; height:40px;"></div>
+              <div class="falling-note note-gold" style="left:49%; top:74px; width:18px; height:32px;"></div>
+              <div class="falling-note note-blue" style="left:46%; top:114px; width:18px; height:52px;"></div>
+              <div class="falling-note note-purple" style="left:43%; top:146px; width:18px; height:24px;"></div>
+              <div style="position:absolute; bottom:10px; left:14px; font-family:var(--ks-font-mono); font-size:11px; color:var(--ks-text-muted);">Royal Gold Stage • 88 Keys • 144 fps</div>
+            </div>
+
+            <!-- Engraved Sheet Music Strip (Warm Ivory Paper) -->
+            <div class="sheet-strip">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-family:var(--ks-font-mono); font-size:11px; color:#6b5b47;">Bar 9 • Db Major • 4/4</span>
+                <span style="font-size:11px; color:#1c8fbe; font-weight:600;">● Live Cursor</span>
+              </div>
+              <svg viewBox="0 0 700 64" width="100%" height="54" aria-label="Sheet music preview">
+                <g stroke="#2a231c" stroke-width="1">
+                  <line x1="10" y1="14" x2="690" y2="14" />
+                  <line x1="10" y1="22" x2="690" y2="22" />
+                  <line x1="10" y1="30" x2="690" y2="30" />
+                  <line x1="10" y1="38" x2="690" y2="38" />
+                  <line x1="10" y1="46" x2="690" y2="46" />
+                </g>
+                <!-- Live blue playhead -->
+                <line x1="120" y1="8" x2="120" y2="54" stroke="#1C8FBE" stroke-width="2.5" />
+                <!-- Notes -->
+                <g fill="#1a1612">
+                  <ellipse cx="120" cy="46" rx="5.5" ry="4" fill="#1C8FBE" />
+                  <ellipse cx="170" cy="42" rx="5.5" ry="4" />
+                  <ellipse cx="220" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="270" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="320" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="370" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="420" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="470" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="520" cy="42" rx="5.5" ry="4" />
+                  <ellipse cx="570" cy="38" rx="5.5" ry="4" />
+                  <ellipse cx="620" cy="34" rx="5.5" ry="4" />
+                </g>
+                <g font-family="JetBrains Mono, monospace" font-size="10" fill="#5e503f" text-anchor="middle">
+                  <text x="120" y="60" fill="#1C8FBE" font-weight="700">Db</text>
+                  <text x="170" y="60">Eb</text>
+                  <text x="220" y="60">F</text>
+                  <text x="270" y="60">F</text>
+                  <text x="320" y="60">F</text>
+                  <text x="370" y="60">F</text>
+                  <text x="420" y="60">F</text>
+                  <text x="470" y="60">F</text>
+                  <text x="520" y="60">Eb</text>
+                  <text x="570" y="60">F</text>
+                  <text x="620" y="60">Gb</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 2D Interactive Piano -->
+            <div class="ks-piano" style="height:86px;">
+              <div class="ks-piano-white">C4</div>
+              <div class="ks-piano-white">D4</div>
+              <div class="ks-piano-white">E4</div>
+              <div class="ks-piano-white">F4</div>
+              <div class="ks-piano-white">G4</div>
+              <div class="ks-piano-white">A4</div>
+              <div class="ks-piano-white">B4</div>
+              <div class="ks-piano-white">C5</div>
+              <div class="ks-piano-black lit-blue" style="left:9.8%;"></div>
+              <div class="ks-piano-black" style="left:22.2%;"></div>
+              <div class="ks-piano-black" style="left:47.2%;"></div>
+              <div class="ks-piano-black" style="left:59.6%;"></div>
+              <div class="ks-piano-black" style="left:72.2%;"></div>
+            </div>
+          </div>
+
+          <!-- Right Inspector -->
+          <aside class="learn-right">
+            <div style="background:var(--ks-bg-surface-2); border:1px solid var(--ks-border-subtle); border-radius:var(--ks-radius-md); padding:12px;">
+              <div style="font-size:11px; color:var(--ks-gold); letter-spacing:0.08em; font-weight:600; margin-bottom:6px;">PROGRESS • SECTION 1</div>
+              <div style="font-weight:600; font-size:14px; margin-bottom:4px;">Ready to start</div>
+              <p style="font-size:12px; color:var(--ks-text-muted);">Pass 3 tests in a row (95% notes, 90% timing) to master this section.</p>
+            </div>
+
+            <!-- Electric Purple Sutra AI Coach -->
+            <div class="ai-coach-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span class="ks-pill ks-pill-purple">✦ Sutra AI Coach</span>
+                <span style="font-family:var(--ks-font-mono); font-size:10px; color:#c4a6f7;">90% sure</span>
+              </div>
+              <div style="font-weight:600; font-size:14px; margin-bottom:4px;">Suggested: Watch it first</div>
+              <p style="font-size:12px; color:var(--ks-text-secondary); margin-bottom:10px;">Learn mode shows which keys to press, in order, at a slow tempo.</p>
+              <div style="display:flex; gap:8px;">
+                <button class="ks-btn ks-btn-ai ks-btn-sm" style="flex:1;">Switch</button>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">Not now</button>
+              </div>
+            </div>
+
+            <div style="background:var(--ks-bg-surface-2); border:1px solid var(--ks-border-subtle); border-radius:var(--ks-radius-md); padding:12px; display:flex; flex-direction:column; gap:10px;">
+              <div style="font-size:11px; color:var(--ks-text-muted); letter-spacing:0.08em; font-weight:600;">INPUT & LOOK</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                <span style="color:var(--ks-text-secondary);">Input delay: <strong style="font-family:var(--ks-font-mono); color:var(--ks-ivory);">0 ms</strong></span>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">Calibrate</button>
+              </div>
+              <div class="ks-select-wrap" style="width:100%;">
+                <select class="ks-select" style="width:100%; font-size:12px;">
+                  <option>Theme: Royal Gold</option>
+                  <option>Theme: Obsidian Blue</option>
+                  <option>Theme: Tiranga</option>
+                </select>
+              </div>
+              <div class="ks-select-wrap" style="width:100%;">
+                <select class="ks-select" style="width:100%; font-size:12px;">
+                  <option>Notation: Western (C4)</option>
+                  <option>Notation: Sargam (Sa Re Ga)</option>
+                </select>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 4: STUDIO, COMPOSER & EMPTY STATES
+         =================================================================== -->
+    <section id="tab-studio" class="tab-panel">
+      <div class="section-heading">
+        <h2>Redesigned Composer, Studio & Modern Empty States</h2>
+        <span>Fixes the stretched Composer button bug, aligns Studio to Royal Gold, and replaces blank dark pages</span>
+      </div>
+
+      <div class="ds-two-col">
+        <!-- Fixed Composer Screen -->
+        <div class="device-frame">
+          <div class="device-bar">
+            <div class="device-dots"><i></i><i></i><i></i></div>
+            <span>CREATE • COMPOSER (FIXED LAYOUT)</span>
+            <span class="ks-pill ks-pill-purple">✦ AI Assisted</span>
+          </div>
+          <div style="padding:20px; display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <h3 style="font-family:var(--ks-font-display); font-size:20px; letter-spacing:0.08em;">COMPOSER</h3>
+              <p style="font-size:13px; color:var(--ks-text-secondary); margin-top:4px;">Pick a recorded take or MIDI song. KeySutra suggests chords, guitar tabs, bass, and drum grooves you can edit.</p>
+            </div>
+
+            <div class="song-card">
+              <div>
+                <div style="font-weight:600; font-size:15px;">Jan Gan Man</div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                  <span class="ks-pill ks-pill-gold">Db Major</span>
+                  <span class="ks-pill ks-pill-purple">Chords + Drums</span>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-ai ks-btn-sm">✦ Compose</button>
+            </div>
+
+            <div class="song-card">
+              <div>
+                <div style="font-weight:600; font-size:15px;">Jan Gan Man (Piano Lead)</div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                  <span class="ks-pill ks-pill-gold">100 BPM</span>
+                  <span class="ks-pill ks-pill-blue">131 Notes</span>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-ai ks-btn-sm">✦ Compose</button>
+            </div>
+
+            <div class="song-card">
+              <div>
+                <div style="font-weight:600; font-size:15px;">Laxmi Mata Aarti</div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                  <span class="ks-pill ks-pill-gold">13 Sections</span>
+                  <span class="ks-pill ks-pill-purple">Guitar + Bass</span>
+                </div>
+              </div>
+              <button class="ks-btn ks-btn-ai ks-btn-sm">✦ Compose</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modern Empty State (Recordings / Lessons / Classes) -->
+        <div class="device-frame">
+          <div class="device-bar">
+            <div class="device-dots"><i></i><i></i><i></i></div>
+            <span>CREATE • RECORDINGS (MODERN EMPTY STATE)</span>
+            <span>Local-First</span>
+          </div>
+          <div style="padding:36px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:360px; background: radial-gradient(circle at 50% 35%, rgba(205,151,83,0.1) 0%, transparent 65%);">
+            <div style="width:64px; height:64px; border-radius:20px; background:var(--ks-gold-soft); border:1px solid var(--ks-border-gold); display:flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:16px; box-shadow:var(--ks-glow-gold);">
+              ♫
+            </div>
+            <h3 style="font-family:var(--ks-font-display); font-size:20px; letter-spacing:0.08em; margin-bottom:8px;">IMPORT AUDIO OR VIDEO</h3>
+            <p style="font-size:13px; color:var(--ks-text-secondary); max-width:360px; margin-bottom:20px;">
+              Drop an MP3, WAV, M4A, or MP4 file to inspect its waveform, tap a tempo grid, and turn it into a playable KeySutra MIDI song. Everything stays privately on your device.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+              <button class="ks-btn ks-btn-primary">Choose Audio / Video File</button>
+              <button class="ks-btn ks-btn-secondary">Open Live Perform</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Video Maker Preview -->
+      <div class="device-frame" style="margin-top:24px;">
+        <div class="device-bar">
+          <div class="device-dots"><i></i><i></i><i></i></div>
+          <span>CREATE • STUDIO VIDEO MAKER (OBSIDIAN & ROYAL GOLD)</span>
+          <span>4K 60fps / 9:16 Reels Ready</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 290px;">
+          <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+            <div class="stage-canvas" style="height:240px;">
+              <div class="stage-grid-lines"></div>
+              <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none;">
+                <div style="font-family:var(--ks-font-display); font-size:30px; letter-spacing:0.14em; color:var(--ks-ivory); text-shadow:0 0 28px rgba(205,151,83,0.65);">JAN GAN MAN</div>
+                <div style="font-family:var(--ks-font-mono); font-size:11px; letter-spacing:0.24em; color:var(--ks-gold); margin-top:4px;">Db MAJOR • 100 BPM • 4/4</div>
+              </div>
+              <div class="falling-note note-gold" style="left:47%; top:18px; width:14px; height:44px;"></div>
+              <div class="falling-note note-blue" style="left:50%; top:155px; width:14px; height:36px;"></div>
+              <div class="stage-custom-transport">
+                <button class="ks-btn ks-btn-primary ks-btn-sm ks-btn-pill">▶ Preview</button>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">↺ 5s</button>
+                <div class="scrubber-bar"><div class="scrubber-fill" style="width:18%;"></div></div>
+                <span style="font-family:var(--ks-font-mono); font-size:11px;">0:02.2 / 1:11.6</span>
+              </div>
+            </div>
+          </div>
+
+          <aside style="background:var(--ks-bg-surface-1); border-left:1px solid var(--ks-border-subtle); padding:16px; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:12px; color:var(--ks-gold); letter-spacing:0.08em;">EXPORT INSPECTOR</strong>
+              <button class="ks-btn ks-btn-primary ks-btn-sm">Export Video</button>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ks-text-muted); margin-bottom:6px;">VIEW ANGLE</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button class="ks-btn ks-btn-gold-outline ks-btn-sm">Classic</button>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">Runway</button>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">Top-down</button>
+                <button class="ks-btn ks-btn-secondary ks-btn-sm">Cinematic</button>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ks-text-muted); margin-bottom:6px;">SIGNATURE LOOK</div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                <div style="border:1px solid var(--ks-gold); border-radius:8px; padding:6px; text-align:center; background:var(--ks-bg-surface-2);">
+                  <div style="height:22px; border-radius:5px; background:var(--ks-grad-gold); margin-bottom:4px;"></div>
+                  <span style="font-size:10px; color:var(--ks-ivory);">Royal Gold</span>
+                </div>
+                <div style="border:1px solid var(--ks-border-subtle); border-radius:8px; padding:6px; text-align:center; background:var(--ks-bg-surface-2);">
+                  <div style="height:22px; border-radius:5px; background:linear-gradient(90deg,#1C8FBE,#7044B4); margin-bottom:4px;"></div>
+                  <span style="font-size:10px; color:var(--ks-text-muted);">Electric</span>
+                </div>
+                <div style="border:1px solid var(--ks-border-subtle); border-radius:8px; padding:6px; text-align:center; background:var(--ks-bg-surface-2);">
+                  <div style="height:22px; border-radius:5px; background:linear-gradient(90deg,#EB892D,#F6E7CF,#2FB97C); margin-bottom:4px;"></div>
+                  <span style="font-size:10px; color:var(--ks-text-muted);">Tiranga</span>
+                </div>
+              </div>
+            </div>
+            <button class="ks-btn ks-btn-ai ks-btn-sm" style="width:100%;">🎹 Learn This Song</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="copy-toast" id="copy-toast">Copied hex code</div>
+
+  <script>
+    // Showcase main tabs
+    document.querySelectorAll('.showcase-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.showcase-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Copy hex swatch
+    const toast = document.getElementById('copy-toast');
+    let toastTimer;
+    document.querySelectorAll('.swatch-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const hex = card.dataset.copy;
+        navigator.clipboard?.writeText(hex);
+        toast.textContent = 'Copied ' + hex;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+      });
+    });
+
+    // Play app interactive mode switcher
+    document.querySelectorAll('#play-mode-switcher .ks-seg-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#play-mode-switcher .ks-seg-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.playmode;
+        const vid = document.getElementById('play-stage-video');
+        const letters = document.getElementById('play-stage-letters');
+        const hud = document.getElementById('play-hud-prompt');
+        if (mode === 'letters') {
+          vid.style.display = 'none';
+          letters.style.display = 'flex';
+        } else {
+          vid.style.display = 'flex';
+          letters.style.display = 'none';
+          hud.style.display = mode === 'practise' ? 'flex' : 'none';
+        }
+      });
+    });
+
+    // Toggle settings drawer
+    document.getElementById('toggle-settings-btn').addEventListener('click', () => {
+      const drawer = document.getElementById('play-settings-drawer');
+      drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
+    });
+
+    // Learn mode stepper interactive highlight
+    document.querySelectorAll('#learn-mode-stepper .mode-step').forEach(step => {
+      step.addEventListener('click', () => {
+        document.querySelectorAll('#learn-mode-stepper .mode-step').forEach(s => s.classList.remove('active'));
+        step.classList.add('active');
+      });
+    });
+
+    // Interactive tactile piano key press feedback
+    document.querySelectorAll('.ks-piano-white').forEach(key => {
+      key.addEventListener('click', () => {
+        key.classList.add('pressed');
+        setTimeout(() => key.classList.remove('pressed'), 260);
+      });
+    });
+  </script>
+</body>
+</html>
