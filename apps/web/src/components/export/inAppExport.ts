@@ -59,13 +59,13 @@ function frames(o: InAppExportOptions): { draw: (t: number) => HTMLCanvasElement
       const notes: GuitarViewNote[] = tl.notes
         .map((n) => ({ id: n.id, start: n.start, end: n.end, pitch: n.pitch, velocity: n.velocity, string: pos.get(n.id)?.string ?? 5, fret: pos.get(n.id)?.fret ?? 0, ...(n.bends ? { bends: n.bends } : {}) }))
         .sort((a, b) => a.start - b.start);
-      return { draw: (t) => (renderGuitar(ctx, o.width, o.height, notes, t, null, { title: tl.meta.title }), canvas), dispose: () => undefined };
+      return { draw: (t) => (renderGuitar(ctx, o.width, o.height, notes, t, null, { title: tl.meta.title, beats: tl.beats }), canvas), dispose: () => undefined };
     }
     const notes: DrumViewNote[] = tl.notes.flatMap((n) => {
       const lane = laneOf(n.pitch);
       return lane ? [{ id: n.id, start: n.start, pitch: n.pitch, velocity: n.velocity, lane: lane as DrumLane }] : [];
     });
-    return { draw: (t) => (renderDrums(ctx, o.width, o.height, notes, t, null, { title: tl.meta.title }), canvas), dispose: () => undefined };
+    return { draw: (t) => (renderDrums(ctx, o.width, o.height, notes, t, null, { title: tl.meta.title, beats: tl.beats }), canvas), dispose: () => undefined };
   }
   const engine = createEngine(canvas, { width: o.width, height: o.height, pixelRatio: 1, theme: o.theme, labels: o.labels, keyLabels: o.keyLabels, view: o.view, framing: o.framing, mode: o.mode, quality: 'high', preserveDrawingBuffer: true });
   engine.load(tl);

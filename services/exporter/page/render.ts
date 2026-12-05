@@ -185,13 +185,13 @@ function instrumentFrames(tl: Timeline, width: number, height: number): (t: numb
     const notes: GuitarViewNote[] = tl.notes
       .map((n) => ({ id: n.id, start: n.start, end: n.end, pitch: n.pitch, velocity: n.velocity, string: pos.get(n.id)?.string ?? 5, fret: pos.get(n.id)?.fret ?? 0, ...(n.bends ? { bends: n.bends } : {}) }))
       .sort((a, b) => a.start - b.start);
-    return (t) => (renderGuitar(ctx, width, height, notes, t, null, { title: tl.meta.title }), canvas);
+    return (t) => (renderGuitar(ctx, width, height, notes, t, null, { title: tl.meta.title, beats: tl.beats }), canvas);
   }
   const notes: DrumViewNote[] = tl.notes.flatMap((n) => {
     const lane = laneOf(n.pitch);
     return lane ? [{ id: n.id, start: n.start, pitch: n.pitch, velocity: n.velocity, lane: lane as DrumLane }] : [];
   });
-  return (t) => (renderDrums(ctx, width, height, notes, t, null, { title: tl.meta.title }), canvas);
+  return (t) => (renderDrums(ctx, width, height, notes, t, null, { title: tl.meta.title, beats: tl.beats }), canvas);
 }
 
 window.__export = async (cfg) => {

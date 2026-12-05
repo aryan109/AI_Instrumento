@@ -10,4 +10,4 @@ export { VIEWS, type ViewMode } from './views';
 export { dropSchedule, dropState, BUILD_BEATS, type Drop } from './drops';
 export { liveStageTimeline, AdaptiveQuality, QUALITY_LEVELS, type QualityLevel } from './live';
 export { PACKS, packById, validatePreset, type VisualPreset } from './packs';
-export { renderGuitar, renderDrums, guitarLayout, fretX, guitarPosition, bendAt, tabLabel, drumLanes, KIT_ORDER, DRUM_COLORS, DRUM_SHORT, type GuitarViewNote, type DrumViewNote, type DrumLane, type InstrumentViewOptions } from './instrument-views';
+export { renderGuitar, renderDrums, guitarLayout, fretX, guitarPosition, bendAt, tabLabel, drumLanes, KIT_ORDER, DRUM_COLORS, DRUM_SHORT, chordNameOf, chordGroups, guitarFingers, guitarExtras, drumBarAt, drumStep, countLabel, type GuitarViewNote, type DrumViewNote, type DrumLane, type InstrumentViewOptions, type ChordGroup, type DrumBar } from './instrument-views';

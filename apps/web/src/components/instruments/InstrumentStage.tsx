@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { renderDrums, renderGuitar, type DrumLane, type NoteStateName } from '@keysutra/engine';
+import { renderDrums, renderGuitar, type DrumLane, type DrumViewNote, type GuitarViewNote, type NoteStateName } from '@keysutra/engine';
 import { laneOf } from '@keysutra/music-core';
 import type { Timeline } from '@keysutra/timeline-schema';
 import type { Frame } from '../learn/LearnStage';
@@ -23,7 +23,10 @@ export default function InstrumentStage({ timeline, instrument, getFrame, title 
   const frameRef = useRef(getFrame);
   frameRef.current = getFrame;
   const reduced = useReducedMotion();
-  const model = useMemo(() => (timeline ? (instrument === 'guitar' ? { g: guitarNotes(timeline) } : { d: drumNotes(timeline) }) : null), [timeline, instrument]);
+  const model = useMemo<{ beats: Timeline['beats']; g?: GuitarViewNote[]; d?: DrumViewNote[] } | null>(
+    () => (timeline ? { beats: timeline.beats, ...(instrument === 'guitar' ? { g: guitarNotes(timeline) } : { d: drumNotes(timeline) }) } : null),
+    [timeline, instrument],
+  );
   const state = useRef({ model, instrument, reduced, title });
   state.current = { model, instrument, reduced, title };
 
@@ -49,7 +52,7 @@ export default function InstrumentStage({ timeline, instrument, getFrame, title 
       const s = state.current;
       const f = frameRef.current(performance.now());
       const noteStates = f.live?.noteStates as ReadonlyMap<number, NoteStateName> | undefined;
-      const opts = { reducedMotion: s.reduced, noteStates, title: s.title };
+      const opts = { reducedMotion: s.reduced, noteStates, title: s.title, beats: s.model?.beats };
       if (s.model?.g) renderGuitar(ctx, w, h, s.model.g, f.t, f.live, opts);
       else if (s.model?.d) {
         const pressedLanes = new Map<DrumLane, boolean>();

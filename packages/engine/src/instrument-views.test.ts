@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bendAt, drumLanes, fretX, guitarLayout, guitarPosition, renderDrums, renderGuitar, tabLabel, type DrumViewNote, type GuitarViewNote } from './instrument-views';
+import { bendAt, chordGroups, chordNameOf, countLabel, drumBarAt, drumLanes, drumStep, fretX, guitarFingers, guitarLayout, guitarPosition, renderDrums, renderGuitar, tabLabel, type DrumViewNote, type GuitarViewNote } from './instrument-views';
 
 /** a 2D context that records every call and property write, to compare frames */
 function recorder() {
@@ -86,9 +86,66 @@ describe('instrument views', () => {
     const r = recorder();
     renderGuitar(r.ctx, 1280, 720, gNotes, 1.2, { now: 0, pressed: new Map([[60, true]]), hints: [], pulses: [] });
     expect(r.log.filter((l) => l.startsWith('fillText(1,')).length).toBeGreaterThanOrEqual(2); // highway + board
-    expect(r.log).toContain('strokeStyle=#5ce1a0');
+    expect(r.log).toContain('strokeStyle=#2fb97c');
     const d = recorder();
     renderDrums(d.ctx, 1280, 720, dNotes, 1.05, null, { pressedLanes: new Map([['snare', false]]) });
     expect(d.log).toContain('strokeStyle=#ff5c7a');
+  });
+
+  it('names chords from their notes, bass first: G, Am, D7, C/E, E5', () => {
+    expect(chordNameOf([43, 47, 50, 55, 59, 67])).toBe('G');
+    expect(chordNameOf([45, 52, 57, 60, 64])).toBe('Am');
+    expect(chordNameOf([50, 57, 60, 66])).toBe('D7');
+    expect(chordNameOf([52, 55, 60, 64])).toBe('C/E');
+    expect(chordNameOf([40, 47, 52])).toBe('E5');
+    expect(chordNameOf([60])).toBeNull();
+    expect(chordNameOf([60, 61, 62])).toBeNull();
+  });
+  it('a chord is 3+ strings at once; strummed down on the beat and up between beats', () => {
+    const g = (id: number, start: number, string: number, fret: number, pitch: number): GuitarViewNote => ({ id, start, end: start + 0.4, pitch, velocity: 90, string, fret });
+    // C major (x32010) on beat 1, again on the "and"
+    const C = (t: number, id: number) => [g(id, t, 1, 3, 48), g(id + 1, t + 0.01, 2, 2, 52), g(id + 2, t + 0.02, 3, 0, 55), g(id + 3, t + 0.03, 4, 1, 60), g(id + 4, t + 0.04 - 0.005, 5, 0, 64)];
+    const notes = [...C(1, 0), ...C(1.25, 10), g(20, 2, 5, 3, 67)];
+    const beats = [0.5, 1, 1.5, 2].map((t, i) => ({ t, bar: 1, beat: i + 1 }));
+    const cs = chordGroups(notes, beats);
+    expect(cs.map((c) => [c.name, c.strum])).toEqual([['C', 'down'], ['C', 'up']]);
+    expect(cs[0].ids).toHaveLength(5);
+    // fingers for the C shape: ring on 3, middle on 2, index on 1, open strings 0
+    const f = guitarFingers(notes);
+    expect([0, 1, 2, 3, 4].map((id) => f.get(id))).toEqual([3, 2, 0, 1, 0]);
+  });
+  it('fingers follow the hand: one finger per fret, the hand moves only when a note is out of reach', () => {
+    const run = [5, 7, 8, 5, 10, 12, 10].map((fret, i): GuitarViewNote => ({ id: i, start: i * 0.5, end: i * 0.5 + 0.4, pitch: 64 + fret, velocity: 90, string: 5, fret }));
+    const f = guitarFingers(run);
+    expect(run.map((n) => f.get(n.id))).toEqual([1, 3, 4, 1, 1, 3, 1]);
+  });
+  it('the drum grid: the bar at any time, the 16th a hit falls on, and the count 1 e & a', () => {
+    const beats = Array.from({ length: 12 }, (_, i) => ({ t: 1 + i * 0.5, bar: Math.floor(i / 4) + 1, beat: (i % 4) + 1 }));
+    const b = drumBarAt(beats, 3.3)!;
+    expect(b.bar).toBe(2);
+    expect(b.beatTimes).toEqual([3, 3.5, 4, 4.5, 5]);
+    expect(drumStep(b, 3)).toBe(0);
+    expect(drumStep(b, 3.25)).toBe(2); // the "&" of 1
+    expect(drumStep(b, 4.125)).toBe(9); // the "e" of 3
+    expect(drumStep(b, 5)).toBe(-1); // next bar
+    expect([0, 1, 2, 3, 4, 14].map(countLabel)).toEqual(['1', 'e', '&', 'a', '2', '&']);
+  });
+  it('the kick gets its own lane and the bar is drawn as a grid with its count', () => {
+    const beats = Array.from({ length: 8 }, (_, i) => ({ t: i * 0.5, bar: Math.floor(i / 4) + 1, beat: (i % 4) + 1 }));
+    for (const [w, h] of [[1280, 720], [390, 844]]) {
+      const r = recorder();
+      renderDrums(r.ctx, w, h, dNotes, 1.0, null, { beats });
+      expect(r.log.some((l) => l.startsWith('fillText(Kick,'))).toBe(true);
+      expect(r.log.some((l) => l.startsWith('fillText(Bar 1,'))).toBe(true);
+      expect(r.log.some((l) => l.startsWith('fillText(e,'))).toBe(true);
+    }
+  });
+  it('the guitar shows the chord box and the bouncing ball for a chord song', () => {
+    const g = (id: number, string: number, fret: number, pitch: number): GuitarViewNote => ({ id, start: 1, end: 2, pitch, velocity: 90, string, fret });
+    const G = [g(0, 0, 3, 43), g(1, 1, 2, 47), g(2, 2, 0, 50), g(3, 3, 0, 55), g(4, 4, 0, 59), g(5, 5, 3, 67)];
+    const r = recorder();
+    renderGuitar(r.ctx, 1280, 720, G, 1.2, null);
+    expect(r.log.filter((l) => l.startsWith('fillText(G ↓,')).length).toBeGreaterThanOrEqual(1);
+    expect(r.log).toContain('fillStyle=#eb892d'); // amber finger badges
   });
 });
