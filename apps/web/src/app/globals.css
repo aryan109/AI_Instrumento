@@ -161,7 +161,7 @@ option { color: var(--text); background-color: #10142a; }
 }
 
 /* ======================================================================= Learn page */
-.learn { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+.learn { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
 .learn-top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: rgba(10, 12, 24, 0.85); flex-wrap: wrap; }
 .learn-top .ghost { text-decoration: none; }
 .learn-title { display: grid; margin-right: auto; }
@@ -282,7 +282,7 @@ kbd { font: 11px/1 Outfit, sans-serif; padding: 2px 5px; border: 1px solid var(-
 .learn-sections .check input { flex: none; margin-top: 2px; }
 
 /* coach: progress + next step */
-.learn-nav { display: flex; gap: 6px; }
+.learn-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .coach .stage { display: grid; gap: 3px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); margin-bottom: 8px; font-size: 13px; }
 .coach .stage small { color: var(--muted); font-size: 11px; }
 .coach .stage-passed { border-color: rgba(74, 222, 128, 0.45); }
@@ -586,7 +586,8 @@ button.link { background: none; border: 0; padding: 4px 0; color: #59d8ff; curso
 .play-song .s { font-size: 12px; color: var(--muted); }
 .play-song:disabled { cursor: default; opacity: 0.75; }
 .play-add { display: inline-block; margin-top: 12px; padding: 10px 14px; }
-.play-player { display: grid; gap: 10px; }
+/* one column no wider than the screen: without it the video's 480 px minimum made phones scroll sideways */
+.play-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* as wide as fits while the controls and the keys below stay on screen (tablets in landscape) */
 .play-player video { width: min(100%, max(480px, calc((100dvh - 470px) * 16 / 9))); justify-self: center; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
 .play-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

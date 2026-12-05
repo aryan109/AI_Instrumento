@@ -19,4 +19,4 @@ The section as a line of note letters (with finger numbers) in place of the vide
 
 - The letters wrap into a dense block; there is no sense of rhythm (long and short notes look the same).
 - Western letters only; sargam (Sa Re Ga) is planned but not built.
-- Phone: overflows sideways like Learn.
+- Phone: fits the screen since the 5 Dec 2026 fix (it used to scroll sideways).

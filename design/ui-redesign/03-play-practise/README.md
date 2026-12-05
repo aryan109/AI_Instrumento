@@ -19,6 +19,6 @@ Playing along: the video stops at each note until the learner presses the right 
 
 ## Notes for the redesign
 
-- Same sideways overflow on phones as Learn.
+- Phone: fits the screen since the 5 Dec 2026 fix (it used to scroll sideways).
 - The instruction "Press F♯4" is small grey text; it is the most important thing on the screen.
 - No visible score or streak while playing; the result only appears as one line at the end.

@@ -19,7 +19,7 @@ Watching a section: the video plays the falling notes, with a finger number on e
 
 ## Notes for the redesign
 
-- Phone portrait: the screen is wider than the phone (469 px of content on a 390 px screen), so it scrolls sideways; the ⚙ button and the end of the speed control are off the edge.
+- Phone portrait: fixed on 5 Dec 2026 (it used to be 469 px wide on a 390 px phone and scrolled sideways). Everything now fits; the top bar is tight, so the song title is cut to "lax…".
 - Two keyboards on screen at once (the one in the video and the on-screen one) can confuse a beginner.
 - Many small controls of equal weight; the main action (Play) does not stand out much on the tablet.
 - The section chips run off the right edge on a phone with no hint that they scroll.

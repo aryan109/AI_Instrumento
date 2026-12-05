@@ -35,7 +35,7 @@ S = [
       "The video (falling notes onto a 3D keyboard), with the browser's own video controls.",
       "Controls: Play section N, Loop, speed 50% / 75% / 100%.",
       "A one-line hint, the % learned bar, the section chips (1, 2, 3… with the note count) and an on-screen keyboard."],
-     ["Phone portrait: the screen is wider than the phone (469 px of content on a 390 px screen), so it scrolls sideways; the ⚙ button and the end of the speed control are off the edge.",
+     ["Phone portrait: fixed on 5 Dec 2026 (it used to be 469 px wide on a 390 px phone and scrolled sideways). Everything now fits; the top bar is tight, so the song title is cut to \"lax…\".",
       "Two keyboards on screen at once (the one in the video and the on-screen one) can confuse a beginner.",
       "Many small controls of equal weight; the main action (Play) does not stand out much on the tablet.",
       "The section chips run off the right edge on a phone with no hint that they scroll."]),
@@ -46,7 +46,7 @@ S = [
       "Controls: Start section N (or Again / Next section), 🎤 Mic, speed.",
       "The status line says what to press (\"Press F♯4\") and shows the score at the end.",
       "A right note flashes green, a wrong one red."],
-     ["Same sideways overflow on phones as Learn.",
+     ["Phone: fits the screen since the 5 Dec 2026 fix (it used to scroll sideways).",
       "The instruction \"Press F♯4\" is small grey text; it is the most important thing on the screen.",
       "No visible score or streak while playing; the result only appears as one line at the end."]),
 
@@ -56,7 +56,7 @@ S = [
       "The same controls, sections and keyboard as Learn."],
      ["The letters wrap into a dense block; there is no sense of rhythm (long and short notes look the same).",
       "Western letters only; sargam (Sa Re Ga) is planned but not built.",
-      "Phone: overflows sideways like Learn."]),
+      "Phone: fits the screen since the 5 Dec 2026 fix (it used to scroll sideways)."]),
 
     ("05-play-settings", "Play: Settings sheet", "Play app (Android tablet and phone)",
      "The ⚙ sheet inside a song.",
@@ -64,7 +64,7 @@ S = [
       "Finger numbers on the keys and letters (on/off).",
       "Microphone: set it up for this room and piano (1.4.0).",
       "Keep on this device / Remove (songs from the hub), and Reset progress."],
-     ["Phone portrait: the sheet opens below the bottom of the screen; only its title and the first row are visible. A real bug to fix in the redesign.",
+     ["Phone portrait: fixed on 5 Dec 2026. The sheet used to open below the bottom of the screen (a side effect of the page being too wide); it now rises from the bottom with every row visible.",
       "On the tablet it is a small dialog low on the screen, over a dimmed page."]),
 
     ("06-play-microphone", "Play: Practise with the microphone", "Play app (Android tablet and phone)",
@@ -126,13 +126,13 @@ S = [
      ["Top nav with every page (Studio, Library, Lessons, Recordings, Compose, Sync, Lab…).",
       "Left: sections with bars and note counts. Middle: step tabs, tempo, the notes, sheet music, keyboard. Right: progress, tips, input delay, look settings."],
      ["The densest screen in the product: three columns of small controls.",
-      "Phone portrait: overflows sideways (685 px of content on a 390 px screen).",
+      "Phone portrait: fits the screen since the 5 Dec 2026 fix (it used to be 685 px wide); the sections become a sideways strip.",
       "The top nav lists about a dozen pages, several of them tools for the owner (Lab, Insights)."]),
 
     ("21-library", "Your songs (library)", "Learn (desktop)",
      "The song list for desktop Learn: a welcome with the four steps, \"continue where you left off\", and each song with Start / Continue, Results and Compose.",
      ["Welcome card, continue card, song rows with three actions each."],
-     ["Phone portrait: overflows sideways.",
+     ["Phone portrait: fits the screen since the 5 Dec 2026 fix (its menu used to be 623 px wide; it now wraps onto two lines).",
       "Different from the Play song list (cards vs rows), though both list the same songs."]),
 
     ("22-results", "Results", "Learn (desktop)",
@@ -196,7 +196,7 @@ top = ["# KeySutra: UI and brand, as it is today", "",
        "Landscape is 1480 × 924 (Galaxy Tab landscape, also a laptop window); portrait is a 390 × 844 phone. Long pages are captured whole.", "",
        "## The big picture", "",
        "- **Two products in one.** The *Play app* (Android, for learners) is gold, calm and simple. *Studio, Learn and the tools* (desktop, for making videos and deep practice) are cyan/violet, dense and technical. They share a logo but little else.",
-       "- **Phones are not handled yet.** Learn, Practise, Letters, Microphone, desktop Learn and the Library are wider than a phone and scroll sideways; the Play settings sheet opens off the bottom of a phone screen.",
+       "- **Phones work, but are not designed for yet.** The sideways scrolling (Play player, desktop Learn, Library) and the off-screen settings sheet were fixed on 5 Dec 2026; the phone layouts are still the desktop ones squeezed down, and the Play top bar cuts the song title short.",
        "- **Tablet screens are underused.** The song list and help page sit in a narrow column on a large dark screen.",
        "- **The key instruction is too quiet.** In Practise, \"Press F♯4\" is small grey text.",
        "- **Many pages are owner or developer tools** (Lab, Insights, Overlay) that learners never need; the desktop top bar lists about a dozen pages.", "",
@@ -261,7 +261,7 @@ ul {{ margin:0; padding-left:18px; }} li {{ margin:3px 0; }}
 </style></head><body>
 <header><h1>KeySutra: UI and brand, as it is today</h1>
 <p>Every screen in tablet/desktop landscape (1480 × 924) and phone portrait (390 × 844), captured from app 1.4.0 on 2026-12-05. Click a picture to open it full size.</p>
-<p>Biggest themes: two products with two looks (gold Play app vs cyan/violet Studio and Learn); phone layouts overflow sideways; tablet screens are underused; Practise's key instruction is too quiet.</p></header>
+<p>Biggest themes: two products with two looks (gold Play app vs cyan/violet Studio and Learn); phone layouts are squeezed desktop layouts; tablet screens are underused; Practise's key instruction is too quiet.</p></header>
 <nav>{toc}</nav>
 <main>{"".join(cards)}</main></body></html>'''
 with open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8") as f:

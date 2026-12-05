@@ -18,5 +18,5 @@ The full practice room on a computer: sections on the left, the falling notes an
 ## Notes for the redesign
 
 - The densest screen in the product: three columns of small controls.
-- Phone portrait: overflows sideways (685 px of content on a 390 px screen).
+- Phone portrait: fits the screen since the 5 Dec 2026 fix (it used to be 685 px wide); the sections become a sideways strip.
 - The top nav lists about a dozen pages, several of them tools for the owner (Lab, Insights).

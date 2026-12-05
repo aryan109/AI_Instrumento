@@ -7,7 +7,7 @@ Captured on 2026-12-05 from app 1.4.0 (the pages the Android app ships), with th
 ## The big picture
 
 - **Two products in one.** The *Play app* (Android, for learners) is gold, calm and simple. *Studio, Learn and the tools* (desktop, for making videos and deep practice) are cyan/violet, dense and technical. They share a logo but little else.
-- **Phones are not handled yet.** Learn, Practise, Letters, Microphone, desktop Learn and the Library are wider than a phone and scroll sideways; the Play settings sheet opens off the bottom of a phone screen.
+- **Phones work, but are not designed for yet.** The sideways scrolling (Play player, desktop Learn, Library) and the off-screen settings sheet were fixed on 5 Dec 2026; the phone layouts are still the desktop ones squeezed down, and the Play top bar cuts the song title short.
 - **Tablet screens are underused.** The song list and help page sit in a narrow column on a large dark screen.
 - **The key instruction is too quiet.** In Practise, "Press F♯4" is small grey text.
 - **Many pages are owner or developer tools** (Lab, Insights, Overlay) that learners never need; the desktop top bar lists about a dozen pages.

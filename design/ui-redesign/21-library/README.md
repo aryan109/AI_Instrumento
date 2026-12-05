@@ -16,5 +16,5 @@ The song list for desktop Learn: a welcome with the four steps, "continue where 
 
 ## Notes for the redesign
 
-- Phone portrait: overflows sideways.
+- Phone portrait: fits the screen since the 5 Dec 2026 fix (its menu used to be 623 px wide; it now wraps onto two lines).
 - Different from the Play song list (cards vs rows), though both list the same songs.

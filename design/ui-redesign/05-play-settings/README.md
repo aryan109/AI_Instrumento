@@ -19,5 +19,5 @@ The ⚙ sheet inside a song.
 
 ## Notes for the redesign
 
-- Phone portrait: the sheet opens below the bottom of the screen; only its title and the first row are visible. A real bug to fix in the redesign.
+- Phone portrait: fixed on 5 Dec 2026. The sheet used to open below the bottom of the screen (a side effect of the page being too wide); it now rises from the bottom with every row visible.
 - On the tablet it is a small dialog low on the screen, over a dimmed page.
